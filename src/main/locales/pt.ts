@@ -100,6 +100,7 @@ export const pt: MainMessages = {
     duplicateTagName: 'Várias etiquetas se chamam “{name}”',
     duplicateTask: 'A tarefa {id} aparece várias vezes',
     duplicateRecurrence: 'A série {id} aparece várias vezes',
+    duplicateNote: 'A nota {id} aparece várias vezes',
     duplicateBoard: 'O quadro {id} aparece várias vezes',
     duplicateBoardName: 'Vários quadros se chamam “{name}”',
     stageUnknownBoard: 'A coluna {id} faz referência a um quadro ausente do arquivo',

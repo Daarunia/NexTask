@@ -48,6 +48,7 @@ const entries = computed<RailEntry[]>(() => [
     testid: 'btn-home',
   },
   { route: 'Checklists', icon: 'pi-list-check', label: t('nav.checklists'), testid: 'btn-checklists' },
+  { route: 'Notes', icon: 'pi-file-edit', label: t('nav.notes'), testid: 'btn-notes' },
   { route: 'Archives', icon: 'pi-box', label: t('nav.archives'), testid: 'btn-archives' },
   { route: 'Settings', icon: 'pi-cog', label: t('nav.settings'), testid: 'btn-settings', bottom: true },
 ])

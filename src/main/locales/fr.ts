@@ -111,6 +111,7 @@ export const fr = {
     duplicateTagName: 'Plusieurs tags portent le nom « {name} »',
     duplicateTask: 'Tâche {id} présente plusieurs fois',
     duplicateRecurrence: 'Série {id} présente plusieurs fois',
+    duplicateNote: 'Note {id} présente plusieurs fois',
     duplicateBoard: 'Tableau {id} présent plusieurs fois',
     duplicateBoardName: 'Plusieurs tableaux portent le nom « {name} »',
     stageUnknownBoard: 'La colonne {id} référence un tableau absent du fichier',

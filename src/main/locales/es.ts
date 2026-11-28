@@ -101,6 +101,7 @@ export const es: MainMessages = {
     duplicateTagName: 'Varias etiquetas se llaman «{name}»',
     duplicateTask: 'La tarea {id} aparece varias veces',
     duplicateRecurrence: 'La serie {id} aparece varias veces',
+    duplicateNote: 'La nota {id} aparece varias veces',
     duplicateBoard: 'El tablero {id} aparece varias veces',
     duplicateBoardName: 'Varios tableros se llaman «{name}»',
     stageUnknownBoard: 'La columna {id} hace referencia a un tablero que no está en el archivo',

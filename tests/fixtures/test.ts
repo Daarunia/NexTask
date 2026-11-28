@@ -7,6 +7,7 @@ import { TagFilter } from '../components/TagFilter'
 import { SettingsPage } from '../components/SettingsPage'
 import { ArchivesPage } from '../components/ArchivesPage'
 import { ChecklistsPage } from '../components/ChecklistsPage'
+import { NotesPage } from '../components/NotesPage'
 import { TaskChecklist } from '../components/TaskChecklist'
 import { TaskDocuments } from '../components/TaskDocuments'
 import { UndoToast } from '../components/UndoToast'
@@ -30,6 +31,7 @@ type Fixtures = {
   settingsPage: SettingsPage
   archivesPage: ArchivesPage
   checklistsPage: ChecklistsPage
+  notesPage: NotesPage
   taskChecklist: TaskChecklist
   taskDocuments: TaskDocuments
   undoToast: UndoToast
@@ -113,6 +115,10 @@ export const test = base.extend<Fixtures>({
 
   checklistsPage: async ({ page }, use) => {
     await use(new ChecklistsPage(page))
+  },
+
+  notesPage: async ({ page }, use) => {
+    await use(new NotesPage(page))
   },
 
   taskChecklist: async ({ page }, use) => {

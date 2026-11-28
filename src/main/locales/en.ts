@@ -100,6 +100,7 @@ export const en: MainMessages = {
     duplicateTagName: 'Several tags are named “{name}”',
     duplicateTask: 'Task {id} appears more than once',
     duplicateRecurrence: 'Series {id} appears more than once',
+    duplicateNote: 'Note {id} appears more than once',
     duplicateBoard: 'Board {id} appears more than once',
     duplicateBoardName: 'Several boards are named “{name}”',
     stageUnknownBoard: 'Column {id} refers to a board missing from the file',

@@ -35,6 +35,8 @@ export class TaskBoard {
 
   // Menu contextuel des cartes (clic droit), partagé par tout le tableau
   readonly cardMenu: Locator
+  // Suggestions de l'éditeur Markdown (notes proposées par [[)
+  readonly descriptionSuggestions: Locator
 
   /**
    * Constructeur
@@ -67,6 +69,7 @@ export class TaskBoard {
 
     this.cardChecklistPopover = page.getByTestId('card-checklist-popover')
     this.cardMenu = page.getByTestId('card-menu')
+    this.descriptionSuggestions = page.locator('.cm-tooltip-autocomplete [role="option"]')
   }
 
   /**
@@ -303,6 +306,30 @@ export class TaskBoard {
    */
   cardDescriptionIcon(title: string): Locator {
     return this.taskCard(title).getByTestId('task-card-description')
+  }
+
+  /**
+   * Nombre de notes mentionnées par la description d'une carte, absent sans mention.
+   * @param title Titre exact de la tâche
+   */
+  cardNotesBadge(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-notes')
+  }
+
+  /**
+   * Pastille d'une mention de note dans l'aperçu de la description.
+   * @param title Texte affiché de la mention
+   */
+  descriptionMention(title: string): Locator {
+    return this.descriptionPreview.locator('a.note-mention', { hasText: title })
+  }
+
+  /**
+   * Suggestion de l'éditeur Markdown, repérée par son libellé.
+   * @param label Libellé de la suggestion (titre de note, « Créer la note « … » »)
+   */
+  descriptionSuggestion(label: string): Locator {
+    return this.descriptionSuggestions.filter({ hasText: label })
   }
 
   /**

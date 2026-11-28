@@ -114,6 +114,8 @@ export default async function testRoutes(fastify) {
       await prisma.stage.deleteMany()
       // Tableaux en dernier, car les colonnes les référencent
       await prisma.board.deleteMany()
+      // Notes indépendantes des autres tables, leurs mentions sont du texte
+      await prisma.note.deleteMany()
 
       // Paramètres remis à leurs valeurs par défaut (fichier config.test dédié),
       // relus par le renderer au rechargement qui suit le reset. Avant les

@@ -35,6 +35,7 @@ export interface DataCounts {
   tasks: number
   checklistTemplates: number
   documents: number // documents joints aux tâches, archivées comprises
+  notes: number
 }
 
 /**
@@ -50,6 +51,7 @@ export const IMPORT_PROBLEM_CODES = [
   'duplicateTagName',
   'duplicateTask',
   'duplicateRecurrence',
+  'duplicateNote',
   'duplicateBoard',
   'duplicateBoardName',
   'stageUnknownBoard',

@@ -3,6 +3,7 @@ import Home from '../pages/Home.vue'
 import Settings from '../pages/Settings.vue'
 import Archives from '../pages/Archives.vue'
 import Checklists from '../pages/Checklists.vue'
+import Notes from '../pages/Notes.vue'
 import QuickAdd from '../pages/QuickAdd.vue'
 import { QUICK_ADD_ROUTE } from '@core/shared/quickAdd.constants'
 
@@ -22,6 +23,12 @@ const routes: Array<RouteRecordRaw> = [
     path: '/checklists/:id?',
     name: 'Checklists',
     component: Checklists,
+  },
+  {
+    // Notes, l'id de la note sélectionnée dans l'URL (cf. Notes.vue)
+    path: '/notes/:id?',
+    name: 'Notes',
+    component: Notes,
   },
   {
     // Tâches archivées, ouvertes depuis la page Paramètres
