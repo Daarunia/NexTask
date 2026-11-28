@@ -139,6 +139,7 @@ test.describe('POST /data/import', () => {
       tasks: 2,
       checklistTemplates: 0,
       documents: 0,
+      notes: 0,
       warnings: [],
     })
 

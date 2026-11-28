@@ -7,6 +7,7 @@ import {
 import type { ImportProblem } from '../../shared/data.constants.js'
 import { TAG_COLORS, type TagColor } from '../../shared/tag.constants.js'
 import { boardKey } from '../../shared/board.helper.js'
+import { NOTE_CONTENT_MAX_LENGTH, NOTE_TITLE_MAX_LENGTH } from '../../shared/note.constants.js'
 import { sanitizeDocumentName, uniqueDocumentName } from '../../shared/document.helper.js'
 
 /**
@@ -392,4 +393,42 @@ export function importedTaskDocuments(
     rows.push({ name, size, sha256: exported.sha256, createdAt: exported.createdAt })
   }
   return { rows, problems }
+}
+
+/** Note lue dans un fichier d'export (cf. GET /data/export). */
+export interface ExportedNote {
+  id: number
+  title: string
+  content?: string
+  isPinned?: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+/** Note prête à être recréée, son id conservé pour les mentions. */
+export interface ImportedNote {
+  id: number
+  title: string
+  content: string
+  isPinned: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
+/**
+ * Notes d'un fichier d'export, titre nettoyé et titre comme contenu ramenés
+ * aux limites de la saisie (un fichier un peu trop gros ne fait pas refuser
+ * l'import). Les ids sont gardés : les mentions des textes importés les désignent.
+ *
+ * @param notes Notes lues dans le fichier, absentes d'un export antérieur aux notes
+ */
+export function importedNotes(notes: readonly ExportedNote[] | undefined): ImportedNote[] {
+  return (notes ?? []).map((note) => ({
+    id: note.id,
+    title: truncateText(note.title.replaceAll(/[\r\n]+/g, ' ').trim(), NOTE_TITLE_MAX_LENGTH),
+    content: truncateText(note.content ?? '', NOTE_CONTENT_MAX_LENGTH),
+    isPinned: note.isPinned ?? false,
+    createdAt: note.createdAt,
+    updatedAt: note.updatedAt,
+  }))
 }

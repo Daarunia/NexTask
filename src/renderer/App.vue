@@ -8,12 +8,14 @@ import AppRail from './components/AppRail.vue'
 import UndoToast from './components/UndoToast.vue'
 import UpdateToast from './components/UpdateToast.vue'
 import ActionToast from './components/ActionToast.vue'
+import NotePeek from './components/notes/NotePeek.vue'
 import { useSettingsStore } from './stores/Settings'
 import { useTaskStore } from './stores/Task'
 import { useBoardStore } from './stores/Board'
 import { useTagStore } from './stores/Tag'
 import { useStageStore } from './stores/Stage'
 import { useUpdateStore } from './stores/Update'
+import { useNoteStore } from './stores/Note'
 import { registerConfirmPopup } from './utils/confirm.helper'
 import { getLogger } from './utils/logger'
 
@@ -24,6 +26,7 @@ const boardStore = useBoardStore()
 const tagStore = useTagStore()
 const stageStore = useStageStore()
 const updateStore = useUpdateStore()
+const noteStore = useNoteStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -48,6 +51,9 @@ onMounted(() => {
 
   // État de la mise à jour, pour la section « À propos » et le toast de redémarrage
   if (!bare.value) updateStore.load()
+
+  // Notes, pour les mentions des cartes et des descriptions
+  if (!bare.value) noteStore.ensureNotesLoaded()
 
   // Cache mis à jour pour toutes les pages, le tableau insère aussi la carte (cf. Kanban)
   if (!bare.value) stopQuickAddListener = globalThis.quickAdd.onTaskCreated((task) => taskStore.insertCachedTask(task))
@@ -84,7 +90,12 @@ onMounted(() => {
  */
 async function reloadAfterAssistant() {
   try {
-    await Promise.all([boardStore.loadAllBoards(true), stageStore.loadAllStages(true), tagStore.loadAllTags(true)])
+    await Promise.all([
+      boardStore.loadAllBoards(true),
+      stageStore.loadAllStages(true),
+      tagStore.loadAllTags(true),
+      noteStore.loadAllNotes(true),
+    ])
     taskStore.externalRevision++
   } catch (error) {
     logger.warn("Relecture des données après les écritures d'un assistant impossible :", error)
@@ -127,6 +138,9 @@ onBeforeUnmount(() => {
 
     <!-- Nouvelle version téléchargée, redémarrage proposé (cf. stores/Update) -->
     <UpdateToast />
+
+    <!-- Note ouverte depuis une mention (cf. noteStore.openPeek) -->
+    <NotePeek />
 
     <!-- Confirmations ancrées sur leur bouton (cf. useConfirm) -->
     <ConfirmPopup :ref="registerConfirmPopup" data-testid="confirm-popup" />

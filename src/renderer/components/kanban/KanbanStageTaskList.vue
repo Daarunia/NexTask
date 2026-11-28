@@ -101,6 +101,13 @@
               :tooltipDisabled="isDragging"
             />
 
+            <!-- Notes mentionnées dans la description : leur nombre, et leurs titres au survol -->
+            <NotesBadge
+              data-testid="task-card-notes"
+              :description="element.description"
+              :tooltipDisabled="isDragging"
+            />
+
             <!-- Tâche récurrente : résumé de la série et prochaine date au survol, aussi en aria-label -->
             <i
               v-if="cardRecurrences.get(element.id)"
@@ -160,6 +167,7 @@ import Button from 'primevue/button'
 import TagChip from '../TagChip.vue'
 import KanbanCardChecklist from './KanbanCardChecklist.vue'
 import DocumentsBadge from '../DocumentsBadge.vue'
+import NotesBadge from '../NotesBadge.vue'
 import { Task } from '../../types/task.types'
 import { Tag } from '../../types/tag.types'
 import { useTagStore } from '../../stores/Tag'

@@ -30,6 +30,7 @@ import {
   importedBoards,
   importedSeriesChecklist,
   importedTaskChecklist,
+  importedNotes,
   importedTaskDocuments,
   paletteColor,
   planTemplateImport,
@@ -127,6 +128,24 @@ const exportedDocumentSchema = {
   required: ['name', 'size', 'sha256'],
 }
 
+/**
+ * Note exportée, son id conservé : les mentions `[Titre](note:<id>)` des
+ * descriptions et des contenus le désignent. Titre et contenu ne sont pas
+ * bornés ici, ils sont ramenés aux limites à l'import.
+ */
+const exportedNoteSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'integer' },
+    title: { type: 'string', pattern: String.raw`\S` },
+    content: { type: 'string' },
+    isPinned: { type: 'boolean' },
+    createdAt: { type: 'string', format: 'date-time' },
+    updatedAt: { type: 'string', format: 'date-time' },
+  },
+  required: ['id', 'title'],
+}
+
 /** Tâche exportée, archivée ou non, ses tags désignés par leur id. */
 const exportedTaskSchema = {
   type: 'object',
@@ -179,6 +198,8 @@ const exportSchema = {
     recurrences: { type: 'array', items: exportedRecurrenceSchema },
     // Modèles de checklist, facultatifs : un export antérieur aux checklists reste importable
     checklistTemplates: { type: 'array', items: exportedChecklistTemplateSchema },
+    // Notes, facultatives : un export antérieur aux notes reste importable
+    notes: { type: 'array', items: exportedNoteSchema },
   },
   required: ['format', 'version', 'stages', 'tags', 'tasks'],
 }
@@ -205,6 +226,7 @@ const countsSchema = {
     checklistTemplates: { type: 'integer' },
     // Documents recréés, sans ceux dont le contenu manquait
     documents: { type: 'integer' },
+    notes: { type: 'integer' },
     // Textes raccourcis, points en trop, modèles en double, importés quand même une fois corrigés
     warnings: { type: 'array', items: importProblemSchema },
   },
@@ -295,6 +317,14 @@ interface DataImportBody {
     checklistItems?: string[]
   }[]
   checklistTemplates?: ExportedChecklistTemplate[]
+  notes?: {
+    id: number
+    title: string
+    content?: string
+    isPinned?: boolean
+    createdAt?: string
+    updatedAt?: string
+  }[]
 }
 
 /**
@@ -318,6 +348,9 @@ function findDuplicateProblem(data: DataImportBody): ImportProblem | null {
 
   const duplicateRecurrence = firstDuplicate((data.recurrences ?? []).map((recurrence) => recurrence.id))
   if (duplicateRecurrence !== undefined) return { code: 'duplicateRecurrence', params: { id: duplicateRecurrence } }
+
+  const duplicateNote = firstDuplicate((data.notes ?? []).map((note) => note.id))
+  if (duplicateNote !== undefined) return { code: 'duplicateNote', params: { id: duplicateNote } }
 
   return null
 }
@@ -445,7 +478,7 @@ export default async function dataRoutes(fastify) {
     },
     async () => {
       // Lecture groupée, pour un instantané cohérent de toutes les tables
-      const [boards, stages, tags, tasks, recurrences, templates] = await prisma.$transaction([
+      const [boards, stages, tags, tasks, recurrences, templates, notes] = await prisma.$transaction([
         prisma.board.findMany({
           select: { id: true, name: true, color: true, position: true, createdAt: true },
           orderBy: POSITION_ORDER,
@@ -469,10 +502,11 @@ export default async function dataRoutes(fastify) {
           include: templateInclude,
           orderBy: [{ position: 'asc' }, { id: 'asc' }],
         }),
+        prisma.note.findMany({ orderBy: { id: 'asc' } }),
       ])
 
       Logger.info(
-        `Export : ${boards.length} tableau(x), ${stages.length} colonne(s), ${tags.length} tag(s), ${tasks.length} tâche(s), ${recurrences.length} série(s), ${templates.length} modèle(s) de checklist`,
+        `Export : ${boards.length} tableau(x), ${stages.length} colonne(s), ${tags.length} tag(s), ${tasks.length} tâche(s), ${recurrences.length} série(s), ${templates.length} modèle(s) de checklist, ${notes.length} note(s)`,
       )
 
       return {
@@ -503,6 +537,7 @@ export default async function dataRoutes(fastify) {
           position: template.position,
           items: template.items.map((item) => item.text),
         })),
+        notes,
       }
     },
   )
@@ -636,6 +671,7 @@ export default async function dataRoutes(fastify) {
             await tx.tag.deleteMany()
             await tx.stage.deleteMany()
             await tx.board.deleteMany()
+            await tx.note.deleteMany()
 
             // Tableaux du fichier, sinon un tableau par défaut
             let firstBoardId: number
@@ -749,6 +785,9 @@ export default async function dataRoutes(fastify) {
               })
             }
 
+            // Notes avec leur id, désigné par les mentions des textes importés
+            await tx.note.createMany({ data: importedNotes(data.notes) })
+
             // Prochaine date et état cohérents avec les occurrences importées
             await normalizeImportedSeries(tx, new Date())
           },
@@ -775,9 +814,10 @@ export default async function dataRoutes(fastify) {
         tasks: data.tasks.length,
         checklistTemplates: templatePlan.templates.length,
         documents: taskDocuments.reduce((total, { rows }) => total + rows.length, 0),
+        notes: data.notes?.length ?? 0,
       }
       Logger.info(
-        `Import : ${counts.boards} tableau(x), ${counts.stages} colonne(s), ${counts.tags} tag(s), ${counts.tasks} tâche(s), ${counts.checklistTemplates} modèle(s) de checklist, ${counts.documents} document(s)`,
+        `Import : ${counts.boards} tableau(x), ${counts.stages} colonne(s), ${counts.tags} tag(s), ${counts.tasks} tâche(s), ${counts.checklistTemplates} modèle(s) de checklist, ${counts.documents} document(s), ${counts.notes} note(s)`,
       )
       return { ...counts, warnings }
     },

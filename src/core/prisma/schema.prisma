@@ -180,6 +180,21 @@ model ChecklistItem {
   @@index([checklistId])
 }
 
+// entity "Note" : texte Markdown libre, mentionnable depuis une tâche ou une
+// autre note par un lien `[Titre](note:<id>)` (cf. shared/note.helper.ts).
+// Les mentions restent dans les textes : aucune relation en base
+model Note {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String   @default("")
+  // Épinglée en tête de la liste des notes
+  isPinned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isPinned, updatedAt])
+}
+
 // Seed
 model Seed {
   id        Int      @id @default(autoincrement())

@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-col gap-2 w-full">
+  <div :class="['flex flex-col gap-2 w-full', { 'markdown-fill': fill }]">
     <div class="flex items-center justify-between gap-2">
       <span class="field-label"><i class="pi pi-align-left" aria-hidden="true"></i>{{ label }}</span>
       <fieldset class="markdown-modes" :aria-label="t('markdown.modes', { label })">
@@ -40,6 +40,7 @@
       :preview="false"
       :placeholder="placeholder"
       :tabWidth="2"
+      :completions="completions"
       noHighlight
       noKatex
       noMermaid
@@ -49,12 +50,22 @@
       class="markdown-editor"
       :data-testid="`${testId}-editor`"
       @update:modelValue="(value: string) => emit('update:modelValue', value)"
-    />
+    >
+      <!-- Bouton « Mentionner une note » (index 0 de MARKDOWN_EDITOR_TOOLBARS) -->
+      <template #defToolbars>
+        <NormalToolbar :title="t('notes.mentionButton')" @onClick="startNoteMention">
+          <i class="pi pi-file note-mention-tool" aria-hidden="true"></i>
+        </NormalToolbar>
+      </template>
+    </MdEditor>
 
-    <!-- Double-clic sur l'aperçu : retour en écriture (un lien reste ouvert en simple clic) -->
-    <div v-if="mode === 'preview'" class="contents" @dblclick="onPreviewDblclick">
+    <!-- Double-clic sur l'aperçu : retour en écriture (un lien reste ouvert en simple clic).
+         Clic sur une mention : la note s'ouvre en aperçu -->
+    <div v-if="mode === 'preview'" class="contents" @dblclick="onPreviewDblclick" @click="onPreviewClick">
+      <!-- Recréé quand les notes changent, pour les titres à jour des mentions -->
       <MdPreview
         v-if="modelValue.trim()"
+        :key="noteStore.notesRevision"
         :id="`${id}-preview`"
         :modelValue="modelValue"
         :theme="theme"
@@ -78,15 +89,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import Button from 'primevue/button'
-import { MdEditor, MdPreview, type ExposeParam } from 'md-editor-v3'
+import { MdEditor, MdPreview, NormalToolbar, type ExposeParam } from 'md-editor-v3'
+import { startCompletion } from '@codemirror/autocomplete'
 import 'md-editor-v3/lib/style.css'
 import { useSettingsStore } from '../../stores/Settings'
 // Le helper configure aussi md-editor-v3 à son premier import
 import { MARKDOWN_EDITOR_TOOLBARS, markdownEditorLanguage } from '../../utils/markdownEditor.helper'
 import { useI18n } from 'vue-i18n'
 import { infoTooltip } from '../../utils/tooltip.helper'
+import { useNoteStore } from '../../stores/Note'
+import { useErrorToast } from '../../utils/toast.helper'
+import { NOTE_MENTION_CLASS, NOTE_MENTION_ID_ATTR, noteCompletionSource } from '../../utils/noteMention.helper'
+import { NOTE_MENTION_TRIGGER } from '@core/shared/note.constants'
 
 /**
  * Champ Markdown d'un formulaire, avec un mode écriture (md-editor-v3 : barre
@@ -94,6 +110,11 @@ import { infoTooltip } from '../../utils/tooltip.helper'
  *
  * Le parent le relie au formulaire par un <FormField> (`modelValue` et
  * `update:modelValue`), comme le sélecteur de tags.
+ *
+ * Mentions de notes : `[[` (ou le bouton « Note » de la barre d'outils)
+ * propose les notes et la création d'une note, le choix insère le lien
+ * `[Titre](note:<id>)`. En aperçu, la mention est une pastille au titre à jour,
+ * dont le clic ouvre la note en aperçu (cf. NotePeek).
  */
 const props = defineProps<{
   modelValue: string
@@ -105,6 +126,10 @@ const props = defineProps<{
   testId: string
   /** Ouvre le champ en aperçu plutôt qu'en écriture */
   startInPreview?: boolean
+  /** Occupe toute la hauteur du parent, sans plafond (page Notes) */
+  fill?: boolean
+  /** Note éditée, absente des suggestions de mention */
+  currentNoteId?: number
 }>()
 
 const emit = defineEmits<{
@@ -112,7 +137,29 @@ const emit = defineEmits<{
 }>()
 
 const settings = useSettingsStore()
+const noteStore = useNoteStore()
+const showError = useErrorToast()
 const { t, locale } = useI18n()
+
+// Titres à jour des mentions, et notes proposées par `[[`
+onMounted(() => noteStore.ensureNotesLoaded())
+
+// Suggestions de `[[`, créées une fois : md-editor reconfigure l'éditeur à chaque nouveau tableau
+const completions = [
+  noteCompletionSource({
+    notes: () => noteStore.getAllNotes.filter((note) => note.id !== props.currentNoteId),
+    createLabel: (title) => t('notes.createMention', { title }),
+    create: async (title) => {
+      try {
+        return await noteStore.createNote(title)
+      } catch {
+        showError(t('notes.createFailed'), t('notes.createFailedDetail'))
+        return null
+      }
+    },
+    section: t('notes.mentionSection'),
+  }),
+]
 
 // Libellés de la barre d'outils dans la langue de l'interface
 const editorLanguage = computed(() => markdownEditorLanguage(locale.value))
@@ -127,6 +174,37 @@ async function showEditor() {
   mode.value = 'edit'
   await nextTick()
   editorRef.value?.focus('end')
+}
+
+/**
+ * Bouton « Note » : insère `[[` au curseur et ouvre les suggestions de notes.
+ */
+function startNoteMention() {
+  editorRef.value?.insert(() => ({
+    targetValue: NOTE_MENTION_TRIGGER,
+    select: false,
+    deviationStart: 0,
+    deviationEnd: 0,
+  }))
+  // Après l'insertion, qui passe par une transaction de l'éditeur
+  void nextTick(() => {
+    const view = editorRef.value?.getEditorView()
+    if (view) startCompletion(view)
+  })
+}
+
+/**
+ * Clic dans l'aperçu : une mention de note ouvre la note en aperçu, au lieu
+ * de suivre son lien (`#`).
+ * @param event Clic
+ */
+function onPreviewClick(event: MouseEvent) {
+  const mention = (event.target as Element | null)?.closest<HTMLElement>(`a.${NOTE_MENTION_CLASS}`)
+  if (!mention) return
+  event.preventDefault()
+  const id = Number(mention.getAttribute(NOTE_MENTION_ID_ATTR))
+  // Depuis un dialogue (tâche), quitter la page fermerait le dialogue sans enregistrer
+  if (noteStore.getNoteById(id)) noteStore.openPeek(id, !mention.closest('.p-dialog'))
 }
 
 /**
@@ -271,5 +349,75 @@ function onPreviewDblclick(event: MouseEvent) {
 
 .markdown-empty {
   color: var(--p-form-field-placeholder-color);
+}
+
+/* Puces et numéros des listes, retirés par le reset de Tailwind (preflight) */
+.markdown-preview.md-editor :deep(.md-editor-preview ul) {
+  list-style: disc;
+}
+
+.markdown-preview.md-editor :deep(.md-editor-preview ol) {
+  list-style: decimal;
+}
+
+/* Mention de note : pastille à la couleur d'accent, icône de fichier en tête */
+.markdown-preview.md-editor :deep(.md-editor-preview a.note-mention) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0.45em;
+  border-radius: 6px;
+  background-color: var(--p-highlight-background);
+  color: var(--p-highlight-color);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.markdown-preview.md-editor :deep(.md-editor-preview a.note-mention::before) {
+  font-family: 'primeicons', sans-serif;
+  font-size: 0.8em;
+  content: '\e991';
+}
+
+.markdown-preview.md-editor :deep(.md-editor-preview a.note-mention:hover) {
+  text-decoration: underline;
+}
+
+/* Note supprimée : grisée et barrée, sans clic */
+.markdown-preview.md-editor :deep(.md-editor-preview a.note-mention-missing) {
+  background-color: var(--p-content-hover-background);
+  color: var(--p-text-muted-color);
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.note-mention-tool {
+  font-size: 0.875rem;
+}
+
+/* Page Notes : l'éditeur et l'aperçu occupent toute la hauteur, sans plafond */
+.markdown-fill {
+  @apply min-h-0 flex-1;
+}
+
+.markdown-fill .markdown-editor {
+  @apply min-h-0 flex-1;
+}
+
+.markdown-fill .markdown-editor :deep(.md-editor-content) {
+  flex: 1;
+  height: 0;
+}
+
+.markdown-fill .markdown-editor :deep(.md-editor-input-wrapper),
+.markdown-fill .markdown-editor :deep(.cm-editor) {
+  height: 100%;
+  max-height: none;
+}
+
+.markdown-fill .markdown-preview {
+  @apply min-h-0 flex-1;
+  max-height: none;
 }
 </style>

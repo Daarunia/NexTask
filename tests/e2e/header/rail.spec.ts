@@ -124,6 +124,7 @@ test.describe('Rail de navigation', () => {
     await expect(header.homeButton).toHaveAttribute('aria-label', 'Kanban')
     await expect(header.viewMenuButton).toHaveAttribute('aria-label', 'Mode d’affichage')
     await expect(header.checklistsButton).toHaveAttribute('aria-label', 'Checklists')
+    await expect(header.notesButton).toHaveAttribute('aria-label', 'Notes')
     await expect(header.archivesButton).toHaveAttribute('aria-label', 'Archives')
     await expect(header.settingsButton).toHaveAttribute('aria-label', 'Paramètres')
 
@@ -131,13 +132,14 @@ test.describe('Rail de navigation', () => {
     await expect(page.getByRole('tooltip')).toHaveText('Archives')
   })
 
-  test('garde le tableau, les checklists, les archives puis les paramètres en bas', async ({ header }) => {
+  test('garde le tableau, les checklists, les notes, les archives puis les paramètres en bas', async ({ header }) => {
     const links = header.rail.getByRole('link')
-    await expect(links).toHaveCount(4)
+    await expect(links).toHaveCount(5)
     await expect(links.nth(0)).toHaveAttribute('data-testid', 'btn-home')
     await expect(links.nth(1)).toHaveAttribute('data-testid', 'btn-checklists')
-    await expect(links.nth(2)).toHaveAttribute('data-testid', 'btn-archives')
-    await expect(links.nth(3)).toHaveAttribute('data-testid', 'btn-settings')
+    await expect(links.nth(2)).toHaveAttribute('data-testid', 'btn-notes')
+    await expect(links.nth(3)).toHaveAttribute('data-testid', 'btn-archives')
+    await expect(links.nth(4)).toHaveAttribute('data-testid', 'btn-settings')
 
     // Paramètres poussés au bas du rail
     const rail = await header.rail.boundingBox()

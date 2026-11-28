@@ -4,6 +4,7 @@ import { useStageStore } from '../stores/Stage'
 import { useTaskStore } from '../stores/Task'
 import { useTagStore } from '../stores/Tag'
 import { useChecklistTemplateStore } from '../stores/ChecklistTemplate'
+import { useNoteStore } from '../stores/Note'
 import { useSettingsStore } from '../stores/Settings'
 import { getLogger } from './logger'
 import { t } from '../i18n'
@@ -11,8 +12,8 @@ import { t } from '../i18n'
 /**
  * Après un import, qui a remplacé toutes les données, vide les caches des
  * tableaux, des colonnes et des tâches (rechargés à l'ouverture du Kanban) et
- * des modèles de checklist (rechargés à l'ouverture de leur page ou du
- * dialogue), puis relit les tags. Sans cela, les stores serviraient les
+ * des modèles de checklist et des notes (rechargés à l'ouverture de leur page
+ * ou du dialogue), puis relit les tags. Sans cela, les stores serviraient les
  * anciennes données jusqu'à l'expiration de leur TTL. Le tableau choisi est
  * oublié avec le cache, et `lastBoardId` remis à null, son id pouvant désigner
  * un autre tableau dans les données importées : le Kanban affiche le premier
@@ -24,6 +25,7 @@ export async function reloadDataAfterImport(): Promise<void> {
   useStageStore().$reset()
   useTaskStore().$reset()
   useChecklistTemplateStore().$reset()
+  useNoteStore().$reset()
 
   try {
     await useSettingsStore().set('lastBoardId', null)
@@ -37,8 +39,8 @@ export async function reloadDataAfterImport(): Promise<void> {
 /**
  * Résumé du nombre d'éléments exportés ou importés. Les tableaux ne sont
  * comptés que s'il y en a plusieurs, un tableau seul n'apprenant rien, et les
- * documents que s'il y en a.
- * @param counts Nombre de tableaux, colonnes, tâches, tags, modèles de checklist et documents
+ * documents et les notes que s'il y en a.
+ * @param counts Nombre de tableaux, colonnes, tâches, tags, modèles de checklist, documents et notes
  */
 export function describeCounts(counts: DataCounts): string {
   return [
@@ -50,5 +52,6 @@ export function describeCounts(counts: DataCounts): string {
     ...(counts.documents > 0
       ? [t('settings.data.counts.documents', { count: counts.documents }, counts.documents)]
       : []),
+    ...(counts.notes > 0 ? [t('settings.data.counts.notes', { count: counts.notes }, counts.notes)] : []),
   ].join(', ')
 }

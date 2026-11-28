@@ -45,6 +45,7 @@ interface ExportedData {
   tags: unknown[]
   tasks: { documents?: { sha256?: unknown }[] }[]
   checklistTemplates?: unknown[]
+  notes?: unknown[]
 }
 
 /** Refus d'un import, à montrer tel quel à l'utilisateur. */
@@ -210,6 +211,7 @@ export async function exportDataToFile(window: BrowserWindow | null): Promise<Da
     tasks: data.tasks.length,
     checklistTemplates: data.checklistTemplates?.length ?? 0,
     documents: documentCount(data),
+    notes: data.notes?.length ?? 0,
   }
   const missing = new Set(hashes.filter((sha256) => !available.includes(sha256)))
   const missingDocuments = missing.size > 0 ? documentCount(data, missing) : 0

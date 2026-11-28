@@ -7,6 +7,7 @@ import checklistTemplateRoutes from './routes/checklistTemplate.routes.js'
 import recurrenceRoutes from './routes/recurrence.routes.js'
 import dataRoutes from './routes/data.routes.js'
 import documentRoutes from './routes/document.routes.js'
+import noteRoutes from './routes/note.routes.js'
 import testRoutes from './routes/test.routes.js'
 import fastifyCors from '@fastify/cors'
 import { applyDatabasePragmas } from './prismaClient.js'
@@ -152,6 +153,7 @@ export async function startServer() {
   await fastify.register(recurrenceRoutes)
   await fastify.register(dataRoutes)
   await fastify.register(documentRoutes)
+  await fastify.register(noteRoutes)
 
   // Route de reset réservée aux tests E2E
   if (IS_TEST) {
