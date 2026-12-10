@@ -326,7 +326,7 @@ export const es: MessageSchema = {
       descriptionPlaceholder: 'Describe tu tarea aquí... (se admite Markdown)',
       tags: 'Etiquetas',
       version: 'Versión',
-      versionPlaceholder: 'Selecciona una versión',
+      versionPlaceholder: 'Elige o escribe una versión',
       startDate: 'Fecha de inicio',
       startDatePlaceholder: 'Fecha de inicio de la tarea',
       applyToSeries: 'Aplicar a las próximas repeticiones',
@@ -342,7 +342,8 @@ export const es: MessageSchema = {
     validation: {
       titleRequired: 'El título es obligatorio',
       titleTooLong: '{max} caracteres como máximo',
-      versionRequired: 'Selecciona una versión',
+      versionRequired: 'Elige o escribe una versión',
+      versionTooLong: '{max} caracteres como máximo',
       tagLength: 'Una etiqueta debe tener entre 1 y {max} caracteres',
       startDateRequired: 'Una tarea recurrente debe tener una fecha de inicio',
       intervalRange: 'El intervalo debe estar entre 1 y {max}',

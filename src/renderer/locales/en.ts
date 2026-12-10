@@ -324,7 +324,7 @@ export const en: MessageSchema = {
       descriptionPlaceholder: 'Describe your task here... (Markdown supported)',
       tags: 'Tags',
       version: 'Version',
-      versionPlaceholder: 'Select a version',
+      versionPlaceholder: 'Choose or type a version',
       startDate: 'Start date',
       startDatePlaceholder: 'Task start date',
       applyToSeries: 'Apply to upcoming occurrences',
@@ -340,7 +340,8 @@ export const en: MessageSchema = {
     validation: {
       titleRequired: 'The title is required',
       titleTooLong: '{max} characters maximum',
-      versionRequired: 'Select a version',
+      versionRequired: 'Choose or type a version',
+      versionTooLong: '{max} characters maximum',
       tagLength: 'A tag must be between 1 and {max} characters',
       startDateRequired: 'A recurring task must have a start date',
       intervalRange: 'The interval must be between 1 and {max}',

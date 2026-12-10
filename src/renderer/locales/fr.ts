@@ -336,7 +336,7 @@ export const fr = {
       descriptionPlaceholder: 'Décris ta tâche ici... (Markdown accepté)',
       tags: 'Tags',
       version: 'Version',
-      versionPlaceholder: 'Sélectionne une version',
+      versionPlaceholder: 'Choisis ou saisis une version',
       startDate: 'Date de début',
       startDatePlaceholder: 'Date de début de la tâche',
       applyToSeries: 'Appliquer aux prochaines occurrences',
@@ -352,7 +352,8 @@ export const fr = {
     validation: {
       titleRequired: 'Le titre est obligatoire',
       titleTooLong: '{max} caractères maximum',
-      versionRequired: 'Sélectionne une version',
+      versionRequired: 'Choisis ou saisis une version',
+      versionTooLong: '{max} caractères maximum',
       tagLength: 'Un tag doit faire entre 1 et {max} caractères',
       startDateRequired: 'Une tâche récurrente doit avoir une date de début',
       intervalRange: "L'intervalle doit être compris entre 1 et {max}",

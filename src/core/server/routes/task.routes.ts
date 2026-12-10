@@ -33,6 +33,7 @@ import { releaseDocumentFiles } from '../../database/documentStore.js'
 import { settingsStore } from '../../../main/stores/settings.js'
 import type { RecurrenceInput, SeriesPlacement } from '../../shared/recurrence.constants.js'
 import type { ChecklistItemInput } from '../../shared/checklist.constants.js'
+import { TASK_VERSION_MAX_LENGTH } from '../../shared/settings.constants.js'
 import Logger from '../../logger.js'
 
 // Noms des tags d'une tâche, rapprochés ou créés par le serveur (cf. tag.helper)
@@ -312,7 +313,7 @@ export default async function taskRoutes(fastify) {
           type: 'object',
           properties: {
             stageId: { type: 'number' },
-            version: { type: 'string' },
+            version: { type: 'string', maxLength: TASK_VERSION_MAX_LENGTH },
             description: { type: 'string' },
             position: { type: 'integer' },
             title: requiredLabel,
@@ -432,7 +433,7 @@ export default async function taskRoutes(fastify) {
           type: 'object',
           properties: {
             title: requiredLabel,
-            version: { type: 'string' },
+            version: { type: 'string', maxLength: TASK_VERSION_MAX_LENGTH },
             description: { type: 'string' },
             position: { type: 'integer' },
             stageId: { type: ['integer', 'null'] },

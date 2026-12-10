@@ -137,6 +137,7 @@
           <label for="version" class="field-label">
             <i class="pi pi-bookmark" aria-hidden="true"></i>{{ t('task.dialog.version') }}
           </label>
+          <!-- Versions des paramètres proposées, toute autre version saisie au clavier -->
           <Select
             id="version"
             name="version"
@@ -144,9 +145,17 @@
             :options="versions"
             optionLabel="label"
             optionValue="value"
+            editable
             :placeholder="t('task.dialog.versionPlaceholder')"
+            :pt="{ label: { maxlength: TASK_VERSION_MAX_LENGTH, spellcheck: false, autocomplete: 'off' } }"
           />
-          <Message v-if="$form.version?.invalid" severity="error" size="small" variant="simple">
+          <Message
+            v-if="$form.version?.invalid"
+            data-testid="task-version-error"
+            severity="error"
+            size="small"
+            variant="simple"
+          >
             {{ $form.version.error?.message }}
           </Message>
         </div>
@@ -293,6 +302,7 @@ import { compareTagNames } from '../../utils/tag.helper'
 import { infoTooltip } from '../../utils/tooltip.helper'
 import { toChecklistInput } from '../../utils/checklist.helper'
 import { dayLabel } from '../../utils/date.helper'
+import { TASK_VERSION_MAX_LENGTH } from '@core/shared/settings.constants'
 import {
   defaultRecurrenceValue,
   sameRecurrenceInput,
