@@ -1,7 +1,8 @@
 // Incrémente la version du projet (package.json, lue aussi par la doc Swagger, et
 // package-lock.json), affiche le changement puis propose de poser le tag git correspondant.
+// Avec --yes, commite, tague et pousse sans rien demander (release hebdomadaire en CI).
 //
-// Usage — node scripts/bump-version.js <major|minor|patch>
+// Usage — node scripts/bump-version.js <major|minor|patch> [--yes]
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -13,6 +14,8 @@ import { ROOT } from './private/paths.js'
 const PACKAGE_JSON_PATH = path.join(ROOT, 'package.json')
 const PACKAGE_LOCK_PATH = path.join(ROOT, 'package-lock.json')
 const BUMP_TYPES = ['major', 'minor', 'patch']
+// Réponse oui d'office à chaque question, sans terminal (CI)
+const ASSUME_YES = process.argv.includes('--yes')
 
 // Calcule la version suivante (X.Y.Z) selon le type d'incrément.
 function nextVersion(current, type) {
@@ -78,8 +81,13 @@ function tagExists(tagName) {
   return tags.includes(tagName)
 }
 
-// Pose une question oui/non à l'utilisateur.
+// Pose une question oui/non à l'utilisateur, ou répond oui d'office avec --yes.
 async function askYesNo(question) {
+  if (ASSUME_YES) {
+    console.log(`${question} (o/N) o — --yes`)
+    return true
+  }
+
   const rl = createInterface({ input: process.stdin, output: process.stdout })
   const answer = await rl.question(`${question} (o/N) `)
   rl.close()
@@ -90,7 +98,7 @@ async function askYesNo(question) {
 async function main() {
   const type = process.argv[2]
   if (!BUMP_TYPES.includes(type)) {
-    console.error(`Usage — node scripts/bump-version.js <${BUMP_TYPES.join('|')}>`)
+    console.error(`Usage — node scripts/bump-version.js <${BUMP_TYPES.join('|')}> [--yes]`)
     process.exit(1)
   }
 
