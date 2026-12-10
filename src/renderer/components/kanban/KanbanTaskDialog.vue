@@ -1,9 +1,12 @@
 <template>
   <!-- Largeur prévue pour la barre d'outils de l'éditeur Markdown de la description -->
-  <!-- Échap passe par requestClose, qui protège une saisie non enregistrée -->
+  <!-- Échap et un clic sur le fond passent par requestClose, qui protège une saisie
+       non enregistrée. Le fond ne ferme que si le clic y commence (sélection de texte
+       relâchée dehors sans effet) -->
   <Dialog
     :visible="visible"
     :modal="true"
+    :dismissable-mask="true"
     :show-header="false"
     :draggable="true"
     class="max-w-2xl w-full"
@@ -512,11 +515,11 @@ function onDialogVisible(open: boolean) {
 }
 
 /**
- * Fermeture demandée par la croix, Annuler ou Échap. Une saisie non
- * enregistrée n'est abandonnée qu'après confirmation, dans une bulle ancrée sur
- * le bouton cliqué (Annuler pour Échap). Échap referme d'abord une bulle déjà
- * ouverte, le dialogue reste alors affiché.
- * @param event Clic sur la croix ou Annuler, absent pour Échap
+ * Fermeture demandée par la croix, Annuler, Échap ou un clic sur le fond. Une
+ * saisie non enregistrée n'est abandonnée qu'après confirmation, dans une bulle
+ * ancrée sur le bouton cliqué (Annuler pour Échap et le fond). Échap referme
+ * d'abord une bulle déjà ouverte, le dialogue reste alors affiché.
+ * @param event Clic sur la croix ou Annuler, absent pour Échap et le fond
  */
 function requestClose(event?: MouseEvent) {
   if (!event && isConfirmOpen()) {

@@ -165,6 +165,14 @@ export class TaskBoard {
   }
 
   /**
+   * Clique sur le fond du dialogue de tâche, dans le coin haut gauche, hors du
+   * dialogue centré.
+   */
+  async clickDialogBackdrop() {
+    await this.page.locator('.p-dialog-mask').click({ position: { x: 5, y: 5 } })
+  }
+
+  /**
    * Ferme le dialogue de tâche sans enregistrer, par Annuler ou la croix, en
    * confirmant l'abandon si une saisie est en cours.
    * @param button Bouton de fermeture, Annuler par défaut
