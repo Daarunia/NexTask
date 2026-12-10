@@ -323,7 +323,9 @@ export const zh: MessageSchema = {
       descriptionPlaceholder: '在此描述任务...（支持 Markdown）',
       tags: '标签',
       version: '版本',
-      versionPlaceholder: '选择版本',
+      versionPlaceholder: '选择或输入版本',
+      resizeWidth: '对话框宽度',
+      resizeWidthHint: '拖动以加宽，双击恢复默认宽度',
       startDate: '开始日期',
       startDatePlaceholder: '任务的开始日期',
       applyToSeries: '应用到之后的重复任务',
@@ -339,7 +341,8 @@ export const zh: MessageSchema = {
     validation: {
       titleRequired: '标题为必填项',
       titleTooLong: '最多 {max} 个字符',
-      versionRequired: '选择版本',
+      versionRequired: '选择或输入版本',
+      versionTooLong: '最多 {max} 个字符',
       tagLength: '标签长度必须在 1 到 {max} 个字符之间',
       startDateRequired: '重复任务必须有开始日期',
       intervalRange: '间隔必须在 1 到 {max} 之间',
@@ -658,6 +661,10 @@ export const zh: MessageSchema = {
       },
     },
     title: '设置',
+    search: {
+      placeholder: '搜索设置',
+      noMatch: '没有符合搜索的设置。',
+    },
     // Accès MCP des assistants IA (cf. McpSection)
     mcp: {
       navLabel: 'AI 助手',
@@ -700,7 +707,7 @@ export const zh: MessageSchema = {
         end: 'End',
       },
       items: {
-        search: '搜索看板',
+        search: '搜索当前页面',
         newTask: '在当前列新建任务',
         openCard: '打开卡片',
         navigate: '转到相邻卡片，或列的开头或末尾',

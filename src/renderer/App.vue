@@ -17,6 +17,7 @@ import { useStageStore } from './stores/Stage'
 import { useUpdateStore } from './stores/Update'
 import { useNoteStore } from './stores/Note'
 import { registerConfirmPopup } from './utils/confirm.helper'
+import { installSearchShortcut } from './utils/searchShortcut.helper'
 import { getLogger } from './utils/logger'
 
 const logger = getLogger()
@@ -44,6 +45,9 @@ let stopOpenTaskListener: (() => void) | undefined
 
 // Écritures d'un assistant IA par l'accès MCP
 let stopDataChangedListener: (() => void) | undefined
+
+// Ctrl+F vers le champ de recherche de la page affichée (cf. useSearchShortcut)
+let stopSearchShortcut: (() => void) | undefined
 
 // Paramètres chargés et appliqués une seule fois, pour toutes les pages
 onMounted(() => {
@@ -81,6 +85,8 @@ onMounted(() => {
 
   // Écritures d'un assistant IA (MCP) : caches relus, puis pages remises à jour
   if (!bare.value) stopDataChangedListener = globalThis.mcp.onDataChanged(() => void reloadAfterAssistant())
+
+  if (!bare.value) stopSearchShortcut = installSearchShortcut()
 })
 
 /**
@@ -107,6 +113,7 @@ onBeforeUnmount(() => {
   stopRecurrenceListener?.()
   stopOpenTaskListener?.()
   stopDataChangedListener?.()
+  stopSearchShortcut?.()
   updateStore.stop()
 })
 </script>

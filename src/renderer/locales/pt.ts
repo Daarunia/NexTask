@@ -327,7 +327,9 @@ export const pt: MessageSchema = {
       descriptionPlaceholder: 'Descreva sua tarefa aqui... (Markdown aceito)',
       tags: 'Etiquetas',
       version: 'Versão',
-      versionPlaceholder: 'Selecione uma versão',
+      versionPlaceholder: 'Escolha ou digite uma versão',
+      resizeWidth: 'Largura do diálogo',
+      resizeWidthHint: 'Arraste para alargar, clique duplo para a largura padrão',
       startDate: 'Data de início',
       startDatePlaceholder: 'Data de início da tarefa',
       applyToSeries: 'Aplicar às próximas ocorrências',
@@ -343,7 +345,8 @@ export const pt: MessageSchema = {
     validation: {
       titleRequired: 'O título é obrigatório',
       titleTooLong: '{max} caracteres no máximo',
-      versionRequired: 'Selecione uma versão',
+      versionRequired: 'Escolha ou digite uma versão',
+      versionTooLong: '{max} caracteres no máximo',
       tagLength: 'Uma etiqueta deve ter entre 1 e {max} caracteres',
       startDateRequired: 'Uma tarefa recorrente deve ter uma data de início',
       intervalRange: 'O intervalo deve estar entre 1 e {max}',
@@ -674,6 +677,10 @@ export const pt: MessageSchema = {
       },
     },
     title: 'Configurações',
+    search: {
+      placeholder: 'Pesquisar nas configurações',
+      noMatch: 'Nenhuma configuração corresponde à pesquisa.',
+    },
     // Accès MCP des assistants IA (cf. McpSection)
     mcp: {
       navLabel: 'Assistentes de IA',
@@ -717,7 +724,7 @@ export const pt: MessageSchema = {
         end: 'End',
       },
       items: {
-        search: 'Pesquisar no quadro',
+        search: 'Pesquisar na página atual',
         newTask: 'Nova tarefa na coluna atual',
         openCard: 'Abrir o cartão',
         navigate: 'Ir para um cartão vizinho, ou para o início ou o fim da coluna',

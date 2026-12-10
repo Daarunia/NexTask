@@ -10,6 +10,8 @@ export class SettingsPage {
   readonly page: Page
   readonly root: Locator
   readonly nav: Locator
+  readonly search: Locator
+  readonly searchEmpty: Locator
   readonly appearanceSection: Locator
   readonly languageSelect: Locator
   readonly modeSelect: Locator
@@ -89,6 +91,10 @@ export class SettingsPage {
 
     // Sommaire des sections, à gauche de la page
     this.nav = this.root.getByTestId('settings-nav')
+
+    // Recherche dans les réglages, et message quand rien ne correspond
+    this.search = this.root.getByTestId('settings-search')
+    this.searchEmpty = this.root.getByTestId('settings-search-empty')
 
     // Section Apparence
     this.appearanceSection = this.root.getByTestId('settings-appearance')

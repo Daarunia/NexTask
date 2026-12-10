@@ -24,6 +24,7 @@
         <div v-else class="flex items-center gap-2">
           <!-- Recherche dans le titre, la description et les points de la checklist, comme au tableau -->
           <InputText
+            ref="searchInput"
             v-model="query"
             data-testid="archives-search"
             type="search"
@@ -251,6 +252,7 @@ import { compareTagNames } from '../utils/tag.helper'
 import { recurrenceTooltip } from '../utils/recurrence.helper'
 import { infoTooltip } from '../utils/tooltip.helper'
 import { searchTerms, taskMatchesFilter } from '../utils/search.helper'
+import { useSearchShortcut } from '../utils/searchShortcut.helper'
 import { descriptionExcerpt, hasDescription } from '../utils/description.helper'
 import type { RecurrenceSummary } from '@core/shared/recurrence.constants'
 import { getLogger } from '../utils/logger'
@@ -275,6 +277,10 @@ const visibleTasks = computed(() => tasks.value.filter((task) => !pendingDeletio
 // Recherche, vidée en quittant la page
 const query = ref('')
 const terms = computed(() => searchTerms(query.value))
+
+// Champ de recherche (InputText, dont l'élément racine est l'input), focalisé par Ctrl+F
+const searchInput = ref<{ $el: HTMLInputElement } | null>(null)
+useSearchShortcut(() => searchInput.value?.$el)
 
 /** Filtre par tableau, tous, un tableau par son id, ou les tâches d'un tableau supprimé. */
 type BoardFilter = 'all' | 'deleted' | number

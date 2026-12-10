@@ -3,6 +3,7 @@
     <label class="tpl-search">
       <i class="pi pi-search" aria-hidden="true"></i>
       <input
+        ref="searchInput"
         v-model="search"
         data-testid="template-search"
         type="text"
@@ -68,6 +69,7 @@ import { DND_OPTIONS } from '../../constants/dnd.constants'
 import type { ChecklistTemplate } from '../../types/checklistTemplate.types'
 import { setDragging } from '../../utils/dnd.helper'
 import { normalizeSearchText } from '../../utils/search.helper'
+import { useSearchShortcut } from '../../utils/searchShortcut.helper'
 
 /**
  * Volet gauche de la page Checklists. Liste des modèles dans leur ordre, avec
@@ -87,6 +89,10 @@ const emit = defineEmits<{
 
 // Texte recherché, gardé par la page pour être vidé à la création d'un modèle
 const search = defineModel<string>('search', { default: '' })
+
+// Champ de recherche, focalisé par Ctrl+F
+const searchInput = ref<HTMLInputElement | null>(null)
+useSearchShortcut(searchInput)
 
 const { t } = useI18n()
 

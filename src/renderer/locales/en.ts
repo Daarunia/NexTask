@@ -324,7 +324,9 @@ export const en: MessageSchema = {
       descriptionPlaceholder: 'Describe your task here... (Markdown supported)',
       tags: 'Tags',
       version: 'Version',
-      versionPlaceholder: 'Select a version',
+      versionPlaceholder: 'Choose or type a version',
+      resizeWidth: 'Dialog width',
+      resizeWidthHint: 'Drag to widen, double-click for the default width',
       startDate: 'Start date',
       startDatePlaceholder: 'Task start date',
       applyToSeries: 'Apply to upcoming occurrences',
@@ -340,7 +342,8 @@ export const en: MessageSchema = {
     validation: {
       titleRequired: 'The title is required',
       titleTooLong: '{max} characters maximum',
-      versionRequired: 'Select a version',
+      versionRequired: 'Choose or type a version',
+      versionTooLong: '{max} characters maximum',
       tagLength: 'A tag must be between 1 and {max} characters',
       startDateRequired: 'A recurring task must have a start date',
       intervalRange: 'The interval must be between 1 and {max}',
@@ -668,6 +671,10 @@ export const en: MessageSchema = {
       },
     },
     title: 'Settings',
+    search: {
+      placeholder: 'Search settings',
+      noMatch: 'No setting matches the search.',
+    },
     // Accès MCP des assistants IA (cf. McpSection)
     mcp: {
       navLabel: 'AI assistants',
@@ -711,7 +718,7 @@ export const en: MessageSchema = {
         end: 'End',
       },
       items: {
-        search: 'Search the board',
+        search: 'Search the current page',
         newTask: 'New task in the current column',
         openCard: 'Open the card',
         navigate: 'Go to a neighbouring card, or to the start or end of the column',

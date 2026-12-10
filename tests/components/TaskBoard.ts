@@ -14,6 +14,7 @@ export class TaskBoard {
   readonly dialog: Locator
   readonly titleInput: Locator
   readonly titleError: Locator
+  readonly versionError: Locator
   readonly descriptionEditor: Locator
   readonly descriptionInput: Locator
   readonly descriptionPlaceholder: Locator
@@ -21,6 +22,7 @@ export class TaskBoard {
   readonly descriptionEditButton: Locator
   readonly descriptionPreviewButton: Locator
   readonly versionSelect: Locator
+  readonly versionInput: Locator
   readonly startDateInput: Locator
   readonly saveButton: Locator
   readonly cancelButton: Locator
@@ -48,6 +50,7 @@ export class TaskBoard {
     this.dialog = page.getByTestId('task-dialog')
     this.titleInput = page.getByTestId('task-title-input')
     this.titleError = page.getByTestId('task-title-error')
+    this.versionError = page.getByTestId('task-version-error')
     // Description Markdown (md-editor-v3) : zone de saisie CodeMirror, éditable
     // mais sans valeur de formulaire (toHaveText plutôt que toHaveValue).
     // Ouverte en aperçu quand la tâche a déjà une description.
@@ -58,6 +61,8 @@ export class TaskBoard {
     this.descriptionEditButton = page.getByTestId('task-description-edit-btn')
     this.descriptionPreviewButton = page.getByTestId('task-description-preview-btn')
     this.versionSelect = page.getByTestId('task-version-select')
+    // Select éditable : la version se lit et se saisit dans son <input>
+    this.versionInput = this.versionSelect.locator('input')
     // La DatePicker PrimeVue expose un <input> interne sous le data-testid
     this.startDateInput = page.getByTestId('task-startdate-input').locator('input')
     this.saveButton = page.getByTestId('task-save-btn')
@@ -150,6 +155,36 @@ export class TaskBoard {
   }
 
   /**
+   * Poignée d'élargissement du dialogue de tâche, sur l'un de ses bords.
+   * @param side Bord du dialogue
+   */
+  resizeHandle(side: 'left' | 'right'): Locator {
+    return this.page.getByTestId(`task-dialog-resize-${side}`)
+  }
+
+  /**
+   * Largeur affichée du dialogue de tâche, en px.
+   */
+  async dialogWidth(): Promise<number> {
+    return this.dialog.evaluate((form) => Math.round(form.closest('.p-dialog')!.getBoundingClientRect().width))
+  }
+
+  /**
+   * Glisse un bord du dialogue de tâche à l'horizontale.
+   * @param side Bord saisi
+   * @param dx Déplacement en px, positif vers la droite
+   */
+  async dragDialogEdge(side: 'left' | 'right', dx: number) {
+    const box = (await this.resizeHandle(side).boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await this.page.mouse.move(x, y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(x + dx, y, { steps: 5 })
+    await this.page.mouse.up()
+  }
+
+  /**
    * Clique sur un bouton du dialogue de tâche une fois le défilement retombé.
    * Playwright fait défiler le dialogue pour amener le bouton en vue (petit écran
    * de la CI), et l'événement de défilement, livré à l'image suivante,
@@ -162,6 +197,14 @@ export class TaskBoard {
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     )
     await button.click()
+  }
+
+  /**
+   * Clique sur le fond du dialogue de tâche, dans le coin haut gauche, hors du
+   * dialogue centré.
+   */
+  async clickDialogBackdrop() {
+    await this.page.locator('.p-dialog-mask').click({ position: { x: 5, y: 5 } })
   }
 
   /**
@@ -244,12 +287,23 @@ export class TaskBoard {
   }
 
   /**
-   * Sélectionne une version dans le Select PrimeVue.
+   * Sélectionne une version proposée par les paramètres, depuis la flèche du
+   * Select éditable (un clic dans le champ y place seulement le curseur). La
+   * saisie ouvre déjà la liste, que la flèche refermerait.
    * @param version Libellé de la version (ex : "1.4.5")
    */
   async selectVersion(version: string) {
-    await this.versionSelect.click()
-    await this.page.getByRole('option', { name: version, exact: true }).click()
+    const option = this.page.getByRole('option', { name: version, exact: true })
+    if (!(await option.isVisible())) await this.versionSelect.locator('[data-pc-section="dropdown"]').click()
+    await option.click()
+  }
+
+  /**
+   * Saisit une version au clavier, hors de celles des paramètres.
+   * @param version Version saisie
+   */
+  async typeVersion(version: string) {
+    await this.versionInput.fill(version)
   }
 
   /**

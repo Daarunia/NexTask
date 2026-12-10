@@ -15,6 +15,8 @@ import {
   NEW_TASK_POSITIONS,
   NOTIFICATION_STYLES,
   PLANNING_SCALES,
+  TASK_DIALOG_DEFAULT_WIDTH,
+  TASK_DIALOG_MAX_WIDTH,
   TASK_VERSION_MAX_LENGTH,
   THEME_MODES,
   WINDOW_MODES,
@@ -130,6 +132,12 @@ const schema = {
     enum: [...PLANNING_SCALES],
     default: DEFAULT_SETTINGS.planningScale,
   },
+  taskDialogWidth: {
+    type: ['integer', 'null'],
+    minimum: TASK_DIALOG_DEFAULT_WIDTH,
+    maximum: TASK_DIALOG_MAX_WIDTH,
+    default: DEFAULT_SETTINGS.taskDialogWidth,
+  },
   notificationsEnabled: {
     type: 'boolean',
     default: DEFAULT_SETTINGS.notificationsEnabled,
@@ -212,7 +220,8 @@ export function isSettingsKey(key: unknown): key is SettingsKeys {
  * Remet les paramètres à leurs valeurs par défaut, en une seule écriture. La
  * dernière taille et position de la fenêtre, tenue par le main et non réglable,
  * est conservée, comme les colonnes repliées, le dernier tableau affiché, la vue
- * et l'échelle du Planning (états d'affichage du tableau). Les écouteurs `onDidChange` (zone de
+ * et l'échelle du Planning (états d'affichage du tableau), et la largeur du dialogue
+ * de tâche. Les écouteurs `onDidChange` (zone de
  * notification, lancement au démarrage) suivent les clés modifiées.
  *
  * @returns Paramètres après la remise à zéro
@@ -226,6 +235,7 @@ export function resetSettings(): AppSettings {
     lastBoardId: settingsStore.get('lastBoardId'),
     boardView: settingsStore.get('boardView'),
     planningScale: settingsStore.get('planningScale'),
+    taskDialogWidth: settingsStore.get('taskDialogWidth'),
   })
   return settingsStore.store
 }

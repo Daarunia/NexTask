@@ -1,5 +1,5 @@
 <template>
-  <section :data-testid="testId" class="settings-section">
+  <section v-show="visible" :data-testid="testId" class="settings-section">
     <header class="mb-2">
       <h2 class="text-lg font-medium">{{ title }}</h2>
       <p v-if="description" class="settings-muted text-sm">{{ description }}</p>
@@ -13,11 +13,23 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { useAttrs } from 'vue'
+import { useSettingsSearchSection } from '../../utils/settingsSearch.helper'
+
+const props = defineProps<{
   title: string
   description?: string
   testId?: string
 }>()
+
+// Recherche de la page : section masquée si ni son titre ni ses lignes ne correspondent.
+// Son id, posé par la page (cf. sommaire), arrive en attribut.
+const attrs = useAttrs()
+const visible = useSettingsSearchSection(
+  () => attrs.id as string | undefined,
+  () => props.title,
+  () => props.description,
+)
 </script>
 
 <style scoped>

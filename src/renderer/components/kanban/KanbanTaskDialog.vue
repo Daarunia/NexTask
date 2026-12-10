@@ -1,14 +1,36 @@
 <template>
-  <!-- Largeur prévue pour la barre d'outils de l'éditeur Markdown de la description -->
-  <!-- Échap passe par requestClose, qui protège une saisie non enregistrée -->
+  <!-- Largeur prévue pour la barre d'outils de l'éditeur Markdown de la description,
+       élargie à la main par les bords (cf. useDialogWidthResize) -->
+  <!-- Échap et un clic sur le fond passent par requestClose, qui protège une saisie
+       non enregistrée. Le fond ne ferme que si le clic y commence (sélection de texte
+       relâchée dehors sans effet) -->
   <Dialog
     :visible="visible"
     :modal="true"
+    :dismissable-mask="true"
+    :pt="dialogPt"
     :show-header="false"
     :draggable="true"
-    class="max-w-2xl w-full"
+    :class="dialogWidth ? undefined : 'max-w-2xl w-full'"
+    :style="dialogWidth ? { width: `${dialogWidth}px`, maxWidth: 'calc(100vw - 2rem)' } : undefined"
     @update:visible="onDialogVisible"
   >
+    <!-- Bords gauche et droit, glissés ou aux flèches : élargissent le dialogue -->
+    <DialogResizeHandle
+      v-for="side in RESIZE_SIDES"
+      :key="side"
+      :data-testid="`task-dialog-resize-${side}`"
+      :side="side"
+      :value="dialogWidth ?? TASK_DIALOG_DEFAULT_WIDTH"
+      :min="TASK_DIALOG_DEFAULT_WIDTH"
+      :max="TASK_DIALOG_MAX_WIDTH"
+      :aria-label="t('task.dialog.resizeWidth')"
+      :title="t('task.dialog.resizeWidthHint')"
+      @pointerdown="widthResize.start($event, side)"
+      @dblclick="widthResize.reset()"
+      @keydown="widthResize.onKeydown($event, side)"
+    />
+
     <!-- Le contenu du Dialog est démonté à la fermeture, donc le formulaire repart
          de initialValues à chaque ouverture, sans erreur résiduelle -->
     <!-- Raccourcis d'enregistrement écoutés en capture : avant l'éditeur Markdown,
@@ -133,6 +155,7 @@
           <label for="version" class="field-label">
             <i class="pi pi-bookmark" aria-hidden="true"></i>{{ t('task.dialog.version') }}
           </label>
+          <!-- Versions des paramètres proposées, toute autre version saisie au clavier -->
           <Select
             id="version"
             name="version"
@@ -140,9 +163,17 @@
             :options="versions"
             optionLabel="label"
             optionValue="value"
+            editable
             :placeholder="t('task.dialog.versionPlaceholder')"
+            :pt="{ label: { maxlength: TASK_VERSION_MAX_LENGTH, spellcheck: false, autocomplete: 'off' } }"
           />
-          <Message v-if="$form.version?.invalid" severity="error" size="small" variant="simple">
+          <Message
+            v-if="$form.version?.invalid"
+            data-testid="task-version-error"
+            severity="error"
+            size="small"
+            variant="simple"
+          >
             {{ $form.version.error?.message }}
           </Message>
         </div>
@@ -271,6 +302,7 @@ import KanbanTagSelect from './KanbanTagSelect.vue'
 import KanbanRecurrenceFields from './KanbanRecurrenceFields.vue'
 import KanbanTaskChecklist from './KanbanTaskChecklist.vue'
 import TaskDocuments from '../TaskDocuments.vue'
+import DialogResizeHandle from '../DialogResizeHandle.vue'
 import { type ChecklistEditorItem, newChecklistEditorItem } from '../ChecklistItemsEditor.vue'
 import { Task, TaskInput, TaskUpdateInput } from '../../types/task.types'
 import { TagSelection } from '../../types/tag.types'
@@ -289,6 +321,12 @@ import { compareTagNames } from '../../utils/tag.helper'
 import { infoTooltip } from '../../utils/tooltip.helper'
 import { toChecklistInput } from '../../utils/checklist.helper'
 import { dayLabel } from '../../utils/date.helper'
+import { type DialogResizeSide, useDialogWidthResize } from '../../utils/dialogWidth.helper'
+import {
+  TASK_DIALOG_DEFAULT_WIDTH,
+  TASK_DIALOG_MAX_WIDTH,
+  TASK_VERSION_MAX_LENGTH,
+} from '@core/shared/settings.constants'
 import {
   defaultRecurrenceValue,
   sameRecurrenceInput,
@@ -362,6 +400,19 @@ const { t } = useI18n()
 const visible = ref(props.modelValue)
 const stageId = ref(props.stageId)
 const position = ref(props.position)
+
+// Largeur élargie à la main, null pour la largeur par défaut. Relue des paramètres
+// à chaque ouverture, enregistrée à la fin de chaque geste.
+const RESIZE_SIDES: DialogResizeSide[] = ['left', 'right']
+const dialogWidth = ref<number | null>(settings.taskDialogWidth)
+const widthResize = useDialogWidthResize(dialogWidth, (width) => {
+  settings.set('taskDialogWidth', width).catch((error: unknown) => {
+    logger.warn('Largeur du dialogue de tâche non enregistrée :', error)
+  })
+})
+watch(visible, (open) => {
+  if (open) dialogWidth.value = settings.taskDialogWidth
+})
 
 // Valeurs de départ du formulaire, relues par <Form> à chaque ouverture
 const initialValues = ref<TaskFormValues>(defaultValues())
@@ -503,20 +554,39 @@ function onDuplicate() {
 // Bouton Annuler, ancre de la confirmation d'abandon demandée au clavier
 const cancelButton = ref<{ $el: HTMLElement } | null>(null)
 
-/**
- * Le Dialog demande sa fermeture (Échap).
- * @param open Nouvel état demandé
- */
-function onDialogVisible(open: boolean) {
-  if (!open) requestClose()
+// Clic commencé sur le fond, que le Dialog referme au relâchement (cf. onDialogVisible)
+let backdropPressed = false
+
+// Fond du Dialog : ses gestionnaires s'ajoutent à ceux de PrimeVue, appelés avant
+const dialogPt = {
+  mask: {
+    onMousedown: (event: MouseEvent) => {
+      backdropPressed = event.target === event.currentTarget
+    },
+    onMouseup: () => {
+      backdropPressed = false
+    },
+  },
 }
 
 /**
- * Fermeture demandée par la croix, Annuler ou Échap. Une saisie non
- * enregistrée n'est abandonnée qu'après confirmation, dans une bulle ancrée sur
- * le bouton cliqué (Annuler pour Échap). Échap referme d'abord une bulle déjà
- * ouverte, le dialogue reste alors affiché.
- * @param event Clic sur la croix ou Annuler, absent pour Échap
+ * Le Dialog demande sa fermeture (Échap ou clic sur le fond). Après un clic
+ * sur le fond, la demande attend la fin du clic : la bulle de confirmation,
+ * ouverte avant, le prendrait pour un clic extérieur et se refermerait.
+ * @param open Nouvel état demandé
+ */
+function onDialogVisible(open: boolean) {
+  if (open) return
+  if (backdropPressed) setTimeout(() => requestClose())
+  else requestClose()
+}
+
+/**
+ * Fermeture demandée par la croix, Annuler, Échap ou un clic sur le fond. Une
+ * saisie non enregistrée n'est abandonnée qu'après confirmation, dans une bulle
+ * ancrée sur le bouton cliqué (Annuler pour Échap et le fond). Échap referme
+ * d'abord une bulle déjà ouverte, le dialogue reste alors affiché.
+ * @param event Clic sur la croix ou Annuler, absent pour Échap et le fond
  */
 function requestClose(event?: MouseEvent) {
   if (!event && isConfirmOpen()) {

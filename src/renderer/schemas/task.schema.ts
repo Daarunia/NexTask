@@ -10,6 +10,7 @@ import {
   RECURRENCE_LEAD_DAYS_MAX,
 } from '@core/shared/recurrence.constants'
 import { startOfLocalDay } from '@core/shared/recurrence.helper'
+import { TASK_VERSION_MAX_LENGTH } from '@core/shared/settings.constants'
 import { CHECKLIST_ITEM_MAX_LENGTH, CHECKLIST_MAX_ITEMS } from '@core/shared/checklist.constants'
 import { t } from '../i18n'
 
@@ -139,7 +140,8 @@ const checklistItemsSchema = z
  * Règles de validation du formulaire de tâche (KanbanTaskDialog).
  *
  * Le titre est nettoyé (trim) avant contrôle, donc un titre composé uniquement
- * d'espaces est refusé, et la valeur enregistrée est la version nettoyée.
+ * d'espaces est refusé, et la valeur enregistrée est la version nettoyée. La
+ * version, choisie dans les paramètres ou saisie librement, est nettoyée de même.
  * Une tâche répétée doit avoir une date de début (cf. checkRecurrence).
  */
 export const taskFormSchema = z
@@ -152,7 +154,11 @@ export const taskFormSchema = z
     description: z.string(),
     version: z
       .string({ error: () => t('task.validation.versionRequired') })
-      .min(1, { error: () => t('task.validation.versionRequired') }),
+      .trim()
+      .min(1, { error: () => t('task.validation.versionRequired') })
+      .max(TASK_VERSION_MAX_LENGTH, {
+        error: () => t('task.validation.versionTooLong', { max: TASK_VERSION_MAX_LENGTH }),
+      }),
     startDate: z.date().nullable(),
     tags: tagSelectionsSchema,
     checklistItems: checklistItemsSchema,

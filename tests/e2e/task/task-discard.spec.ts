@@ -5,7 +5,7 @@ import { expectAnchoredTo } from '../../helpers/overlay.helper'
 
 /**
  * Tests E2E de la confirmation d'abandon du dialogue de tâche. Fermé par la
- * croix, Annuler ou Échap, un dialogue modifié demande d'abord s'il faut
+ * croix, Annuler, Échap ou un clic sur le fond, un dialogue modifié demande d'abord s'il faut
  * abandonner la saisie ; un dialogue intact se ferme tout de suite.
  *
  * Isolation, la base est remise à zéro avant chaque test (fixture `cleanState`).
@@ -104,4 +104,26 @@ test('Échap demande confirmation, un second Échap garde la saisie', async ({ p
   await taskBoard.confirmAcceptButton.click()
   await expect(taskBoard.dialog).toBeHidden()
   await expect(taskBoard.taskCard('Nouvelle')).toHaveCount(0)
+})
+
+test('un clic sur le fond ferme un dialogue intact, et demande confirmation sinon', async ({ page, taskBoard }) => {
+  await createTask(page.request, 'Courses')
+  await page.reload()
+
+  // Intact : fermé tout de suite
+  await taskBoard.openEditDialog('Courses')
+  await taskBoard.clickDialogBackdrop()
+  await expect(taskBoard.dialog).toBeHidden()
+
+  // Modifié : reste ouvert, bulle ancrée sur Annuler
+  await taskBoard.openCreateDialog(COLUMN)
+  await taskBoard.titleInput.fill('Courses du samedi')
+  await taskBoard.clickDialogBackdrop()
+  await expect(taskBoard.confirmPopup).toBeVisible()
+  await expectAnchoredTo(taskBoard.confirmPopup, taskBoard.cancelButton)
+  await expect(taskBoard.dialog).toBeVisible()
+
+  await taskBoard.confirmRejectButton.click()
+  await expect(taskBoard.dialog).toBeVisible()
+  await expect(taskBoard.titleInput).toHaveValue('Courses du samedi')
 })
