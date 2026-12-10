@@ -7,6 +7,7 @@
     :visible="visible"
     :modal="true"
     :dismissable-mask="true"
+    :pt="dialogPt"
     :show-header="false"
     :draggable="true"
     class="max-w-2xl w-full"
@@ -506,12 +507,31 @@ function onDuplicate() {
 // Bouton Annuler, ancre de la confirmation d'abandon demandée au clavier
 const cancelButton = ref<{ $el: HTMLElement } | null>(null)
 
+// Clic commencé sur le fond, que le Dialog referme au relâchement (cf. onDialogVisible)
+let backdropPressed = false
+
+// Fond du Dialog : ses gestionnaires s'ajoutent à ceux de PrimeVue, appelés avant
+const dialogPt = {
+  mask: {
+    onMousedown: (event: MouseEvent) => {
+      backdropPressed = event.target === event.currentTarget
+    },
+    onMouseup: () => {
+      backdropPressed = false
+    },
+  },
+}
+
 /**
- * Le Dialog demande sa fermeture (Échap).
+ * Le Dialog demande sa fermeture (Échap ou clic sur le fond). Après un clic
+ * sur le fond, la demande attend la fin du clic : la bulle de confirmation,
+ * ouverte avant, le prendrait pour un clic extérieur et se refermerait.
  * @param open Nouvel état demandé
  */
 function onDialogVisible(open: boolean) {
-  if (!open) requestClose()
+  if (open) return
+  if (backdropPressed) setTimeout(() => requestClose())
+  else requestClose()
 }
 
 /**

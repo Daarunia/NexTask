@@ -116,7 +116,7 @@ test('un clic sur le fond ferme un dialogue intact, et demande confirmation sino
   await expect(taskBoard.dialog).toBeHidden()
 
   // Modifié : reste ouvert, bulle ancrée sur Annuler
-  await taskBoard.openEditDialog('Courses')
+  await taskBoard.openCreateDialog(COLUMN)
   await taskBoard.titleInput.fill('Courses du samedi')
   await taskBoard.clickDialogBackdrop()
   await expect(taskBoard.confirmPopup).toBeVisible()
