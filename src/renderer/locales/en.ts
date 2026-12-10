@@ -669,6 +669,10 @@ export const en: MessageSchema = {
       },
     },
     title: 'Settings',
+    search: {
+      placeholder: 'Search settings',
+      noMatch: 'No setting matches the search.',
+    },
     // Accès MCP des assistants IA (cf. McpSection)
     mcp: {
       navLabel: 'AI assistants',

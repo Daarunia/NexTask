@@ -659,6 +659,10 @@ export const zh: MessageSchema = {
       },
     },
     title: '设置',
+    search: {
+      placeholder: '搜索设置',
+      noMatch: '没有符合搜索的设置。',
+    },
     // Accès MCP des assistants IA (cf. McpSection)
     mcp: {
       navLabel: 'AI 助手',

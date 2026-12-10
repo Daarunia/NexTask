@@ -685,6 +685,10 @@ export const fr = {
       },
     },
     title: 'Paramètres',
+    search: {
+      placeholder: 'Rechercher dans les paramètres',
+      noMatch: 'Aucun réglage ne correspond à la recherche.',
+    },
     // Accès MCP des assistants IA (cf. McpSection)
     mcp: {
       navLabel: 'Assistants IA',
