@@ -57,7 +57,7 @@
     "@fastify/swagger-ui": "^6.1.5",
     "@fullcalendar/vue3": "^7.1.5",
     "@modelcontextprotocol/client": "^2.5.0",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@primeuix/themes": "^3.1.1",
     "@primevue/auto-import-resolver": "^5.0.6",
     "@primevue/forms": "^5.0.6",
@@ -116,7 +116,13 @@
     "node": "24.x"
   },
   "overrides": {
-    "better-sqlite3": "^13.0.3"
+    "better-sqlite3": "^13.0.3",
+    "effect": "^3.22.6",
+    "@electron/asar": "^4.3.4",
+    "glob": "^14.0.9",
+    "minimatch@10": "^11.0.12",
+    "minimatch@9": "^11.0.12",
+    "tar": "^8.1.7"
   },
   "lint-staged": {
     "*.{js,ts,vue,json,md,css}": "prettier --write"
