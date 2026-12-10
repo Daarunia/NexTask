@@ -711,7 +711,7 @@ export const en: MessageSchema = {
         end: 'End',
       },
       items: {
-        search: 'Search the board',
+        search: 'Search the current page',
         newTask: 'New task in the current column',
         openCard: 'Open the card',
         navigate: 'Go to a neighbouring card, or to the start or end of the column',

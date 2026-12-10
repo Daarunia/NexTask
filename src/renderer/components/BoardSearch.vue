@@ -178,7 +178,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TagChip from './TagChip.vue'
 import BoardDot from './BoardDot.vue'
@@ -202,6 +202,7 @@ import {
   TASK_STATUSES,
   type TaskStatus,
 } from '../utils/search.helper'
+import { useSearchShortcut } from '../utils/searchShortcut.helper'
 import type { Tag } from '../types/tag.types'
 import type { Board } from '../types/board.types'
 
@@ -551,23 +552,10 @@ function backToInput() {
   listDismissed.value = true
 }
 
-/**
- * Ctrl+F / Cmd+F : focus dans la barre depuis n'importe où sur le board.
- * @param event Touche pressée
- */
-function onGlobalKeydown(event: KeyboardEvent) {
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
-    event.preventDefault()
-    input.value?.focus()
-    input.value?.select()
-  }
-}
+// Ctrl+F / Cmd+F : focus dans la barre depuis n'importe où sur le board
+useSearchShortcut(input)
 
-onMounted(() => globalThis.addEventListener('keydown', onGlobalKeydown))
-onBeforeUnmount(() => {
-  globalThis.removeEventListener('keydown', onGlobalKeydown)
-  clearTimeout(debounce)
-})
+onBeforeUnmount(() => clearTimeout(debounce))
 
 defineExpose({ focus: () => input.value?.focus() })
 </script>

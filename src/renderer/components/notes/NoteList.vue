@@ -3,6 +3,7 @@
     <label class="note-search">
       <i class="pi pi-search" aria-hidden="true"></i>
       <input
+        ref="searchInput"
         v-model="search"
         data-testid="note-search"
         type="text"
@@ -47,10 +48,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Note } from '../../types/note.types'
 import { normalizeSearchText } from '../../utils/search.helper'
+import { useSearchShortcut } from '../../utils/searchShortcut.helper'
 import { shortDateLabel } from '../../utils/date.helper'
 import { descriptionExcerpt } from '@core/shared/description.helper'
 
@@ -75,6 +77,10 @@ const emit = defineEmits<{
 
 // Texte recherché, gardé par la page pour être vidé à la création d'une note
 const search = defineModel<string>('search', { default: '' })
+
+// Champ de recherche, focalisé par Ctrl+F
+const searchInput = ref<HTMLInputElement | null>(null)
+useSearchShortcut(searchInput)
 
 const { t } = useI18n()
 

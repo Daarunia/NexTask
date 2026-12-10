@@ -700,7 +700,7 @@ export const zh: MessageSchema = {
         end: 'End',
       },
       items: {
-        search: '搜索看板',
+        search: '搜索当前页面',
         newTask: '在当前列新建任务',
         openCard: '打开卡片',
         navigate: '转到相邻卡片，或列的开头或末尾',

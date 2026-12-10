@@ -728,7 +728,7 @@ export const fr = {
         end: 'Fin',
       },
       items: {
-        search: 'Rechercher dans le tableau',
+        search: 'Rechercher dans la page affichée',
         newTask: 'Nouvelle tâche dans la colonne courante',
         openCard: 'Ouvrir la carte',
         navigate: 'Passer à une carte voisine, au début ou à la fin de la colonne',

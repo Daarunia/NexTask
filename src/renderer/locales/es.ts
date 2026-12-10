@@ -718,7 +718,7 @@ export const es: MessageSchema = {
         end: 'Fin',
       },
       items: {
-        search: 'Buscar en el tablero',
+        search: 'Buscar en la página actual',
         newTask: 'Nueva tarea en la columna actual',
         openCard: 'Abrir la tarjeta',
         navigate: 'Ir a una tarjeta vecina, o al inicio o al final de la columna',
