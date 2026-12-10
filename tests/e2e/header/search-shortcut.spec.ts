@@ -41,8 +41,9 @@ test('Ctrl+F donne le focus à la recherche des notes et sélectionne son texte'
   const note = await createNoteViaApi(page.request, 'Compte rendu')
   await notesPage.open(note.id)
 
+  // Focus sur la liste : dans l'éditeur de la note, Ctrl+F ouvre sa propre recherche
   await notesPage.search.fill('compte')
-  await page.locator('body').click()
+  await notesPage.row('Compte rendu').click()
   await page.keyboard.press('Control+f')
   await expect(notesPage.search).toBeFocused()
 

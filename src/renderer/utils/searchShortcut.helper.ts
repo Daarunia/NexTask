@@ -32,7 +32,8 @@ function currentTarget(): HTMLInputElement | null {
 
 /**
  * Ctrl+F donne le focus au champ de recherche de la page et sélectionne son
- * texte. Ignoré sous un dialogue modal, qui garde la main sur le clavier.
+ * texte. Ignoré sous un dialogue modal, qui garde la main sur le clavier, et
+ * dans l'éditeur Markdown, qui ouvre sa propre recherche (touche déjà traitée).
  * @param event Touche pressée
  */
 function onKeydown(event: KeyboardEvent) {
