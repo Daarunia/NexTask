@@ -15,25 +15,21 @@
     :style="dialogWidth ? { width: `${dialogWidth}px`, maxWidth: 'calc(100vw - 2rem)' } : undefined"
     @update:visible="onDialogVisible"
   >
-    <!-- Bords gauche et droit, glissés ou aux flèches : élargissent le dialogue.
-         Positionnés sur le dialogue (son transform en fait le repère), hors du défilement -->
-    <div
+    <!-- Bords gauche et droit, glissés ou aux flèches : élargissent le dialogue -->
+    <DialogResizeHandle
       v-for="side in RESIZE_SIDES"
       :key="side"
       :data-testid="`task-dialog-resize-${side}`"
-      :class="['resize-handle', `resize-${side}`]"
-      role="separator"
-      aria-orientation="vertical"
-      tabindex="0"
+      :side="side"
+      :value="dialogWidth ?? TASK_DIALOG_DEFAULT_WIDTH"
+      :min="TASK_DIALOG_DEFAULT_WIDTH"
+      :max="TASK_DIALOG_MAX_WIDTH"
       :aria-label="t('task.dialog.resizeWidth')"
-      :aria-valuenow="dialogWidth ?? TASK_DIALOG_DEFAULT_WIDTH"
-      :aria-valuemin="TASK_DIALOG_DEFAULT_WIDTH"
-      :aria-valuemax="TASK_DIALOG_MAX_WIDTH"
       :title="t('task.dialog.resizeWidthHint')"
       @pointerdown="widthResize.start($event, side)"
       @dblclick="widthResize.reset()"
       @keydown="widthResize.onKeydown($event, side)"
-    ></div>
+    />
 
     <!-- Le contenu du Dialog est démonté à la fermeture, donc le formulaire repart
          de initialValues à chaque ouverture, sans erreur résiduelle -->
@@ -306,6 +302,7 @@ import KanbanTagSelect from './KanbanTagSelect.vue'
 import KanbanRecurrenceFields from './KanbanRecurrenceFields.vue'
 import KanbanTaskChecklist from './KanbanTaskChecklist.vue'
 import TaskDocuments from '../TaskDocuments.vue'
+import DialogResizeHandle from '../DialogResizeHandle.vue'
 import { type ChecklistEditorItem, newChecklistEditorItem } from '../ChecklistItemsEditor.vue'
 import { Task, TaskInput, TaskUpdateInput } from '../../types/task.types'
 import { TagSelection } from '../../types/tag.types'
@@ -937,31 +934,6 @@ async function saveTask(values: TaskFormValues, another = false) {
 </script>
 
 <style scoped>
-/* Poignées d'élargissement, à cheval sur les bords gauche et droit du dialogue */
-.resize-handle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 11;
-  width: 0.5rem;
-  cursor: ew-resize;
-  touch-action: none;
-}
-
-.resize-left {
-  left: -0.25rem;
-}
-
-.resize-right {
-  right: -0.25rem;
-}
-
-.resize-handle:hover,
-.resize-handle:focus-visible {
-  outline: none;
-  background: color-mix(in srgb, var(--p-primary-color) 35%, transparent);
-}
-
 .dialog-heading {
   font-size: 0.875rem;
   color: var(--p-text-muted-color);
