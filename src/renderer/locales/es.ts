@@ -327,6 +327,8 @@ export const es: MessageSchema = {
       tags: 'Etiquetas',
       version: 'Versión',
       versionPlaceholder: 'Elige o escribe una versión',
+      resizeWidth: 'Ancho del diálogo',
+      resizeWidthHint: 'Arrastra para ensanchar, doble clic para el ancho predeterminado',
       startDate: 'Fecha de inicio',
       startDatePlaceholder: 'Fecha de inicio de la tarea',
       applyToSeries: 'Aplicar a las próximas repeticiones',

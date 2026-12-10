@@ -328,6 +328,8 @@ export const pt: MessageSchema = {
       tags: 'Etiquetas',
       version: 'Versão',
       versionPlaceholder: 'Escolha ou digite uma versão',
+      resizeWidth: 'Largura do diálogo',
+      resizeWidthHint: 'Arraste para alargar, clique duplo para a largura padrão',
       startDate: 'Data de início',
       startDatePlaceholder: 'Data de início da tarefa',
       applyToSeries: 'Aplicar às próximas ocorrências',

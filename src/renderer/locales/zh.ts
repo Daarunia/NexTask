@@ -324,6 +324,8 @@ export const zh: MessageSchema = {
       tags: '标签',
       version: '版本',
       versionPlaceholder: '选择或输入版本',
+      resizeWidth: '对话框宽度',
+      resizeWidthHint: '拖动以加宽，双击恢复默认宽度',
       startDate: '开始日期',
       startDatePlaceholder: '任务的开始日期',
       applyToSeries: '应用到之后的重复任务',

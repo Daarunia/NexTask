@@ -1,5 +1,6 @@
 <template>
-  <!-- Largeur prévue pour la barre d'outils de l'éditeur Markdown de la description -->
+  <!-- Largeur prévue pour la barre d'outils de l'éditeur Markdown de la description,
+       élargie à la main par les bords (cf. useDialogWidthResize) -->
   <!-- Échap et un clic sur le fond passent par requestClose, qui protège une saisie
        non enregistrée. Le fond ne ferme que si le clic y commence (sélection de texte
        relâchée dehors sans effet) -->
@@ -10,9 +11,30 @@
     :pt="dialogPt"
     :show-header="false"
     :draggable="true"
-    class="max-w-2xl w-full"
+    :class="dialogWidth ? undefined : 'max-w-2xl w-full'"
+    :style="dialogWidth ? { width: `${dialogWidth}px`, maxWidth: 'calc(100vw - 2rem)' } : undefined"
     @update:visible="onDialogVisible"
   >
+    <!-- Bords gauche et droit, glissés ou aux flèches : élargissent le dialogue.
+         Positionnés sur le dialogue (son transform en fait le repère), hors du défilement -->
+    <div
+      v-for="side in RESIZE_SIDES"
+      :key="side"
+      :data-testid="`task-dialog-resize-${side}`"
+      :class="['resize-handle', `resize-${side}`]"
+      role="separator"
+      aria-orientation="vertical"
+      tabindex="0"
+      :aria-label="t('task.dialog.resizeWidth')"
+      :aria-valuenow="dialogWidth ?? TASK_DIALOG_DEFAULT_WIDTH"
+      :aria-valuemin="TASK_DIALOG_DEFAULT_WIDTH"
+      :aria-valuemax="TASK_DIALOG_MAX_WIDTH"
+      :title="t('task.dialog.resizeWidthHint')"
+      @pointerdown="widthResize.start($event, side)"
+      @dblclick="widthResize.reset()"
+      @keydown="widthResize.onKeydown($event, side)"
+    ></div>
+
     <!-- Le contenu du Dialog est démonté à la fermeture, donc le formulaire repart
          de initialValues à chaque ouverture, sans erreur résiduelle -->
     <!-- Raccourcis d'enregistrement écoutés en capture : avant l'éditeur Markdown,
@@ -302,7 +324,12 @@ import { compareTagNames } from '../../utils/tag.helper'
 import { infoTooltip } from '../../utils/tooltip.helper'
 import { toChecklistInput } from '../../utils/checklist.helper'
 import { dayLabel } from '../../utils/date.helper'
-import { TASK_VERSION_MAX_LENGTH } from '@core/shared/settings.constants'
+import { type DialogResizeSide, useDialogWidthResize } from '../../utils/dialogWidth.helper'
+import {
+  TASK_DIALOG_DEFAULT_WIDTH,
+  TASK_DIALOG_MAX_WIDTH,
+  TASK_VERSION_MAX_LENGTH,
+} from '@core/shared/settings.constants'
 import {
   defaultRecurrenceValue,
   sameRecurrenceInput,
@@ -376,6 +403,19 @@ const { t } = useI18n()
 const visible = ref(props.modelValue)
 const stageId = ref(props.stageId)
 const position = ref(props.position)
+
+// Largeur élargie à la main, null pour la largeur par défaut. Relue des paramètres
+// à chaque ouverture, enregistrée à la fin de chaque geste.
+const RESIZE_SIDES: DialogResizeSide[] = ['left', 'right']
+const dialogWidth = ref<number | null>(settings.taskDialogWidth)
+const widthResize = useDialogWidthResize(dialogWidth, (width) => {
+  settings.set('taskDialogWidth', width).catch((error: unknown) => {
+    logger.warn('Largeur du dialogue de tâche non enregistrée :', error)
+  })
+})
+watch(visible, (open) => {
+  if (open) dialogWidth.value = settings.taskDialogWidth
+})
 
 // Valeurs de départ du formulaire, relues par <Form> à chaque ouverture
 const initialValues = ref<TaskFormValues>(defaultValues())
@@ -897,6 +937,31 @@ async function saveTask(values: TaskFormValues, another = false) {
 </script>
 
 <style scoped>
+/* Poignées d'élargissement, à cheval sur les bords gauche et droit du dialogue */
+.resize-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 11;
+  width: 0.5rem;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.resize-left {
+  left: -0.25rem;
+}
+
+.resize-right {
+  right: -0.25rem;
+}
+
+.resize-handle:hover,
+.resize-handle:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--p-primary-color) 35%, transparent);
+}
+
 .dialog-heading {
   font-size: 0.875rem;
   color: var(--p-text-muted-color);

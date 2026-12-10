@@ -90,6 +90,12 @@ export type ArchivePurgeDays = (typeof ARCHIVE_PURGE_DAYS)[number]
 /** Longueur maximale d'un numéro de version de tâche. */
 export const TASK_VERSION_MAX_LENGTH = 20
 
+/** Largeur par défaut du dialogue de tâche, en px : celle de la barre d'outils de l'éditeur Markdown. */
+export const TASK_DIALOG_DEFAULT_WIDTH = 672
+
+/** Largeur maximale du dialogue de tâche élargi à la main, en px (bornée aussi par la fenêtre). */
+export const TASK_DIALOG_MAX_WIDTH = 2000
+
 /** Taille maximale d'un document par défaut, en Mo. */
 export const DOCUMENT_DEFAULT_MAX_SIZE_MB = 100
 
@@ -131,6 +137,7 @@ export interface AppSettings {
   lastBoardId: number | null // dernier tableau affiché, rouvert au lancement et repli de l'ajout rapide, null au départ
   boardView: BoardView // vue de la page du tableau, état d'affichage gardé d'un lancement à l'autre
   planningScale: PlanningScale // échelle de la vue Planning, état d'affichage gardé de même
+  taskDialogWidth: number | null // largeur du dialogue de tâche élargi à la main, en px, null pour la largeur par défaut
   notificationsEnabled: boolean // rappels OS des tâches dont la date de début est passée
   notificationStyle: NotificationStyle // toast Windows qui reste affiché ou qui disparaît seul
   closeToTray: boolean // la fermeture de la fenêtre garde l'app dans la zone de notification
@@ -167,6 +174,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   lastBoardId: null,
   boardView: 'kanban',
   planningScale: 'month',
+  taskDialogWidth: null,
   notificationsEnabled: true,
   notificationStyle: 'reminder',
   closeToTray: false,

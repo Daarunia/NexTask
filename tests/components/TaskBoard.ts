@@ -155,6 +155,36 @@ export class TaskBoard {
   }
 
   /**
+   * Poignée d'élargissement du dialogue de tâche, sur l'un de ses bords.
+   * @param side Bord du dialogue
+   */
+  resizeHandle(side: 'left' | 'right'): Locator {
+    return this.page.getByTestId(`task-dialog-resize-${side}`)
+  }
+
+  /**
+   * Largeur affichée du dialogue de tâche, en px.
+   */
+  async dialogWidth(): Promise<number> {
+    return this.dialog.evaluate((form) => Math.round(form.closest('.p-dialog')!.getBoundingClientRect().width))
+  }
+
+  /**
+   * Glisse un bord du dialogue de tâche à l'horizontale.
+   * @param side Bord saisi
+   * @param dx Déplacement en px, positif vers la droite
+   */
+  async dragDialogEdge(side: 'left' | 'right', dx: number) {
+    const box = (await this.resizeHandle(side).boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await this.page.mouse.move(x, y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(x + dx, y, { steps: 5 })
+    await this.page.mouse.up()
+  }
+
+  /**
    * Clique sur un bouton du dialogue de tâche une fois le défilement retombé.
    * Playwright fait défiler le dialogue pour amener le bouton en vue (petit écran
    * de la CI), et l'événement de défilement, livré à l'image suivante,

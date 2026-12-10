@@ -337,6 +337,8 @@ export const fr = {
       tags: 'Tags',
       version: 'Version',
       versionPlaceholder: 'Choisis ou saisis une version',
+      resizeWidth: 'Largeur du dialogue',
+      resizeWidthHint: 'Glisser pour élargir, double-clic pour la largeur par défaut',
       startDate: 'Date de début',
       startDatePlaceholder: 'Date de début de la tâche',
       applyToSeries: 'Appliquer aux prochaines occurrences',

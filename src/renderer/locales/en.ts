@@ -325,6 +325,8 @@ export const en: MessageSchema = {
       tags: 'Tags',
       version: 'Version',
       versionPlaceholder: 'Choose or type a version',
+      resizeWidth: 'Dialog width',
+      resizeWidthHint: 'Drag to widen, double-click for the default width',
       startDate: 'Start date',
       startDatePlaceholder: 'Task start date',
       applyToSeries: 'Apply to upcoming occurrences',
