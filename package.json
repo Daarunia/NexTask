@@ -92,8 +92,8 @@
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
     "vue": "^3.5.47",
-    "vue-i18n": "^11.4.28",
-    "vue-router": "^5.7.0",
+    "vue-i18n": "^11.4.29",
+    "vue-router": "^5.7.1",
     "vue-tsc": "^3.4.1",
     "vuedraggable": "4.1.0"
   },
@@ -107,7 +107,7 @@
     "electron-log": "^5.4.4",
     "electron-store": "^12.0.0",
     "electron-updater": "^6.8.12",
-    "fastify": "^5.12.8",
+    "fastify": "^5.12.9",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1",
     "zod": "^4.6.7"
