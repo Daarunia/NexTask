@@ -9,8 +9,9 @@ name: Weekly release
 
 on:
   schedule:
-    # Lundi 5 h UTC (6 h à Paris l'hiver, 7 h l'été)
-    - cron: '0 5 * * 1'
+    # Lundi 5 h 17 UTC (6 h 17 à Paris l'hiver, 7 h 17 l'été). Hors de l'heure pile, où GitHub
+    # retarde ou abandonne le plus souvent les exécutions planifiées.
+    - cron: '17 5 * * 1'
   # Lancement manuel, à blanc par défaut : décision et version affichées, rien de poussé
   workflow_dispatch:
     inputs:
@@ -27,6 +28,7 @@ concurrency:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 
 jobs:
   release:
@@ -58,7 +60,9 @@ jobs:
         id: commits
         run: node scripts/weekly-release-check.js
 
-      # Pas de release d'un commit dont la CI (format, build de l'installateur, E2E) n'a pas réussi
+      # Pas de release d'un commit dont la CI (format, build de l'installateur, E2E) n'a pas réussi.
+      # Un squash Dependabot est poussé sur main par l'auto-merge avec GITHUB_TOKEN, push qui ne
+      # lance pas tests.yml : sa CI est alors celle de la PR dont il est le commit de fusion.
       - name: Check CI of main
         id: ci
         if: steps.commits.outputs.release == 'true'
@@ -66,10 +70,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHA=$(git rev-parse HEAD)
-          PASSED=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?head_sha=$SHA" \
-            --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
-          if [ "$PASSED" -gt 0 ]; then
+          passed_on() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?head_sha=$1" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success")] | length'
+          }
+          PR_HEAD=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq "[.[] | select(.merge_commit_sha == \"$SHA\") | .head.sha][0] // empty")
+          if [ "$(passed_on "$SHA")" -gt 0 ]; then
             echo "CI réussie sur $SHA."
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PR_HEAD" ] && [ "$(passed_on "$PR_HEAD")" -gt 0 ]; then
+            echo "CI réussie sur $PR_HEAD, tête de la PR fusionnée en $SHA."
             echo "passed=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Pas de CI réussie sur $SHA, release reportée à la semaine prochaine."
