@@ -40,7 +40,7 @@ tests/
   fixtures/test.ts     Lance une app par worker, base remise à zéro avant chaque test
   helpers/             Helpers E2E (appels API directs, dialogues, overlays…)
 scripts/               Dev server, build, release, couverture E2E, contrôles de pre-commit
-docs/                  Site GitHub Pages (en + fr), publié à chaque tag v*.*.*
+docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque push sur main
 ```
 
 ## Commandes
