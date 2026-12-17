@@ -145,11 +145,13 @@ async function main() {
 
   const shouldPush = await askYesNo(`\nPousser vers origin (${refsToPush.join(', ')}) ?`)
   if (!shouldPush) {
-    console.log(`\nRien poussé. Tu peux le faire plus tard avec — git push origin ${refsToPush.join(' ')}`)
+    console.log(`\nRien poussé. Tu peux le faire plus tard avec — git push --atomic origin ${refsToPush.join(' ')}`)
     return
   }
 
-  run(['push', 'origin', ...refsToPush])
+  // Tout ou rien : si la branche est refusée (ruleset), le tag ne doit pas partir seul, il lancerait
+  // release.yml et publierait une version absente de la branche.
+  run(['push', '--atomic', 'origin', ...refsToPush])
 }
 
 try {
