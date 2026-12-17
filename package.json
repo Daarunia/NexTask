@@ -35,6 +35,7 @@
     "sonar": "sonar-scanner",
     "typecheck": "tsc -p src/main/tsconfig.json --noEmit && vue-tsc -p src/renderer/tsconfig.json --noEmit",
     "release": "node scripts/bump-version.js",
+    "release:tag": "node scripts/tag-release.js",
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",

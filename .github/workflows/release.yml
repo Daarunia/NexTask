@@ -1,4 +1,7 @@
-# Release : build de l'installateur Windows et publication d'une GitHub Release à chaque tag vX.Y.Z
+# Release : build de l'installateur Windows et publication d'une GitHub Release à chaque tag vX.Y.Z.
+# Le tag se pose sur main (npm run release:tag, ou la release hebdomadaire), et la publication
+# attend que la CI complète (tests.yml) passe sur le commit tagué : l'app se met à jour seule,
+# une version publiée part chez les utilisateurs.
 name: Release
 
 on:
@@ -13,7 +16,50 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Contrôles du tag en premier, en quelques secondes, avant les tests (une demi-heure)
+  check-tag:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      # Historique complet pour situer le commit tagué par rapport à main
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Le tag doit correspondre à la version de package.json, sinon l'installateur porterait un autre numéro
+      - name: Check tag matches package.json
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version de package.json (v$VERSION)"
+            exit 1
+          fi
+
+      # Une version publiée doit être sur main : un tag posé ailleurs (develop, branche de travail)
+      # publierait un commit que main n'a pas, et que la release suivante ignorerait
+      - name: Check tag is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Le tag $GITHUB_REF_NAME n'est pas sur main. Fusionner la PR de release, puis — npm run release:tag"
+            exit 1
+          fi
+
+  # Formatage, build et E2E sur le commit tagué, avant toute publication. Sans tag (lancement
+  # manuel), check-tag est sauté et les tests partent quand même.
+  tests:
+    needs: check-tag
+    if: ${{ !failure() && !cancelled() }}
+    uses: ./.github/workflows/tests.yml
+    permissions:
+      contents: read
+
   release:
+    needs: [check-tag, tests]
+    if: ${{ !failure() && !cancelled() }}
     runs-on: windows-latest
     timeout-minutes: 30
     # Écriture nécessaire pour créer la release et y joindre les fichiers
@@ -34,17 +80,6 @@ jobs:
       # Aligne npm sur la version déclarée dans packageManager
       - name: Install npm 12
         run: npm install -g npm@12.2.3
-
-      # Le tag doit correspondre à la version de package.json, sinon l'installateur porterait un autre numéro
-      - name: Check tag matches package.json
-        if: github.ref_type == 'tag'
-        shell: bash
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version de package.json (v$VERSION)"
-            exit 1
-          fi
 
       - name: Install dependencies
         run: npm ci

@@ -1,21 +1,27 @@
 // Incrémente la version du projet (package.json, lue aussi par la doc Swagger, et
-// package-lock.json), affiche le changement puis propose de poser le tag git correspondant.
-// Avec --yes, commite, tague et pousse sans rien demander (release hebdomadaire en CI).
+// package-lock.json) et commite « chore: release X.Y.Z ».
 //
-// Usage — node scripts/bump-version.js <major|minor|patch> [--yes]
+// Release manuelle (sans --tag) : depuis develop, commit poussé sur la branche, sans tag. Le tag
+// se pose sur main une fois la PR fusionnée (npm run release:tag), et release.yml ne publie
+// qu'après les tests : jamais de version publiée depuis un commit absent de main ni testé.
+//
+// Release hebdomadaire (--tag, en CI) : depuis main, commit et tag vX.Y.Z poussés ensemble.
+// Avec --yes, répond oui à chaque question.
+//
+// Usage — node scripts/bump-version.js <major|minor|patch> [--tag] [--yes]
 
 import { readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
-import { createInterface } from 'node:readline/promises'
 import path from 'node:path'
+import { askYesNo, git, run, tagExists } from './private/cli.js'
 import { ROOT } from './private/paths.js'
 
 // Constantes
 const PACKAGE_JSON_PATH = path.join(ROOT, 'package.json')
 const PACKAGE_LOCK_PATH = path.join(ROOT, 'package-lock.json')
 const BUMP_TYPES = ['major', 'minor', 'patch']
-// Réponse oui d'office à chaque question, sans terminal (CI)
-const ASSUME_YES = process.argv.includes('--yes')
+const MAIN_BRANCH = 'main'
+// Commit et tag poussés ensemble, réservé à main (release hebdomadaire)
+const WITH_TAG = process.argv.includes('--tag')
 
 // Calcule la version suivante (X.Y.Z) selon le type d'incrément.
 function nextVersion(current, type) {
@@ -64,43 +70,41 @@ function syncLockVersion(version) {
   writeFileSync(PACKAGE_LOCK_PATH, `${JSON.stringify(lock, null, 2)}\n`)
 }
 
-// Exécute une commande git dans le repo.
-function git(args, opts = {}) {
-  return execFileSync('git', args, { cwd: ROOT, ...opts })
-}
+// ---- Git ----
 
-// Comme git(), mais affiche la commande et sa sortie en direct.
-function run(args) {
-  console.log(`> git ${args.join(' ')}`)
-  git(args, { stdio: 'inherit' })
-}
-
-// Vérifie si un tag existe déjà.
-function tagExists(tagName) {
-  const tags = git(['tag', '-l']).toString().trim().split('\n').filter(Boolean)
-  return tags.includes(tagName)
-}
-
-// Pose une question oui/non à l'utilisateur, ou répond oui d'office avec --yes.
-async function askYesNo(question) {
-  if (ASSUME_YES) {
-    console.log(`${question} (o/N) o — --yes`)
-    return true
+// Vérifie, avant de toucher aux fichiers, que la release partira d'une base à jour : main
+// entièrement contenue dans la branche (sans quoi une release hebdomadaire de main manquerait,
+// et sa version serait proposée une seconde fois) et, avec --tag, depuis main elle-même.
+function checkBranch(branch) {
+  if (!branch) throw new Error('HEAD détachée : se placer sur une branche avant la release.')
+  if (WITH_TAG && branch !== MAIN_BRANCH) {
+    throw new Error(`--tag pose le tag directement, réservé à ${MAIN_BRANCH} (branche actuelle — ${branch}).`)
+  }
+  // main n'accepte que des PR : le commit de release y arrive par celle de develop
+  if (!WITH_TAG && branch === MAIN_BRANCH) {
+    throw new Error(`Release manuelle depuis develop, pas ${MAIN_BRANCH} (protégée, PR obligatoire).`)
   }
 
-  const rl = createInterface({ input: process.stdin, output: process.stdout })
-  const answer = await rl.question(`${question} (o/N) `)
-  rl.close()
-  return /^o(ui)?$/i.test(answer.trim())
+  run(['fetch', 'origin', MAIN_BRANCH, '--tags'])
+  try {
+    git(['merge-base', '--is-ancestor', `origin/${MAIN_BRANCH}`, 'HEAD'])
+  } catch {
+    throw new Error(
+      `origin/${MAIN_BRANCH} a des commits absents de ${branch}. Les récupérer d'abord — git merge origin/${MAIN_BRANCH}`,
+    )
+  }
 }
 
-// Bump la version, commite et propose de taguer.
+// Bump la version, commite, puis pousse (et tague avec --tag).
 async function main() {
   const type = process.argv[2]
   if (!BUMP_TYPES.includes(type)) {
-    console.error(`Usage — node scripts/bump-version.js <${BUMP_TYPES.join('|')}> [--yes]`)
+    console.error(`Usage — node scripts/bump-version.js <${BUMP_TYPES.join('|')}> [--tag] [--yes]`)
     process.exit(1)
   }
+
+  const branch = git(['branch', '--show-current'])
+  checkBranch(branch)
 
   const packageJson = JSON.parse(readFileSync(PACKAGE_JSON_PATH, 'utf8'))
   const oldVersion = packageJson.version
@@ -123,35 +127,34 @@ async function main() {
 
   const shouldCommit = await askYesNo(`\nCommiter ces changements ("chore: release ${newVersion}") ?`)
   if (!shouldCommit) {
-    console.log(
-      '\nChangements laissés non commités. Le tag ne sera pas proposé (il pointerait sur un commit sans ce bump).',
-    )
+    console.log('\nChangements laissés non commités.')
     return
   }
 
   run(['add', PACKAGE_JSON_PATH, PACKAGE_LOCK_PATH])
   run(['commit', '-m', `chore: release ${newVersion}`])
 
-  const refsToPush = ['HEAD']
-
-  const shouldTag = await askYesNo(`\nPoser le tag ${tagName} sur ce commit ?`)
-  if (shouldTag) {
+  const refsToPush = [`HEAD:refs/heads/${branch}`]
+  if (WITH_TAG) {
     run(['tag', tagName])
     console.log(`\nTag ${tagName} posé localement.`)
-    refsToPush.push(tagName)
+    refsToPush.push(`refs/tags/${tagName}`)
+  }
+
+  const shouldPush = await askYesNo(`\nPousser vers origin (${branch}${WITH_TAG ? `, ${tagName}` : ''}) ?`)
+  if (shouldPush) {
+    // Tout ou rien : si la branche est refusée (ruleset), le tag ne doit pas partir seul, il lancerait
+    // release.yml et publierait une version absente de la branche.
+    run(['push', '--atomic', 'origin', ...refsToPush])
   } else {
-    console.log(`\nTag non posé. Tu peux le faire plus tard avec — git tag ${tagName}`)
-  }
-
-  const shouldPush = await askYesNo(`\nPousser vers origin (${refsToPush.join(', ')}) ?`)
-  if (!shouldPush) {
     console.log(`\nRien poussé. Tu peux le faire plus tard avec — git push --atomic origin ${refsToPush.join(' ')}`)
-    return
   }
 
-  // Tout ou rien : si la branche est refusée (ruleset), le tag ne doit pas partir seul, il lancerait
-  // release.yml et publierait une version absente de la branche.
-  run(['push', '--atomic', 'origin', ...refsToPush])
+  if (!WITH_TAG) {
+    console.log(
+      `\nEnsuite — fusionner la PR ${branch} -> ${MAIN_BRANCH} (commit de merge, pas de squash), puis publier avec — npm run release:tag`,
+    )
+  }
 }
 
 try {
