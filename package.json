@@ -73,7 +73,7 @@
     "axios": "^1.22.0",
     "chokidar": "^6.0.1",
     "dotenv": "^18.0.10",
-    "electron": "^45.8.1",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
