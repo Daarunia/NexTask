@@ -8,6 +8,12 @@
  * l'app installée.
  */
 
+/** Interface d'écoute : la machine seule. */
+export const MCP_HOST = '127.0.0.1'
+
+/** Chemin de l'endpoint MCP. */
+export const MCP_PATH = '/mcp'
+
 /** Port fixe en dev. */
 export const DEV_MCP_PORT = 3100
 

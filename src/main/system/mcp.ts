@@ -5,12 +5,13 @@ import Store from 'electron-store'
 import type { FastifyInstance } from 'fastify'
 import { getApiServer } from '../../core/server/index.js'
 import { generateToken } from '../../core/server/helpers/auth.helper.js'
-import { MCP_HOST, MCP_PATH, startMcpServer } from '../../core/server/mcp/index.js'
-import { iconFrom, type McpIcon } from '../../core/server/mcp/server.js'
+import type { iconFrom, McpIcon } from '../../core/server/mcp/server.js'
 import {
   claudeCodeCommand,
   DEV_MCP_PORT,
   isMcpCopyKind,
+  MCP_HOST,
+  MCP_PATH,
   mcpRemoteConfig,
   testMcpPort,
   type McpState,
@@ -27,6 +28,9 @@ import { settingsStore } from '../stores/settings.js'
  * Le jeton est chiffré par le trousseau du système (`safeStorage` : DPAPI sous
  * Windows, Keychain sous macOS, libsecret sous Linux). Sans trousseau, il est
  * gardé en clair, préfixé, avec un avertissement dans les journaux.
+ *
+ * Le serveur (SDK MCP et zod) n'est importé qu'à son démarrage : l'accès est
+ * désactivé par défaut, l'app n'en garde alors rien en mémoire.
  */
 
 /** Délai de regroupement des écritures avant d'avertir la fenêtre principale. */
@@ -54,14 +58,16 @@ let icons: McpIcon[] | null = null
  * Icônes de l'app annoncées aux clients MCP : vectorielle, et PNG pour les
  * clients qui ne lisent que ce format. Une icône absente (build de dev sans
  * fichiers statiques) est omise.
+ *
+ * @param toIcon Fabrique d'icône du serveur MCP, importé à la demande
  */
-function appIcons(): McpIcon[] {
+function appIcons(toIcon: typeof iconFrom): McpIcon[] {
   icons ??= [
     { name: 'icon.svg', mimeType: 'image/svg+xml', sizes: ['any'] },
     { name: 'icon-256.png', mimeType: 'image/png', sizes: ['256x256'] },
   ].flatMap(({ name, mimeType, sizes }) => {
     const file = staticAsset(name)
-    return file ? [iconFrom(fs.readFileSync(file), mimeType, sizes)] : []
+    return file ? [toIcon(fs.readFileSync(file), mimeType, sizes)] : []
   })
   return icons
 }
@@ -149,13 +155,17 @@ async function stop(): Promise<void> {
 /** Démarre le serveur MCP ; un échec est gardé dans l'état, sans bloquer l'app. */
 async function start(): Promise<void> {
   try {
+    const [{ startMcpServer }, { iconFrom }] = await Promise.all([
+      import('../../core/server/mcp/index.js'),
+      import('../../core/server/mcp/server.js'),
+    ])
     server = await startMcpServer({
       target: getApiServer(),
       port: mcpPort(),
       token: mcpToken(),
       version: APP_VERSION,
       onWrite: notifyDataChanged,
-      icons: appIcons(),
+      icons: appIcons(iconFrom),
     })
     state = 'listening'
   } catch (error) {
