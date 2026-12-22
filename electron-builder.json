@@ -53,7 +53,7 @@
     "!**/node_modules/**/{docs/**,*.d.ts,*.d.mts,*.d.cts}",
     "!**/node_modules/**/{README,readme,Readme,CHANGELOG,changelog,History,HISTORY,SECURITY,CONTRIBUTING,GOVERNANCE}.md",
     "!**/node_modules/@prisma/client/runtime/*{postgresql,mysql,sqlserver,cockroachdb}*",
-    "!**/node_modules/@prisma/client/runtime/{query_compiler_small_,wasm-compiler-edge}*",
+    "!**/node_modules/@prisma/client/runtime/{query_compiler_fast_,wasm-compiler-edge}*",
     "!**/node_modules/@prisma/client/runtime/*.wasm-base64.js",
     "!**/node_modules/better-sqlite3/{deps,src,bin}/**",
     "!**/node_modules/better-sqlite3/build/{deps/**,*.vcxproj*}",
