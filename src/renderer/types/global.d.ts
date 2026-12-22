@@ -27,6 +27,11 @@ declare global {
     onChanged: (callback: (state: LocaleState) => void) => () => void // renvoie le désabonnement
   }
 
+  // Fenêtre masquée : le main demande si elle peut être fermée sans rien perdre
+  var appWindow: {
+    onIdleCheck: (isIdle: () => boolean) => () => void // renvoie le désabonnement
+  }
+
   // Export et import des données, fichier choisi dans une boîte de dialogue native
   var dataTransfer: {
     exportToFile: () => Promise<DataTransferResult>
@@ -81,6 +86,7 @@ declare global {
 
   // Rappels : tâche à ouvrir après un clic sur sa notification
   var notifications: {
+    takePendingTask: () => Promise<number | null> // tâche cliquée avant le montage de la page
     onOpenTask: (callback: (taskId: number) => void) => () => void // renvoie le désabonnement
   }
 

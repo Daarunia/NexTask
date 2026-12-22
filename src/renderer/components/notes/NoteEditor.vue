@@ -1,5 +1,11 @@
 <template>
-  <section data-testid="note-editor" :data-note-id="note.id" :class="['note-editor', { compact: !withBacklinks }]">
+  <!-- data-autosave : la fenêtre masquée n'est libérée qu'une fois tout enregistré (cf. windowIdle.helper) -->
+  <section
+    data-testid="note-editor"
+    :data-note-id="note.id"
+    :data-autosave="status"
+    :class="['note-editor', { compact: !withBacklinks }]"
+  >
     <div class="note-editor-head">
       <input
         ref="titleInput"

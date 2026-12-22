@@ -13,6 +13,13 @@ import { onOccurrencesCreated } from '../core/scheduler/recurrenceGeneration.js'
 import { startMaintenanceScheduler, stopMaintenanceScheduler } from '../core/scheduler/maintenanceScheduler.js'
 import { setupSystemIntegration, shouldHideOnClose, wasLaunchedHidden } from './system/systemIntegration.js'
 import { getRestorableWindowState, trackWindowState } from './system/windowState.js'
+import { isWindowIdle } from './system/windowRelease.js'
+import {
+  afterAllWindowsClosed,
+  createWindowRelease,
+  launchWindowMode,
+  routeFromUrl,
+} from './system/windowRelease.helper.js'
 import { trackInterfaceScale } from './system/interfaceScale.js'
 import { exportDataToFile, importDataFromFile } from './system/dataTransfer.js'
 import { isFolderKind, openFolder } from './system/folders.js'
@@ -66,6 +73,20 @@ const WINDOW_ICON = staticAsset(process.platform === 'win32' ? 'icon.ico' : 'ico
 
 // Référence à la fenêtre principale
 let mainWindow: BrowserWindow | null = null
+
+// Page affichée par la fenêtre quand elle a été libérée, reprise à sa réouverture
+let releasedRoute: string | null = null
+
+// Fenêtre demandée avant la fin du démarrage (app lancée une seconde fois)
+let windowRequested = false
+
+// Tâche d'une notification cliquée, gardée tant que la page n'écoute pas
+// encore `tasks:open` : le renderer la demande à son montage
+let pendingTaskId: number | null = null
+let rendererListening = false
+
+// Tâches de fond arrêtées avec la dernière fenêtre (macOS)
+let schedulersStopped = false
 
 // Décalage entre les fenêtres des instances de test lancées en parallèle
 const TEST_WINDOW_OFFSET = 24
@@ -130,14 +151,20 @@ function loadRenderer(win: BrowserWindow, route = '/') {
   loading.catch((err) => Logger.error(`Erreur au chargement du renderer (${route}) :`, err))
 }
 
-function createWindow() {
-  // Lancement « réduit » à l'ouverture de session : la fenêtre ne s'affiche pas
-  const launchedHidden = wasLaunchedHidden()
+/**
+ * Crée la fenêtre principale, sur la page où elle a été libérée le cas échéant.
+ *
+ * @param minimized Lancement « réduit » sans icône dans la zone de notification :
+ *   la fenêtre part dans la barre des tâches
+ */
+function createWindow(minimized = false) {
+  const reopenedRoute = releasedRoute
+  releasedRoute = null
 
   // Dernière taille et position, si le paramètre le demande et qu'elles tombent sur un écran
-  const restored = getRestorableWindowState()
+  const restored = getRestorableWindowState(reopenedRoute !== null)
 
-  mainWindow = new BrowserWindow({
+  const win = new BrowserWindow({
     width: restored?.width ?? 800,
     height: restored?.height ?? 600,
     x: restored?.x,
@@ -146,47 +173,79 @@ function createWindow() {
     autoHideMenuBar: true,
     frame: true,
     webPreferences: rendererWebPreferences(),
-    show: !IS_TEST && !launchedHidden,
+    show: !IS_TEST && !minimized,
   })
+  mainWindow = win
 
   // Plein écran fenêtré, sauf dernière taille non maximisée à restaurer (déjà
   // appliquée à la création), ou cascade des instances en test
   const applyStartupSize = () => {
-    if (!mainWindow) return
-    if (IS_TEST) applyTestBounds(mainWindow)
-    else if (!restored || restored.maximized) mainWindow.maximize()
+    if (IS_TEST) applyTestBounds(win)
+    else if (!restored || restored.maximized) win.maximize()
+    // Reposée après la création, qui arrondit la taille sur un écran à 125 ou
+    // 150 % : la fenêtre grandirait un peu à chaque réouverture
+    else win.setBounds({ x: restored.x, y: restored.y, width: restored.width, height: restored.height })
   }
 
-  // Lancée réduite, la fenêtre reste masquée si l'icône de la zone de
-  // notification permet de la rouvrir, sinon elle part dans la barre des tâches
-  if (!launchedHidden) {
-    applyStartupSize()
-  } else if (shouldHideOnClose()) {
-    mainWindow.once('show', applyStartupSize)
+  if (minimized) {
+    win.minimize()
+    win.once('restore', applyStartupSize)
   } else {
-    mainWindow.minimize()
-    mainWindow.once('restore', applyStartupSize)
+    applyStartupSize()
   }
 
   // Taille et position enregistrées pour le prochain démarrage
-  trackWindowState(mainWindow)
+  trackWindowState(win)
 
   // Taille de l'interface, suivie au fil des changements du paramètre
-  trackInterfaceScale(mainWindow)
+  trackInterfaceScale(win)
 
-  // Fermeture avec « garder en arrière-plan » : la fenêtre est seulement masquée
-  mainWindow.on('close', (event) => {
-    if (!shouldHideOnClose()) return
+  // Fermeture avec « garder en arrière-plan » : la fenêtre est masquée tout de
+  // suite, puis libérée si elle n'est pas rouverte. Libérée, elle n'est déjà
+  // plus la fenêtre principale et se ferme vraiment.
+  win.on('close', (event) => {
+    if (mainWindow !== win || !shouldHideOnClose()) return
     event.preventDefault()
-    mainWindow?.hide()
+    win.hide()
+    windowRelease.schedule()
+  })
+  win.on('show', () => windowRelease.cancel())
+
+  // Page rechargée : elle n'écoute de nouveau qu'une fois montée
+  win.webContents.on('did-start-navigation', (details) => {
+    if (mainWindow === win && details.isMainFrame && !details.isSameDocument) rendererListening = false
   })
 
-  loadRenderer(mainWindow)
+  loadRenderer(win, reopenedRoute ?? '/')
 
-  mainWindow.on('closed', () => {
-    mainWindow = null
+  win.on('closed', () => {
+    if (mainWindow === win) forgetMainWindow()
   })
 }
+
+/** Oublie la fenêtre principale, fermée ou sur le point de l'être. */
+function forgetMainWindow() {
+  windowRelease.cancel()
+  mainWindow = null
+  rendererListening = false
+}
+
+// Libération de la fenêtre masquée dans la zone de notification
+const windowRelease = createWindowRelease({
+  isReleasable: () => mainWindow !== null && !mainWindow.isVisible() && shouldHideOnClose(),
+  isIdle: async () => mainWindow !== null && isWindowIdle(mainWindow),
+  release: () => {
+    const win = mainWindow
+    if (!win) return
+    releasedRoute = routeFromUrl(win.webContents.getURL())
+    // Oubliée avant sa fermeture : une demande d'ouverture arrivée entre-temps
+    // en crée une nouvelle. `close` plutôt que `destroy`, pour que la page
+    // reçoive `beforeunload` (envoi des dernières modifications).
+    forgetMainWindow()
+    win.close()
+    Logger.info('[window] Fenêtre masquée libérée')
+  },
+})
 
 /**
  * Ramène la fenêtre principale au premier plan (seconde instance, icône de la
@@ -194,7 +253,10 @@ function createWindow() {
  */
 function showMainWindow() {
   // Serveur pas encore démarré : la fenêtre sera créée juste après (elle en a besoin)
-  if (!app.isReady() || !isServerStarted()) return
+  if (!app.isReady() || !isServerStarted()) {
+    windowRequested = true
+    return
+  }
   if (!mainWindow) {
     createWindow()
     return
@@ -216,14 +278,32 @@ function openNotifiedTasks(taskIds: number[]) {
   if (!IS_TEST) showMainWindow()
   if (taskIds.length !== 1 || !mainWindow) return
 
-  // Fenêtre recréée à l'instant (macOS) : la tâche est envoyée une fois le renderer chargé
-  const contents = mainWindow.webContents
-  const send = () => contents.send('tasks:open', taskIds[0])
-  if (contents.isLoading()) {
-    contents.once('did-finish-load', send)
-  } else {
-    send()
-  }
+  // Fenêtre recréée à l'instant : la page demandera la tâche une fois montée
+  if (rendererListening) mainWindow.webContents.send('tasks:open', taskIds[0])
+  else pendingTaskId = taskIds[0]
+}
+
+/**
+ * Icône de la zone de notification retirée : une fenêtre masquée ou libérée
+ * revient, sinon l'app continuerait sans rien pour la rouvrir ni la quitter.
+ */
+function showWindowWithoutTray() {
+  if (!mainWindow?.isVisible()) showMainWindow()
+}
+
+/**
+ * Démarre les tâches de fond. Désactivées en mode test : les tests les
+ * déclenchent via /test/run-*, pour un comportement déterministe.
+ */
+function startSchedulers() {
+  if (IS_TEST) return
+
+  // Notifications (tâches dont la startDate est dépassée), précédées à chaque
+  // tick de la génération des tâches récurrentes
+  startNotificationScheduler()
+
+  // Maintenance quotidienne (sauvegarde, purge des archives), au démarrage puis chaque jour
+  startMaintenanceScheduler()
 }
 
 /**
@@ -332,7 +412,7 @@ async function onReady() {
 
   // Icône de la zone de notification et lancement au démarrage, avant la
   // fenêtre qui en dépend pour un lancement réduit
-  setupSystemIntegration(showMainWindow, openQuickAdd)
+  setupSystemIntegration(showMainWindow, openQuickAdd, showWindowWithoutTray)
 
   // Raccourci global d'ajout rapide et pont avec la fenêtre principale
   setupQuickAdd({
@@ -359,36 +439,24 @@ async function onReady() {
   // Clic sur une notification de rappel
   onNotificationClicked(openNotifiedTasks)
 
-  createWindow()
+  // Lancement « réduit » à l'ouverture de session : pas de fenêtre avant qu'on la demande
+  const launchMode = launchWindowMode(wasLaunchedHidden(), shouldHideOnClose(), windowRequested)
+  if (launchMode !== 'none') createWindow(launchMode === 'minimized')
 
-  // Planificateur de notifications (tâches dont la startDate est dépassée),
-  // précédé à chaque tick de la génération des tâches récurrentes.
-  // Désactivé en mode test : les tests le déclenchent manuellement via
-  // /test/run-notifications et /test/run-recurrences pour un comportement déterministe.
-  if (!IS_TEST) startNotificationScheduler()
-
-  // Maintenance quotidienne (sauvegarde, purge des archives), au démarrage puis chaque
-  // jour. Désactivée en mode test, comme les notifications (/test/run-*).
-  if (!IS_TEST) startMaintenanceScheduler()
+  startSchedulers()
 
   if (IS_TEST) quitWithTestWorker()
 
   // Mise à jour depuis les releases GitHub, seulement pour l'app packagée
   setupUpdater()
 
-  app.on('activate', async () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
-      try {
-        await startServer()
-      } catch (err) {
-        Logger.error('Erreur au redémarrage du serveur Fastify :', err)
-      }
-      if (!IS_TEST) {
-        startNotificationScheduler()
-        startMaintenanceScheduler()
-      }
-    }
+  // Clic sur l'icône du Dock (macOS) sans fenêtre principale. Le serveur ne s'est
+  // jamais arrêté, et les tâches de fond ne repartent que si elles l'ont été.
+  app.on('activate', () => {
+    if (mainWindow) return
+    createWindow()
+    if (schedulersStopped) startSchedulers()
+    schedulersStopped = false
   })
 }
 
@@ -398,9 +466,25 @@ app
   .catch((err) => Logger.error("Erreur au démarrage de l'application :", err))
 
 app.on('window-all-closed', () => {
+  // Fenêtre libérée dans la zone de notification (ou ajout rapide refermé
+  // ensuite) : rappels et récurrences continuent
+  const next = afterAllWindowsClosed(shouldHideOnClose(), process.platform)
+  if (next === 'keep') return
+
   stopNotificationScheduler()
   stopMaintenanceScheduler()
-  if (process.platform !== 'darwin') app.quit()
+  schedulersStopped = true
+  if (next === 'quit') app.quit()
+})
+
+// Tâche d'une notification cliquée avant le montage de la page, qui écoute
+// désormais `tasks:open`
+ipcMain.handle('tasks:takePending', (event): number | null => {
+  if (event.sender !== mainWindow?.webContents) return null
+  rendererListening = true
+  const taskId = pendingTaskId
+  pendingTaskId = null
+  return taskId
 })
 
 ipcMain.on('message', (event, message) => {

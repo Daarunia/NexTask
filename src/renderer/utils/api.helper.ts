@@ -40,7 +40,18 @@ const axiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+// Écritures en cours, y compris l'envoi d'un document dont le dialogue est refermé
+let pendingWrites = 0
+
+/** Vrai si une écriture attend encore la réponse du serveur. */
+export function hasPendingWrites(): boolean {
+  return pendingWrites > 0
+}
+
 async function request<T>(method: string, url: string, data?: unknown, options?: AxiosRequestConfig): Promise<T> {
+  const isWrite = method !== 'GET'
+  if (isWrite) pendingWrites++
+
   try {
     const response = await axiosInstance.request<T>({
       method,
@@ -60,6 +71,8 @@ async function request<T>(method: string, url: string, data?: unknown, options?:
     } else {
       throw err
     }
+  } finally {
+    if (isWrite) pendingWrites--
   }
 }
 

@@ -28,6 +28,16 @@ contextBridge.exposeInMainWorld('appLocale', {
   },
 })
 
+// Fenêtre masquée dans la zone de notification (cf. system/windowRelease) : le
+// main demande si elle peut être fermée sans perdre de saisie
+contextBridge.exposeInMainWorld('appWindow', {
+  onIdleCheck: (isIdle: () => boolean) => {
+    const listener = (_event: unknown, requestId: number) => ipcRenderer.send('window:idle', requestId, isIdle())
+    ipcRenderer.on('window:isIdle', listener)
+    return () => ipcRenderer.removeListener('window:isIdle', listener)
+  },
+})
+
 // Export et import des données via les boîtes de dialogue natives (cf. system/dataTransfer)
 contextBridge.exposeInMainWorld('dataTransfer', {
   exportToFile: () => ipcRenderer.invoke('data:export'),
@@ -108,8 +118,10 @@ contextBridge.exposeInMainWorld('recurrence', {
 })
 
 // Rappels (cf. scheduler/notificationScheduler) : tâche à ouvrir après un clic
-// sur une notification qui n'annonçait qu'elle
+// sur une notification qui n'annonçait qu'elle, envoyée à la page ou demandée
+// par elle à son montage si la fenêtre a été recréée pour ce clic
 contextBridge.exposeInMainWorld('notifications', {
+  takePendingTask: () => ipcRenderer.invoke('tasks:takePending'),
   onOpenTask: (callback: (taskId: number) => void) => {
     const listener = (_event: unknown, taskId: number) => callback(taskId)
     ipcRenderer.on('tasks:open', listener)

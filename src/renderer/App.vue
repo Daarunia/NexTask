@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Toast from 'primevue/toast'
 import ConfirmPopup from 'primevue/confirmpopup'
@@ -18,6 +18,7 @@ import { useUpdateStore } from './stores/Update'
 import { useNoteStore } from './stores/Note'
 import { registerConfirmPopup } from './utils/confirm.helper'
 import { installSearchShortcut } from './utils/searchShortcut.helper'
+import { installWindowIdleCheck } from './utils/windowIdle.helper'
 import { getLogger } from './utils/logger'
 
 const logger = getLogger()
@@ -49,6 +50,9 @@ let stopDataChangedListener: (() => void) | undefined
 // Ctrl+F vers le champ de recherche de la page affichée (cf. useSearchShortcut)
 let stopSearchShortcut: (() => void) | undefined
 
+// Réponse au main, qui ferme la fenêtre masquée si rien n'est en cours
+let stopWindowIdleCheck: (() => void) | undefined
+
 // Paramètres chargés et appliqués une seule fois, pour toutes les pages
 onMounted(() => {
   settings.load()
@@ -77,17 +81,58 @@ onMounted(() => {
 
   // Clic sur une notification qui n'annonçait qu'une tâche, retour au tableau de la tâche, qui l'ouvre
   if (!bare.value) {
-    stopOpenTaskListener = globalThis.notifications.onOpenTask((taskId) => {
-      boardStore.showTask(taskId)
-      router.push({ name: 'Home' })
-    })
+    stopOpenTaskListener = globalThis.notifications.onOpenTask((taskId) => void openNotifiedTask(taskId))
+    void openPendingTask()
   }
 
   // Écritures d'un assistant IA (MCP) : caches relus, puis pages remises à jour
   if (!bare.value) stopDataChangedListener = globalThis.mcp.onDataChanged(() => void reloadAfterAssistant())
 
   if (!bare.value) stopSearchShortcut = installSearchShortcut()
+
+  if (!bare.value) stopWindowIdleCheck = installWindowIdleCheck()
 })
+
+/**
+ * Tâche d'une notification cliquée avant le montage de la page (fenêtre
+ * recréée par ce clic), gardée par le main jusque-là
+ */
+async function openPendingTask() {
+  try {
+    const taskId = await globalThis.notifications.takePendingTask()
+    if (taskId !== null) await openNotifiedTask(taskId)
+  } catch (error) {
+    logger.error('Tâche de la notification impossible à ouvrir :', error)
+  }
+}
+
+/**
+ * Revient au tableau d'une tâche et l'ouvre. Attend les données si la page
+ * vient d'être montée : le tableau de la tâche n'est pas connu avant.
+ * @param taskId Id de la tâche annoncée par la notification
+ */
+async function openNotifiedTask(taskId: number) {
+  void router.push({ name: 'Home' })
+  await settings.whenLoaded()
+  await boardDataLoaded()
+  await boardStore.showTask(taskId)
+}
+
+/**
+ * Attend que la page du tableau ait chargé tableaux, colonnes et tâches
+ */
+function boardDataLoaded(): Promise<void> {
+  const isLoaded = () => boardStore.allEntities !== null && stageStore.allEntities !== null
+  if (isLoaded()) return Promise.resolve()
+
+  return new Promise((resolve) => {
+    const stop = watch(isLoaded, (loaded) => {
+      if (!loaded) return
+      stop()
+      resolve()
+    })
+  })
+}
 
 /**
  * Relit tableaux, colonnes, tâches et tags après les écritures d'un assistant
@@ -114,6 +159,7 @@ onBeforeUnmount(() => {
   stopOpenTaskListener?.()
   stopDataChangedListener?.()
   stopSearchShortcut?.()
+  stopWindowIdleCheck?.()
   updateStore.stop()
 })
 </script>

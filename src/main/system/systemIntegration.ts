@@ -133,8 +133,14 @@ function syncLoginItem(): void {
  *
  * @param showWindow Réaffiche la fenêtre principale (menu et clic sur l'icône)
  * @param openQuickAdd Ouvre la fenêtre d'ajout rapide (menu de l'icône)
+ * @param onTrayRemoved Appelé au retrait de l'icône : une fenêtre masquée ou
+ *   libérée ne pourrait plus être rouverte
  */
-export function setupSystemIntegration(showWindow: () => void, openQuickAdd: () => void): void {
+export function setupSystemIntegration(
+  showWindow: () => void,
+  openQuickAdd: () => void,
+  onTrayRemoved: () => void,
+): void {
   // Un vrai « Quitter » (menu de l'icône, fin de session…) ferme la fenêtre pour de bon
   app.on('before-quit', () => {
     quitting = true
@@ -143,7 +149,11 @@ export function setupSystemIntegration(showWindow: () => void, openQuickAdd: () 
   syncTray(settingsStore.get('closeToTray'), showWindow, openQuickAdd)
   syncLoginItem()
 
-  settingsStore.onDidChange('closeToTray', (enabled) => syncTray(enabled ?? false, showWindow, openQuickAdd))
+  settingsStore.onDidChange('closeToTray', (enabled) => {
+    const hadTray = tray !== null
+    syncTray(enabled ?? false, showWindow, openQuickAdd)
+    if (hadTray && tray === null) onTrayRemoved()
+  })
   settingsStore.onDidChange('launchAtStartup', syncLoginItem)
   settingsStore.onDidChange('startMinimized', syncLoginItem)
 
