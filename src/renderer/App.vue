@@ -8,7 +8,6 @@ import AppRail from './components/AppRail.vue'
 import UndoToast from './components/UndoToast.vue'
 import UpdateToast from './components/UpdateToast.vue'
 import ActionToast from './components/ActionToast.vue'
-import NotePeek from './components/notes/NotePeek.vue'
 import { useSettingsStore } from './stores/Settings'
 import { useTaskStore } from './stores/Task'
 import { useBoardStore } from './stores/Board'
@@ -17,6 +16,7 @@ import { useStageStore } from './stores/Stage'
 import { useUpdateStore } from './stores/Update'
 import { useNoteStore } from './stores/Note'
 import { registerConfirmPopup } from './utils/confirm.helper'
+import { useOnDemandComponent } from './utils/onDemand.helper'
 import { installSearchShortcut } from './utils/searchShortcut.helper'
 import { installWindowIdleCheck } from './utils/windowIdle.helper'
 import { getLogger } from './utils/logger'
@@ -34,6 +34,13 @@ const router = useRouter()
 
 // Page seule, sans en-tête ni notifications (fenêtre d'ajout rapide)
 const bare = computed(() => route.meta.bare === true)
+
+// Aperçu d'une note, chargé à sa première ouverture
+const NotePeek = useOnDemandComponent(
+  () => noteStore.peekNoteId !== null,
+  () => import('./components/notes/NotePeek.vue'),
+  () => noteStore.closePeek(),
+)
 
 // Tâches ajoutées depuis la fenêtre d'ajout rapide, reçues par la fenêtre principale
 let stopQuickAddListener: (() => void) | undefined
@@ -193,7 +200,7 @@ onBeforeUnmount(() => {
     <UpdateToast />
 
     <!-- Note ouverte depuis une mention (cf. noteStore.openPeek) -->
-    <NotePeek />
+    <NotePeek v-if="NotePeek" />
 
     <!-- Confirmations ancrées sur leur bouton (cf. useConfirm) -->
     <ConfirmPopup :ref="registerConfirmPopup" data-testid="confirm-popup" />
