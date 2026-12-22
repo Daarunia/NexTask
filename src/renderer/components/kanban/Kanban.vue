@@ -413,7 +413,7 @@ const stageMenuItems = computed(() => [
 stagesLocal.value = [...props.stages].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
 board.build(stageIds(), props.tasks)
 
-// Écritures d'un assistant IA, caches déjà relus (cf. App.vue) : colonnes et cartes
+// Écritures d'un assistant IA, caches déjà relus (cf. AppShell.vue) : colonnes et cartes
 // reconstruites sur place, sans remonter le tableau ni fermer un dialogue ouvert
 watch(
   () => taskStore.externalRevision,

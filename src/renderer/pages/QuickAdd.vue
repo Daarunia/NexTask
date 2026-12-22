@@ -230,6 +230,8 @@ onMounted(() => {
   focusTitle()
   loadPlaces()
   loadTemplates()
+  // Chargés par la coquille dans la fenêtre principale (cf. AppShell), absente ici
+  settings.load()
 })
 
 onBeforeUnmount(() => {

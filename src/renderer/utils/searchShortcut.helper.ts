@@ -47,7 +47,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 /**
- * Écoute Ctrl+F pour toute l'application, une seule fois (cf. App.vue).
+ * Écoute Ctrl+F pour toute l'application, une seule fois (cf. AppShell.vue).
  * @returns Fonction qui retire l'écoute
  */
 export function installSearchShortcut(): () => void {
