@@ -2,15 +2,14 @@
   <!-- Séparateur focalisable (motif WAI-ARIA « window splitter ») : glissé ou déplacé
        aux flèches, il élargit son dialogue (cf. useDialogWidthResize). Nom, infobulle et
        gestionnaires sont posés par le parent. -->
-  <div
+  <hr
     :class="['resize-handle', `resize-${side}`]"
-    role="separator"
     aria-orientation="vertical"
     tabindex="0"
     :aria-valuenow="value"
     :aria-valuemin="min"
     :aria-valuemax="max"
-  ></div>
+  />
 </template>
 
 <script setup lang="ts">
@@ -33,6 +32,9 @@ defineProps<{
   bottom: 0;
   z-index: 11;
   width: 0.5rem;
+  height: auto;
+  margin: 0;
+  border: 0;
   cursor: ew-resize;
   touch-action: none;
 }

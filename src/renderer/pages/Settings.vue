@@ -284,6 +284,9 @@
               :allowEmpty="false"
             />
           </SettingsRow>
+
+          <!-- Appliquée au lancement : la ligne propose de redémarrer si besoin -->
+          <HardwareAccelerationSetting />
         </SettingsSection>
 
         <SettingsSection :title="t('settings.data.title')" id="settings-section-data" testId="settings-data">
@@ -418,6 +421,7 @@ import TagsSetting from '../components/settings/TagsSetting.vue'
 import RecurrencesSetting from '../components/settings/RecurrencesSetting.vue'
 import DatabaseLocationSetting from '../components/settings/DatabaseLocationSetting.vue'
 import DocumentsSetting from '../components/settings/DocumentsSetting.vue'
+import HardwareAccelerationSetting from '../components/settings/HardwareAccelerationSetting.vue'
 import DataTransferSetting from '../components/settings/DataTransferSetting.vue'
 import ResetSettingsSetting from '../components/settings/ResetSettingsSetting.vue'
 import AboutSection from '../components/settings/AboutSection.vue'

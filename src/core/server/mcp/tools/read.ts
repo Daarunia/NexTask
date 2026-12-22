@@ -89,6 +89,177 @@ function archiveOrder(a: ApiTask, b: ApiTask): number {
   return (b.historizationDate ?? '').localeCompare(a.historizationDate ?? '') || b.id - a.id
 }
 
+/** Paramètres de la recherche. */
+const searchSchema = z.object({
+  query: z.string().optional().describe('Words to find'),
+  board: refSchema.optional().describe('Board name or id'),
+  column: refSchema.optional().describe('Column name or id'),
+  tags: z.array(refSchema).optional().describe('Tag names or ids, all required'),
+  status: z
+    .enum(TASK_STATUSES)
+    .optional()
+    .describe('overdue: date before today; today; upcoming: date in the next 7 days; checklist: unchecked items left'),
+  archived: z.enum(ARCHIVED_MODES).default('exclude').describe('exclude (default), only, or include'),
+  archivedWithinDays: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe('Only tasks archived in the last N days (implies archived: only unless include)'),
+  notUpdatedForDays: z.number().int().min(1).optional().describe('Only tasks not modified for N days or more'),
+  limit: z.number().int().min(1).max(SEARCH_MAX_LIMIT).default(SEARCH_DEFAULT_LIMIT),
+})
+
+/** Paramètres de l'agenda. */
+const agendaSchema = z.object({
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional()
+    .describe('First day, YYYY-MM-DD (default: today)'),
+  days: z.number().int().min(1).max(AGENDA_MAX_DAYS).default(AGENDA_DEFAULT_DAYS),
+  board: refSchema.optional().describe('Board name or id'),
+})
+
+/**
+ * Vue d'ensemble : tableaux, colonnes, tags et nombres de tâches.
+ *
+ * @param context Contexte de l'outil
+ */
+async function overview({ api, now }: ToolContext) {
+  const [workspace, tags, archived, series] = await Promise.all([
+    loadWorkspace(api),
+    api.get<ApiTag[]>('/tags'),
+    api.get<ApiTask[]>('/tasks?isHistorized=true'),
+    api.get<ApiRecurrence[]>('/recurrences'),
+  ])
+  return {
+    now: localIso(now()),
+    boards: workspace.boards.map((board) => ({
+      id: board.id,
+      name: board.name,
+      columns: stagesOf(workspace, board.id).map((stage) => ({
+        id: stage.id,
+        name: stage.name,
+        tasks: stage.tasks?.length ?? 0,
+      })),
+    })),
+    tags: tags.map((tag) => ({ name: tag.name, tasks: tag.taskCount ?? 0 })),
+    archivedTasks: archived.length,
+    activeSeries: series.filter((item) => item.status === 'active').length,
+  }
+}
+
+/**
+ * Recherche de tâches, triées par pertinence puis dans l'ordre du tableau.
+ *
+ * @param context Contexte de l'outil
+ * @param args Critères de la recherche
+ */
+async function searchTasks(context: ToolContext, args: z.output<typeof searchSchema>) {
+  const { api, now } = context
+  // Une période d'archivage ne porte que sur les archives, sauf demande explicite de tout inclure
+  const archived = args.archivedWithinDays && args.archived === 'exclude' ? 'only' : args.archived
+  const [workspace, tasks, allTags] = await Promise.all([
+    loadWorkspace(api),
+    loadTasks(context, archived),
+    args.tags?.length ? api.get<ApiTag[]>('/tags') : Promise.resolve([]),
+  ])
+  const board = args.board === undefined ? null : resolveBoard(workspace, args.board)
+  const stage = args.column === undefined ? null : resolveStage(workspace, args.column, args.board)
+  const tagIds = resolveTags(allTags, args.tags ?? []).map((tag) => tag.id)
+  const terms = searchTerms(args.query ?? '')
+  const at = now()
+  const archivedSince = args.archivedWithinDays ? daysBefore(at, args.archivedWithinDays) : null
+  const updatedBefore = args.notUpdatedForDays ? daysBefore(at, args.notUpdatedForDays) : null
+
+  const found = tasks.filter(
+    (task) =>
+      (!board || task.boardId === board.id) &&
+      (!stage || task.stageId === stage.id) &&
+      tagIds.every((id) => task.tags?.some((tag) => tag.id === id)) &&
+      (!args.status || taskHasStatus(task, args.status, at)) &&
+      (!archivedSince || (!!task.historizationDate && new Date(task.historizationDate) >= archivedSince)) &&
+      (!updatedBefore || new Date(task.updatedAt) <= updatedBefore) &&
+      terms.every((term) => taskSearchText(task).includes(term)),
+  )
+
+  // Ordre du tableau, archives les plus récentes d'abord, puis les titres qui contiennent les mots en tête
+  const inTitle = (task: ApiTask) => terms.every((term) => normalizeSearchText(task.title).includes(term))
+  const order = boardOrder(workspace)
+  found.sort(
+    (a, b) =>
+      (terms.length ? Number(inTitle(b)) - Number(inTitle(a)) : 0) ||
+      Number(a.isHistorized) - Number(b.isHistorized) ||
+      (a.isHistorized ? archiveOrder(a, b) : order(a, b)),
+  )
+
+  return {
+    total: found.length,
+    tasks: found
+      .slice(0, args.limit)
+      .map((task) => taskSummary(task, workspace, terms.length ? taskMatchExcerpt(task, terms, 60) : undefined)),
+  }
+}
+
+/**
+ * Agenda : tâches en retard, puis tâches datées et occurrences à venir par jour.
+ *
+ * @param context Contexte de l'outil
+ * @param args Période et tableau
+ */
+async function agenda({ api, now }: ToolContext, args: z.output<typeof agendaSchema>) {
+  const [workspace, tasks, series] = await Promise.all([
+    loadWorkspace(api),
+    api.get<ApiTask[]>('/tasks?isHistorized=false'),
+    api.get<ApiRecurrence[]>('/recurrences'),
+  ])
+  const board = args.board === undefined ? null : resolveBoard(workspace, args.board)
+  const at = now()
+
+  const [year, month, day] = (args.from ?? dayKey(at)).split('-').map(Number)
+  const start = new Date(year, month - 1, day)
+  const end = new Date(year, month - 1, day + args.days)
+
+  const dated = tasks
+    .filter((task) => task.startDate && (!board || task.boardId === board.id))
+    .sort((a, b) => (a.startDate as string).localeCompare(b.startDate as string))
+  const overdue = dated.filter((task) => dayOffset(new Date(task.startDate as string), at) < 0)
+
+  const days = new Map<string, { tasks: ApiTask[]; occurrences: { series: number; title: string; time: string }[] }>()
+  const dayOf = (key: string) => {
+    if (!days.has(key)) days.set(key, { tasks: [], occurrences: [] })
+    return days.get(key) as { tasks: ApiTask[]; occurrences: { series: number; title: string; time: string }[] }
+  }
+
+  for (const task of dated) {
+    const date = new Date(task.startDate as string)
+    if (date >= start && date < end && !overdue.includes(task)) dayOf(dayKey(date)).tasks.push(task)
+  }
+  for (const item of series) {
+    if (board && item.boardId !== board.id) continue
+    for (const occurrence of projectOccurrences(item, start, end)) {
+      dayOf(dayKey(occurrence.date)).occurrences.push({
+        series: occurrence.seriesId,
+        title: occurrence.title,
+        time: localIso(occurrence.date).slice(11, 16),
+      })
+    }
+  }
+
+  return {
+    today: dayKey(at),
+    overdue: overdue.map((task) => taskSummary(task, workspace)),
+    days: [...days.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, content]) => ({
+        date,
+        tasks: content.tasks.map((task) => taskSummary(task, workspace)),
+        upcomingOccurrences: content.occurrences,
+      })),
+  }
+}
+
 /**
  * Enregistre les outils de lecture.
  *
@@ -96,7 +267,7 @@ function archiveOrder(a: ApiTask, b: ApiTask): number {
  * @param context Contexte des outils
  */
 export function registerReadTools(server: McpServer, context: ToolContext): void {
-  const { api, now } = context
+  const { api } = context
 
   server.registerTool(
     'overview',
@@ -107,30 +278,7 @@ export function registerReadTools(server: McpServer, context: ToolContext): void
         'task counts, and the current local time. Call it first to learn board and column names.',
       annotations: READ_ONLY,
     },
-    () =>
-      runTool('overview', async () => {
-        const [workspace, tags, archived, series] = await Promise.all([
-          loadWorkspace(api),
-          api.get<ApiTag[]>('/tags'),
-          api.get<ApiTask[]>('/tasks?isHistorized=true'),
-          api.get<ApiRecurrence[]>('/recurrences'),
-        ])
-        return {
-          now: localIso(now()),
-          boards: workspace.boards.map((board) => ({
-            id: board.id,
-            name: board.name,
-            columns: stagesOf(workspace, board.id).map((stage) => ({
-              id: stage.id,
-              name: stage.name,
-              tasks: stage.tasks?.length ?? 0,
-            })),
-          })),
-          tags: tags.map((tag) => ({ name: tag.name, tasks: tag.taskCount ?? 0 })),
-          archivedTasks: archived.length,
-          activeSeries: series.filter((item) => item.status === 'active').length,
-        }
-      }),
+    () => runTool('overview', () => overview(context)),
   )
 
   server.registerTool(
@@ -141,74 +289,10 @@ export function registerReadTools(server: McpServer, context: ToolContext): void
         'Find tasks by words (title, description, checklist; case and accents ignored, all words required), board, ' +
         'column, tags (all required) and status. Active tasks only unless `archived` says otherwise. Archived tasks ' +
         'are done tasks: search them to recall past work. Returns summaries; call get_task for the full content.',
-      inputSchema: z.object({
-        query: z.string().optional().describe('Words to find'),
-        board: refSchema.optional().describe('Board name or id'),
-        column: refSchema.optional().describe('Column name or id'),
-        tags: z.array(refSchema).optional().describe('Tag names or ids, all required'),
-        status: z
-          .enum(TASK_STATUSES)
-          .optional()
-          .describe(
-            'overdue: date before today; today; upcoming: date in the next 7 days; checklist: unchecked items left',
-          ),
-        archived: z.enum(ARCHIVED_MODES).default('exclude').describe('exclude (default), only, or include'),
-        archivedWithinDays: z
-          .number()
-          .int()
-          .min(1)
-          .optional()
-          .describe('Only tasks archived in the last N days (implies archived: only unless include)'),
-        notUpdatedForDays: z.number().int().min(1).optional().describe('Only tasks not modified for N days or more'),
-        limit: z.number().int().min(1).max(SEARCH_MAX_LIMIT).default(SEARCH_DEFAULT_LIMIT),
-      }),
+      inputSchema: searchSchema,
       annotations: READ_ONLY,
     },
-    (args) =>
-      runTool('search_tasks', async () => {
-        // Une période d'archivage ne porte que sur les archives, sauf demande explicite de tout inclure
-        const archived = args.archivedWithinDays && args.archived === 'exclude' ? 'only' : args.archived
-        const [workspace, tasks, allTags] = await Promise.all([
-          loadWorkspace(api),
-          loadTasks(context, archived),
-          args.tags?.length ? api.get<ApiTag[]>('/tags') : Promise.resolve([]),
-        ])
-        const board = args.board === undefined ? null : resolveBoard(workspace, args.board)
-        const stage = args.column === undefined ? null : resolveStage(workspace, args.column, args.board)
-        const tagIds = resolveTags(allTags, args.tags ?? []).map((tag) => tag.id)
-        const terms = searchTerms(args.query ?? '')
-        const at = now()
-        const archivedSince = args.archivedWithinDays ? daysBefore(at, args.archivedWithinDays) : null
-        const updatedBefore = args.notUpdatedForDays ? daysBefore(at, args.notUpdatedForDays) : null
-
-        const found = tasks.filter(
-          (task) =>
-            (!board || task.boardId === board.id) &&
-            (!stage || task.stageId === stage.id) &&
-            tagIds.every((id) => task.tags?.some((tag) => tag.id === id)) &&
-            (!args.status || taskHasStatus(task, args.status, at)) &&
-            (!archivedSince || (!!task.historizationDate && new Date(task.historizationDate) >= archivedSince)) &&
-            (!updatedBefore || new Date(task.updatedAt) <= updatedBefore) &&
-            terms.every((term) => taskSearchText(task).includes(term)),
-        )
-
-        // Ordre du tableau, archives les plus récentes d'abord, puis les titres qui contiennent les mots en tête
-        const inTitle = (task: ApiTask) => terms.every((term) => normalizeSearchText(task.title).includes(term))
-        const order = boardOrder(workspace)
-        found.sort(
-          (a, b) =>
-            (terms.length ? Number(inTitle(b)) - Number(inTitle(a)) : 0) ||
-            Number(a.isHistorized) - Number(b.isHistorized) ||
-            (a.isHistorized ? archiveOrder(a, b) : order(a, b)),
-        )
-
-        return {
-          total: found.length,
-          tasks: found
-            .slice(0, args.limit)
-            .map((task) => taskSummary(task, workspace, terms.length ? taskMatchExcerpt(task, terms, 60) : undefined)),
-        }
-      }),
+    (args) => runTool('search_tasks', () => searchTasks(context, args)),
   )
 
   server.registerTool(
@@ -235,71 +319,9 @@ export function registerReadTools(server: McpServer, context: ToolContext): void
       description:
         'Overdue active tasks, then for each day of the period the dated tasks and the upcoming occurrences of ' +
         'recurring series (not created yet). Days without anything are left out.',
-      inputSchema: z.object({
-        from: z
-          .string()
-          .regex(/^\d{4}-\d{2}-\d{2}$/)
-          .optional()
-          .describe('First day, YYYY-MM-DD (default: today)'),
-        days: z.number().int().min(1).max(AGENDA_MAX_DAYS).default(AGENDA_DEFAULT_DAYS),
-        board: refSchema.optional().describe('Board name or id'),
-      }),
+      inputSchema: agendaSchema,
       annotations: READ_ONLY,
     },
-    (args) =>
-      runTool('agenda', async () => {
-        const [workspace, tasks, series] = await Promise.all([
-          loadWorkspace(api),
-          api.get<ApiTask[]>('/tasks?isHistorized=false'),
-          api.get<ApiRecurrence[]>('/recurrences'),
-        ])
-        const board = args.board === undefined ? null : resolveBoard(workspace, args.board)
-        const at = now()
-
-        const [year, month, day] = (args.from ?? dayKey(at)).split('-').map(Number)
-        const start = new Date(year, month - 1, day)
-        const end = new Date(year, month - 1, day + args.days)
-
-        const dated = tasks
-          .filter((task) => task.startDate && (!board || task.boardId === board.id))
-          .sort((a, b) => (a.startDate as string).localeCompare(b.startDate as string))
-        const overdue = dated.filter((task) => dayOffset(new Date(task.startDate as string), at) < 0)
-
-        const days = new Map<
-          string,
-          { tasks: ApiTask[]; occurrences: { series: number; title: string; time: string }[] }
-        >()
-        const dayOf = (key: string) => {
-          if (!days.has(key)) days.set(key, { tasks: [], occurrences: [] })
-          return days.get(key) as { tasks: ApiTask[]; occurrences: { series: number; title: string; time: string }[] }
-        }
-
-        for (const task of dated) {
-          const date = new Date(task.startDate as string)
-          if (date >= start && date < end && !overdue.includes(task)) dayOf(dayKey(date)).tasks.push(task)
-        }
-        for (const item of series) {
-          if (board && item.boardId !== board.id) continue
-          for (const occurrence of projectOccurrences(item, start, end)) {
-            dayOf(dayKey(occurrence.date)).occurrences.push({
-              series: occurrence.seriesId,
-              title: occurrence.title,
-              time: localIso(occurrence.date).slice(11, 16),
-            })
-          }
-        }
-
-        return {
-          today: dayKey(at),
-          overdue: overdue.map((task) => taskSummary(task, workspace)),
-          days: [...days.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([date, content]) => ({
-              date,
-              tasks: content.tasks.map((task) => taskSummary(task, workspace)),
-              upcomingOccurrences: content.occurrences,
-            })),
-        }
-      }),
+    (args) => runTool('agenda', () => agenda(context, args)),
   )
 }

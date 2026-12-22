@@ -136,6 +136,7 @@
   />
 
   <KanbanTaskDialog
+    v-if="KanbanTaskDialog"
     v-model="showDialog"
     :stageId="stageDialog ?? 0"
     :editTask="editTask"
@@ -155,7 +156,6 @@ import TieredMenu from 'primevue/tieredmenu'
 import KanbanCardMenu from './KanbanCardMenu.vue'
 import Button from 'primevue/button'
 import KanbanStageTaskList from './KanbanStageTaskList.vue'
-import KanbanTaskDialog from './KanbanTaskDialog.vue'
 import { useTaskStore } from '../../stores/Task'
 import { useStageStore } from '../../stores/Stage'
 import { useBoardStore } from '../../stores/Board'
@@ -175,6 +175,7 @@ import { DND_OPTIONS } from '../../constants/dnd.constants'
 import { setDragging } from '../../utils/dnd.helper'
 import { useDangerConfirm } from '../../utils/confirm.helper'
 import { isEditableTarget, isInOverlay } from '../../utils/keyboard.helper'
+import { useOnDemandComponent } from '../../utils/onDemand.helper'
 import { TAG_COLOR_STYLES, getTagColorStyle } from '../../constants/tag.constants'
 import type { TagColor } from '@core/shared/tag.constants'
 import { useI18n } from 'vue-i18n'
@@ -203,6 +204,13 @@ const showDialog = ref(false)
 const positionDialog = ref(0)
 const editTask = ref<Task | null>(null)
 const creationMode = ref(true)
+// Dialogue de tâche (formulaire, validation, calendrier) chargé à sa première ouverture
+const KanbanTaskDialog = useOnDemandComponent(
+  () => showDialog.value,
+  () => import('./KanbanTaskDialog.vue'),
+  () => (showDialog.value = false),
+)
+
 const board = useBoardLists()
 const taskLists = board.lists // colonnes locales, seule source de vérité après le montage
 
@@ -405,7 +413,7 @@ const stageMenuItems = computed(() => [
 stagesLocal.value = [...props.stages].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
 board.build(stageIds(), props.tasks)
 
-// Écritures d'un assistant IA, caches déjà relus (cf. App.vue) : colonnes et cartes
+// Écritures d'un assistant IA, caches déjà relus (cf. AppShell.vue) : colonnes et cartes
 // reconstruites sur place, sans remonter le tableau ni fermer un dialogue ouvert
 watch(
   () => taskStore.externalRevision,
@@ -426,10 +434,12 @@ function stageIds(): number[] {
 }
 
 /**
- * Ouverture de la boite de dialogue en mode création
+ * Ouverture de la boite de dialogue en mode création. Ignorée si une ouverture
+ * est déjà en cours : à la première, le dialogue se charge avant de s'afficher.
  * @param stageId Id de la colonne parent
  */
 function openCreateTaskDialog(stageId: number) {
+  if (showDialog.value) return
   logger.debug('Ouverture création', { stageId })
 
   stageDialog.value = stageId
@@ -443,10 +453,12 @@ function openCreateTaskDialog(stageId: number) {
 }
 
 /**
- * Ouverture de la boite de dialogue en mode édition
+ * Ouverture de la boite de dialogue en mode édition, ignorée comme en création
+ * si une ouverture est déjà en cours
  * @param stageId Id de la colonne parent
  */
 function openEditTaskDialog(stageId: number, task: Task) {
+  if (showDialog.value) return
   logger.debug('Ouverture édition', { stageId, task })
 
   // Pas de position à l'édition : l'enregistrement ne déplace pas la carte
@@ -1017,8 +1029,7 @@ function isOnOtherBoard(taskId: number): boolean {
   return boardId !== null && boardId !== undefined && boardId !== props.boardId
 }
 
-// Demande reçue tableau affiché, ou avant (autre page) : traitée une fois le
-// dialogue monté, qui ne lit ses valeurs qu'à un changement d'ouverture
+// Demande reçue tableau affiché, ou avant (autre page) : traitée au montage
 watch(() => taskStore.taskToOpen, openRequestedTask)
 onMounted(openRequestedTask)
 

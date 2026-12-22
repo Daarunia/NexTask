@@ -16,6 +16,7 @@ import { runDatabaseBackup } from '../../scheduler/databaseBackup.js'
 import { clearOpenedFolders, FOLDER_KINDS, getOpenedFolders } from '../../../main/system/folders.js'
 import { clearOpenedDocumentCopies, clearOpenedDocuments, getOpenedDocuments } from '../../../main/system/documents.js'
 import { getDatabaseLocationForTest, resetDatabaseLocationForTest } from '../../../main/system/databaseLocation.js'
+import { wasRelaunchRequested } from '../../../main/system/relaunch.js'
 import { ABOUT_LINK_KINDS, clearOpenedLinks, getOpenedLinks } from '../../../main/system/about.js'
 import { clearOpenedUrls, getOpenedUrls } from '../../../main/system/externalLinks.js'
 import { settingsStore } from '../../../main/stores/settings.js'
@@ -44,6 +45,7 @@ import { FILE_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW } from '../helpers/rateLimit.hel
  * - GET  /test/opened-folders     → dossiers dont l'ouverture a été demandée (simulée en test)
  * - GET  /test/opened-documents   → documents dont l'ouverture a été demandée (copie écrite, rien ne s'ouvre en test)
  * - GET  /test/database-location  → emplacement de la base enregistré et redémarrage demandé (simulé en test)
+ * - GET  /test/relaunch           → indique si un redémarrage de l'app a été demandé (simulé en test)
  * - GET  /test/opened-links       → liens « À propos » dont l'ouverture a été demandée (simulée en test)
  * - GET  /test/opened-urls        → liens cliqués dans une page, envoyés au navigateur par défaut (simulé en test)
  * - POST /test/open-quick-add     → ouvre la fenêtre d'ajout rapide (le raccourci global n'est pas enregistré en test)
@@ -160,7 +162,7 @@ export default async function testRoutes(fastify) {
       // Mise à jour simulée par un test précédent
       resetUpdateForTest()
 
-      // Emplacement de la base enregistré par un test précédent
+      // Emplacement de la base enregistré et redémarrage demandé par un test précédent
       resetDatabaseLocationForTest()
 
       Logger.info('Base de test réinitialisée')
@@ -469,6 +471,32 @@ export default async function testRoutes(fastify) {
       },
     },
     async () => getDatabaseLocationForTest(),
+  )
+
+  /**
+   * GET /test/relaunch
+   *
+   * Indique si un redémarrage de l'app a été demandé depuis le dernier reset
+   * (paramètre lu au lancement, emplacement de la base). En mode test, l'app ne
+   * redémarre jamais : la demande est seulement notée.
+   *
+   * @returns {Promise<{requested: boolean}>} Redémarrage demandé ou non
+   */
+  fastify.get(
+    '/test/relaunch',
+    {
+      schema: {
+        description: "Redémarrage de l'app demandé ou non (tests E2E uniquement)",
+        tags: ['Test'],
+        response: {
+          200: {
+            type: 'object',
+            properties: { requested: { type: 'boolean' } },
+          },
+        },
+      },
+    },
+    async () => ({ requested: wasRelaunchRequested() }),
   )
 
   /**

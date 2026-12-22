@@ -40,7 +40,7 @@ tests/
   fixtures/test.ts     Lance une app par worker, base remise à zéro avant chaque test
   helpers/             Helpers E2E (appels API directs, dialogues, overlays…)
 scripts/               Dev server, build, release, couverture E2E, contrôles de pre-commit
-docs/                  Site GitHub Pages (en + fr), publié à chaque tag v*.*.*
+docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque push sur main
 ```
 
 ## Commandes
@@ -51,7 +51,17 @@ docs/                  Site GitHub Pages (en + fr), publié à chaque tag v*.*.*
 - `npm run test:e2e` : tests Playwright (compile le main et le renderer avant)
 - `npx playwright test tests/e2e/task/task-batch.spec.ts` : un seul fichier E2E
 - `npm run sonar` : analyse SonarQube locale
-- `npm run release <major|minor|patch>` : incrémente la version et propose le tag
+- `npm run release <major|minor|patch>` : depuis develop, à jour de main, commite et pousse la nouvelle
+  version, sans tag
+- `npm run release:tag` : une fois la PR fusionnée dans main (commit de merge), pose le tag sur main ;
+  release.yml relance alors toute la CI sur ce commit avant de publier
+
+## Flux git
+
+- Le travail va sur develop, Dependabot fusionne ses montées sur main. develop rejoint main par PR, en
+  commit de merge, jamais en squash, et récupère main (`git merge origin/main`) avant chaque release.
+- Les tags de version se posent uniquement sur main : release.yml refuse un tag ailleurs. La release
+  hebdomadaire (`weekly-release.yml`) commite et tague directement sur main.
 
 ## Conventions
 

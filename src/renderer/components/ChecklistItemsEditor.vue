@@ -67,13 +67,15 @@
     <!-- Contenu du parent entre les points et la saisie (note des points cochés masqués) -->
     <slot name="after-items"></slot>
 
-    <!-- Saisie d'un nouveau point, ajouté en fin de liste -->
+    <!-- Saisie d'un nouveau point, ajouté en fin de liste. Pas encore dans la liste, son
+         texte n'est couvert par aucun enregistrement (data-autosave, cf. windowIdle.helper) -->
     <label v-if="canAdd" class="new-item">
       <i class="pi pi-plus" aria-hidden="true"></i>
       <input
         ref="newInput"
         v-model="newText"
         data-testid="checklist-new-item"
+        :data-autosave="newText.trim() ? 'pending' : undefined"
         type="text"
         spellcheck="false"
         :maxlength="CHECKLIST_ITEM_MAX_LENGTH"

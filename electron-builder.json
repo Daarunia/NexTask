@@ -2,6 +2,7 @@
   "appId": "com.daarunia.nextask",
   "productName": "NexTask",
   "npmRebuild": false,
+  "electronLanguages": ["en", "fr", "es", "pt", "zh"],
   "publish": {
     "provider": "github",
     "owner": "Daarunia",
@@ -24,7 +25,8 @@
   "win": {
     "forceCodeSigning": false,
     "icon": "resources/icon.ico",
-    "target": ["nsis", "zip"]
+    "target": ["nsis", "zip"],
+    "files": ["package.json", "!**/node_modules/better-sqlite3/prebuilds/!(win32-${arch}).node"]
   },
   "mac": {
     "icon": "resources/icon.png",
@@ -53,11 +55,13 @@
     "!**/node_modules/**/{docs/**,*.d.ts,*.d.mts,*.d.cts}",
     "!**/node_modules/**/{README,readme,Readme,CHANGELOG,changelog,History,HISTORY,SECURITY,CONTRIBUTING,GOVERNANCE}.md",
     "!**/node_modules/@prisma/client/runtime/*{postgresql,mysql,sqlserver,cockroachdb}*",
-    "!**/node_modules/@prisma/client/runtime/{query_compiler_small_,wasm-compiler-edge}*",
+    "!**/node_modules/@prisma/client/runtime/{query_compiler_fast_,wasm-compiler-edge}*",
     "!**/node_modules/@prisma/client/runtime/*.wasm-base64.js",
     "!**/node_modules/better-sqlite3/{deps,src,bin}/**",
     "!**/node_modules/better-sqlite3/build/{deps/**,*.vcxproj*}",
-    "!**/node_modules/better-sqlite3/build/Release/{obj/**,test_extension*,*.iobj,*.ipdb,*.lib,*.exp}"
+    "!**/node_modules/better-sqlite3/build/Release/{obj/**,test_extension*,*.iobj,*.ipdb,*.lib,*.exp}",
+    "!**/node_modules/node-addon-api/**",
+    "!**/node_modules/zod/src/**"
   ],
   "extraResources": [
     {

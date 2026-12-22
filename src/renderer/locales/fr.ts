@@ -593,6 +593,12 @@ export const fr = {
       quickAddDescription:
         "{shortcut} ouvre une petite fenêtre pour noter une tâche, depuis n'importe quelle application.",
       quickAddUnavailable: 'Ce raccourci est déjà utilisé par une autre application.',
+      hardwareAcceleration: 'Accélération matérielle',
+      hardwareAccelerationDescription:
+        "Utilise la carte graphique pour afficher l'interface. Désactivée, NexTask occupe moins de mémoire, mais le défilement et les animations peuvent être moins fluides. Appliquée au redémarrage de NexTask.",
+      restartNeeded: 'Redémarrez NexTask pour appliquer ce changement.',
+      restart: 'Redémarrer',
+      restartFailed: 'Redémarrage de NexTask impossible',
     },
     documents: {
       maxSize: 'Taille maximale d’un document',

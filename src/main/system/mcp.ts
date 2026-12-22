@@ -5,12 +5,13 @@ import Store from 'electron-store'
 import type { FastifyInstance } from 'fastify'
 import { getApiServer } from '../../core/server/index.js'
 import { generateToken } from '../../core/server/helpers/auth.helper.js'
-import { MCP_HOST, MCP_PATH, startMcpServer } from '../../core/server/mcp/index.js'
-import { iconFrom, type McpIcon } from '../../core/server/mcp/server.js'
+import type { iconFrom, McpIcon } from '../../core/server/mcp/server.js'
 import {
   claudeCodeCommand,
   DEV_MCP_PORT,
   isMcpCopyKind,
+  MCP_HOST,
+  MCP_PATH,
   mcpRemoteConfig,
   testMcpPort,
   type McpState,
@@ -27,6 +28,9 @@ import { settingsStore } from '../stores/settings.js'
  * Le jeton est chiffré par le trousseau du système (`safeStorage` : DPAPI sous
  * Windows, Keychain sous macOS, libsecret sous Linux). Sans trousseau, il est
  * gardé en clair, préfixé, avec un avertissement dans les journaux.
+ *
+ * Le serveur (SDK MCP et zod) n'est importé qu'à son démarrage : l'accès est
+ * désactivé par défaut, l'app n'en garde alors rien en mémoire.
  */
 
 /** Délai de regroupement des écritures avant d'avertir la fenêtre principale. */
@@ -44,6 +48,8 @@ let server: FastifyInstance | null = null
 let state: McpState = 'disabled'
 // Démarrage ou arrêt en cours : l'état n'est lu qu'une fois la bascule finie
 let pending: Promise<void> = Promise.resolve()
+// Dernière opération sur le jeton (cf. queueToken)
+let tokenQueue: Promise<unknown> = Promise.resolve()
 let getMainWindow: () => BrowserWindow | null = () => null
 let dataChangedTimer: NodeJS.Timeout | null = null
 
@@ -54,14 +60,16 @@ let icons: McpIcon[] | null = null
  * Icônes de l'app annoncées aux clients MCP : vectorielle, et PNG pour les
  * clients qui ne lisent que ce format. Une icône absente (build de dev sans
  * fichiers statiques) est omise.
+ *
+ * @param toIcon Fabrique d'icône du serveur MCP, importé à la demande
  */
-function appIcons(): McpIcon[] {
+function appIcons(toIcon: typeof iconFrom): McpIcon[] {
   icons ??= [
     { name: 'icon.svg', mimeType: 'image/svg+xml', sizes: ['any'] },
     { name: 'icon-256.png', mimeType: 'image/png', sizes: ['256x256'] },
   ].flatMap(({ name, mimeType, sizes }) => {
     const file = staticAsset(name)
-    return file ? [iconFrom(fs.readFileSync(file), mimeType, sizes)] : []
+    return file ? [toIcon(fs.readFileSync(file), mimeType, sizes)] : []
   })
   return icons
 }
@@ -80,12 +88,26 @@ function status(): McpStatus {
 }
 
 /**
+ * Lance une opération sur le jeton après les précédentes : deux premières
+ * demandes simultanées généreraient sinon deux jetons différents.
+ *
+ * @param operation Lecture ou renouvellement du jeton
+ */
+function queueToken<T>(operation: () => Promise<T>): Promise<T> {
+  const result = tokenQueue.then(operation)
+  tokenQueue = result.catch(() => undefined)
+  return result
+}
+
+/**
  * Chiffre un jeton pour l'enregistrer.
  *
  * @param token Jeton en clair
  */
-function sealToken(token: string): string {
-  if (safeStorage.isEncryptionAvailable()) return safeStorage.encryptString(token).toString('base64')
+async function sealToken(token: string): Promise<string> {
+  if (await safeStorage.isAsyncEncryptionAvailable()) {
+    return (await safeStorage.encryptStringAsync(token)).toString('base64')
+  }
   Logger.warn('[mcp] Trousseau du système indisponible : jeton enregistré en clair')
   return `${PLAIN_PREFIX}${token}`
 }
@@ -96,10 +118,13 @@ function sealToken(token: string): string {
  * @param sealed Jeton tel qu'enregistré
  * @returns Le jeton, ou null s'il est illisible (trousseau changé)
  */
-function openToken(sealed: string): string | null {
+async function openToken(sealed: string): Promise<string | null> {
   if (sealed.startsWith(PLAIN_PREFIX)) return sealed.slice(PLAIN_PREFIX.length)
   try {
-    return safeStorage.decryptString(Buffer.from(sealed, 'base64'))
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(Buffer.from(sealed, 'base64'))
+    // Clé du trousseau renouvelée : jeton inchangé, chiffré à nouveau
+    if (shouldReEncrypt) tokenStore.set('token', await sealToken(result))
+    return result
   } catch (error) {
     Logger.warn('[mcp] Jeton enregistré illisible, nouveau jeton généré :', error)
     return null
@@ -109,9 +134,9 @@ function openToken(sealed: string): string | null {
 /**
  * Nouveau jeton, enregistré.
  */
-function renewToken(): string {
+async function renewToken(): Promise<string> {
   const token = generateToken()
-  tokenStore.set('token', sealToken(token))
+  tokenStore.set('token', await sealToken(token))
   Logger.info('[mcp] Nouveau jeton généré')
   return token
 }
@@ -119,9 +144,11 @@ function renewToken(): string {
 /**
  * Jeton d'accès, généré à la première demande.
  */
-export function mcpToken(): string {
-  const sealed = tokenStore.get('token')
-  return (sealed && openToken(sealed)) ?? renewToken()
+export function mcpToken(): Promise<string> {
+  return queueToken(async () => {
+    const sealed = tokenStore.get('token')
+    return (sealed && (await openToken(sealed))) ?? (await renewToken())
+  })
 }
 
 /**
@@ -149,13 +176,17 @@ async function stop(): Promise<void> {
 /** Démarre le serveur MCP ; un échec est gardé dans l'état, sans bloquer l'app. */
 async function start(): Promise<void> {
   try {
+    const [{ startMcpServer }, { iconFrom }] = await Promise.all([
+      import('../../core/server/mcp/index.js'),
+      import('../../core/server/mcp/server.js'),
+    ])
     server = await startMcpServer({
       target: getApiServer(),
       port: mcpPort(),
-      token: mcpToken(),
+      token: await mcpToken(),
       version: APP_VERSION,
       onWrite: notifyDataChanged,
-      icons: appIcons(),
+      icons: appIcons(iconFrom),
     })
     state = 'listening'
   } catch (error) {
@@ -205,13 +236,14 @@ export function setupMcp(mainWindow: () => BrowserWindow | null): void {
   ipcMain.handle('mcp:copy', async (_, kind: unknown) => {
     if (!isMcpCopyKind(kind)) throw new Error(`Configuration MCP inconnue : ${String(kind)}`)
     const { url } = status()
-    const text = kind === 'claudeCode' ? claudeCodeCommand(url, mcpToken()) : mcpRemoteConfig(url, mcpToken())
+    const token = await mcpToken()
+    const text = kind === 'claudeCode' ? claudeCodeCommand(url, token) : mcpRemoteConfig(url, token)
     await clipboard.writeText(text)
   })
 
   // Nouveau jeton : le serveur redémarre, les assistants configurés doivent l'être à nouveau
   ipcMain.handle('mcp:regenerate', async () => {
-    renewToken()
+    await queueToken(renewToken)
     await sync()
     return status()
   })

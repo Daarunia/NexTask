@@ -7,8 +7,9 @@ import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as WebReadableStream } from 'node:stream/web'
 import { app, type BrowserWindow, dialog } from 'electron'
 import Logger from 'electron-log'
-import yauzl from 'yauzl'
-import yazl from 'yazl'
+// Lecture et écriture des archives : modules importés à l'usage (cf. writeExportArchive
+// et importArchive), un export ou un import étant rare
+import type yauzl from 'yauzl'
 import { getApiUrl } from '../../core/server/index.js'
 import {
   type DataCounts,
@@ -155,7 +156,8 @@ async function documentStream(sha256: string): Promise<Readable> {
  * @param hashes Empreintes des contenus à joindre
  */
 async function writeExportArchive(filePath: string, data: ExportedData, hashes: string[]): Promise<void> {
-  const zip = new yazl.ZipFile()
+  const { default: zipWriter } = await import('yazl')
+  const zip = new zipWriter.ZipFile()
   zip.addBuffer(Buffer.from(JSON.stringify(data, null, 2), 'utf8'), EXPORT_ARCHIVE_DATA)
   for (const sha256 of hashes) {
     // Contenus déjà compressés le plus souvent (PDF, images, documents Office) : stockés tels quels
@@ -342,9 +344,10 @@ async function importData(filePath: string, content: string): Promise<DataTransf
  * @param filePath Archive choisie
  */
 async function importArchive(filePath: string): Promise<DataTransferResult> {
+  const { default: zipReader } = await import('yauzl')
   let zip: yauzl.ZipFile
   try {
-    zip = await yauzl.openPromise(filePath, { lazyEntries: true, autoClose: false })
+    zip = await zipReader.openPromise(filePath, { lazyEntries: true, autoClose: false })
   } catch (error) {
     Logger.warn(`Import refusé, archive illisible : ${filePath}`, error)
     return { status: 'invalid', message: t('dataTransfer.unreadableArchive') }

@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net'
 import fastifyRateLimit from '@fastify/rate-limit'
 import { createMcpHandler } from '@modelcontextprotocol/server'
 import Logger from '../../logger.js'
+import { MCP_HOST, MCP_PATH } from '../../shared/mcp.constants.js'
 import { createTokenCheck } from '../helpers/auth.helper.js'
 import { RATE_LIMIT_WINDOW } from '../helpers/rateLimit.helper.js'
 import { injectApi } from './api.js'
@@ -18,9 +19,6 @@ import { createMcpServer, type McpIcon } from './server.js'
  * appellent l'API intégrée par `inject()`. L'API intégrée garde son port libre
  * et son absence de jeton.
  */
-
-/** Chemin de l'endpoint MCP. */
-export const MCP_PATH = '/mcp'
 
 /** Taille maximale d'une requête MCP (une note jointe compte jusqu'à 200 Ko). */
 export const MCP_BODY_LIMIT = 1024 * 1024
@@ -118,9 +116,6 @@ export interface McpServerOptions {
  * large pour un assistant, mais borne les essais de jeton.
  */
 export const MCP_RATE_LIMIT_MAX = 300
-
-/** Interface d'écoute : la machine seule. */
-export const MCP_HOST = '127.0.0.1'
 
 /**
  * Démarre le serveur MCP sur `127.0.0.1`.

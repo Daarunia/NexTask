@@ -575,6 +575,12 @@ export const zh: MessageSchema = {
       windowLast: '上次的大小',
       quickAddDescription: '{shortcut} 可在任何应用中打开一个小窗口来记下任务。',
       quickAddUnavailable: '此快捷键已被其他应用占用。',
+      hardwareAcceleration: '硬件加速',
+      hardwareAccelerationDescription:
+        '使用显卡绘制界面。关闭后 NexTask 占用的内存更少，但滚动和动画可能不够流畅。重新启动 NexTask 后生效。',
+      restartNeeded: '请重新启动 NexTask 以应用此更改。',
+      restart: '重新启动',
+      restartFailed: '无法重新启动 NexTask',
     },
     documents: {
       maxSize: '单个文档的最大大小',

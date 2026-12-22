@@ -579,6 +579,12 @@ export const en: MessageSchema = {
       windowLast: 'Last size',
       quickAddDescription: '{shortcut} opens a small window to jot down a task, from any app.',
       quickAddUnavailable: 'This shortcut is already used by another app.',
+      hardwareAcceleration: 'Hardware acceleration',
+      hardwareAccelerationDescription:
+        'Uses the graphics card to draw the interface. Turned off, NexTask uses less memory, but scrolling and animations may be less smooth. Applied when NexTask restarts.',
+      restartNeeded: 'Restart NexTask to apply this change.',
+      restart: 'Restart',
+      restartFailed: 'NexTask could not restart',
     },
     documents: {
       maxSize: 'Maximum document size',

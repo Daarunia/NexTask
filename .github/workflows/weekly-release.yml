@@ -1,6 +1,8 @@
 # Release patch hebdomadaire des montées de version de Dependabot. Chaque lundi, si tous les
 # commits de main depuis la dernière release sont des bumps de dépendances et que la CI de main
-# est verte, pose le commit « chore: release X.Y.Z » et le tag vX.Y.Z, qui lance release.yml.
+# est verte, pose le commit « chore: release X.Y.Z » et le tag vX.Y.Z, qui lance release.yml
+# (tests puis publication). develop doit ensuite récupérer main (git merge origin/main), ce que
+# npm run release exige avant une release manuelle.
 #
 # Pousse avec le jeton d'une GitHub App (variable RELEASE_APP_ID, secret RELEASE_APP_PRIVATE_KEY) :
 # un push fait avec GITHUB_TOKEN ne déclencherait pas release.yml, et l'App doit figurer dans
@@ -100,7 +102,7 @@ jobs:
 
       - name: Release patch
         if: steps.ci.outputs.passed == 'true' && !inputs.dry-run
-        run: node scripts/bump-version.js patch --yes
+        run: node scripts/bump-version.js patch --tag --yes
 
       - name: Dry run
         if: steps.ci.outputs.passed == 'true' && inputs.dry-run

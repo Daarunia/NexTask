@@ -288,7 +288,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, onMounted, nextTick, PropType, type Component } from 'vue'
+import { ref, shallowRef, computed, watch, nextTick, PropType, type Component } from 'vue'
 import { Form, FormField, type FormSubmitEvent } from '@primevue/forms'
 import { zodResolver } from '@primevue/forms/resolvers/zod'
 import Dialog from 'primevue/dialog'
@@ -336,20 +336,17 @@ import {
 } from '../../utils/recurrence.helper'
 import { useI18n } from 'vue-i18n'
 
-// Éditeur Markdown (md-editor-v3 et CodeMirror) dans un chunk à part, pour ne pas
-// alourdir le démarrage : préchargé au montage, et attendu avant d'ouvrir le
-// dialogue. Le formulaire s'affiche d'un bloc, sans que la description apparaisse
-// après coup et décale les champs suivants (et le popover des tags ouvert dessus).
+// Éditeur Markdown (md-editor-v3 et CodeMirror) dans un chunk à part, chargé à la
+// première ouverture du dialogue pour ne pas occuper de mémoire avant, et attendu
+// avant de l'afficher. Le formulaire s'affiche d'un bloc, sans que la description
+// apparaisse après coup et décale les champs suivants (et le popover des tags
+// ouvert dessus).
 const KanbanMarkdownEditor = shallowRef<Component | null>(null)
 
 /** Charge l'éditeur Markdown une seule fois. */
 async function loadMarkdownEditor() {
   KanbanMarkdownEditor.value ??= (await import('./KanbanMarkdownEditor.vue')).default
 }
-
-onMounted(() => {
-  loadMarkdownEditor().catch((error) => logger.error("Chargement de l'éditeur Markdown impossible", error))
-})
 
 // Props
 const props = defineProps({
@@ -397,7 +394,7 @@ const settings = useSettingsStore()
 const { t } = useI18n()
 
 // State
-const visible = ref(props.modelValue)
+const visible = ref(false) // suit modelValue, une fois l'éditeur prêt
 const stageId = ref(props.stageId)
 const position = ref(props.position)
 
@@ -652,7 +649,8 @@ async function startNextTask() {
   document.getElementById('inputValue')?.focus()
 }
 
-// Sync ouverture / fermeture
+// Sync ouverture / fermeture. Le dialogue est monté à sa première ouverture,
+// modelValue déjà vrai : d'où `immediate`
 watch(
   () => props.modelValue,
   async (val) => {
@@ -677,7 +675,7 @@ watch(
         }
       }
 
-      // Éditeur prêt avant l'affichage (déjà chargé au montage, sauf ouverture très rapide)
+      // Éditeur prêt avant l'affichage (chargé une fois, à la première ouverture)
       try {
         await loadMarkdownEditor()
       } catch (error) {
@@ -689,6 +687,7 @@ watch(
 
     visible.value = val
   },
+  { immediate: true },
 )
 
 watch(visible, (val) => {

@@ -39,9 +39,15 @@ export default defineConfig({
         // Dépendances dans des chunks séparés, pour que la limite de taille surveille le code de l'app
         codeSplitting: {
           groups: [
-            { name: 'primevue', test: /node_modules[\\/](primevue|@primevue|@primeuix)[\\/]/, priority: 2 },
-            // entriesAware : un module chargé seulement à la demande (import dynamique,
-            // ex. la coloration d'un langage dans l'éditeur Markdown) reste hors du chunk principal
+            // entriesAware : un module chargé seulement à la demande (import dynamique, ex. un
+            // composant PrimeVue propre à une page, la coloration d'un langage dans l'éditeur
+            // Markdown) reste hors des chunks du démarrage
+            {
+              name: 'primevue',
+              test: /node_modules[\\/](primevue|@primevue|@primeuix)[\\/]/,
+              priority: 2,
+              entriesAware: true,
+            },
             { name: 'vendor', test: /node_modules[\\/]/, priority: 1, entriesAware: true },
           ],
         },
