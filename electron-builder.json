@@ -2,6 +2,7 @@
   "appId": "com.daarunia.nextask",
   "productName": "NexTask",
   "npmRebuild": false,
+  "electronLanguages": ["en", "fr", "es", "pt", "zh"],
   "publish": {
     "provider": "github",
     "owner": "Daarunia",
@@ -24,7 +25,8 @@
   "win": {
     "forceCodeSigning": false,
     "icon": "resources/icon.ico",
-    "target": ["nsis", "zip"]
+    "target": ["nsis", "zip"],
+    "files": ["package.json", "!**/node_modules/better-sqlite3/prebuilds/!(win32-${arch}).node"]
   },
   "mac": {
     "icon": "resources/icon.png",
@@ -57,7 +59,9 @@
     "!**/node_modules/@prisma/client/runtime/*.wasm-base64.js",
     "!**/node_modules/better-sqlite3/{deps,src,bin}/**",
     "!**/node_modules/better-sqlite3/build/{deps/**,*.vcxproj*}",
-    "!**/node_modules/better-sqlite3/build/Release/{obj/**,test_extension*,*.iobj,*.ipdb,*.lib,*.exp}"
+    "!**/node_modules/better-sqlite3/build/Release/{obj/**,test_extension*,*.iobj,*.ipdb,*.lib,*.exp}",
+    "!**/node_modules/node-addon-api/**",
+    "!**/node_modules/zod/src/**"
   ],
   "extraResources": [
     {
