@@ -1,10 +1,9 @@
-# CI : formatage, build de l'installateur et tests E2E à chaque push sur main et sur chaque PR.
+# CI : formatage, build de l'installateur et tests E2E sur chaque PR.
 # Appelée aussi par release.yml, qui ne publie qu'une fois ces tests passés sur le commit tagué.
+# Pas de lancement au push sur main : la PR vient d'être testée, et la release teste à nouveau.
 name: Tests
 
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_dispatch:
   workflow_call:

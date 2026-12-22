@@ -63,8 +63,8 @@ jobs:
         run: node scripts/weekly-release-check.js
 
       # Pas de release d'un commit dont la CI (format, build de l'installateur, E2E) n'a pas réussi.
-      # Un squash Dependabot est poussé sur main par l'auto-merge avec GITHUB_TOKEN, push qui ne
-      # lance pas tests.yml : sa CI est alors celle de la PR dont il est le commit de fusion.
+      # Un push sur main ne lance pas tests.yml : la CI du commit est celle de la PR dont il est
+      # le commit de fusion, ou un lancement manuel de tests.yml sur main.
       - name: Check CI of main
         id: ci
         if: steps.commits.outputs.release == 'true'
