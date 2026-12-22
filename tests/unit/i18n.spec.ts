@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { MESSAGES } from '../../src/renderer/i18n'
+import { loadCatalog } from '../../src/renderer/i18n'
 import { MAIN_CATALOGS } from '../../src/main/locales'
+import { type Locale, SUPPORTED_LOCALES } from '@core/shared/settings.constants'
 
 /**
  * Garde-fous de la traduction de l'interface : aucun texte en dur dans les
@@ -109,8 +110,13 @@ function paramsOf(text: string): string[] {
   return [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]))].sort()
 }
 
+// Catalogues du renderer, importés à la demande par langue dans l'app
+const rendererCatalogs = Object.fromEntries(
+  await Promise.all(SUPPORTED_LOCALES.map(async (locale) => [locale, await loadCatalog(locale)] as const)),
+) as Record<Locale, Awaited<ReturnType<typeof loadCatalog>>>
+
 const CATALOG_SETS = [
-  ['renderer', MESSAGES],
+  ['renderer', rendererCatalogs],
   ['main', MAIN_CATALOGS],
 ] as const
 

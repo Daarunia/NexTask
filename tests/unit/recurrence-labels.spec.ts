@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import type { RecurrenceSummary } from '@core/shared/recurrence.constants'
-import { i18n } from '../../src/renderer/i18n'
+import { i18n, loadCatalog } from '../../src/renderer/i18n'
 import {
   describeRecurrence,
   formatNextRun,
@@ -18,6 +18,11 @@ import {
  * mêmes résumés en anglais, et quelques cas croisés pour vérifier que la
  * langue active est bien suivie.
  */
+
+// Catalogues hors français, importés à la demande dans l’app
+for (const locale of ['en', 'es', 'pt', 'zh'] as const) {
+  i18n.global.setLocaleMessage(locale, await loadCatalog(locale))
+}
 
 /**
  * Date en heure locale (Europe/Paris, cf. vitest.config.ts), mois de 1 à 12.

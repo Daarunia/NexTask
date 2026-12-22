@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { i18n } from '../../src/renderer/i18n'
+import { i18n, loadCatalog } from '../../src/renderer/i18n'
 import {
   checklistProgress,
   progressLabel,
@@ -13,6 +13,9 @@ import type { TaskChecklist } from '../../src/renderer/types/checklist.types'
  * cartes et des Archives (nombre de points cochés et libellé accessible), et
  * coche d'un point depuis la carte.
  */
+
+// Catalogues hors français, importés à la demande dans l’app
+i18n.global.setLocaleMessage('en', await loadCatalog('en'))
 
 describe('checklistProgress', () => {
   test('compte les points cochés et le total', () => {

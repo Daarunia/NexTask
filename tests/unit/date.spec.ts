@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { i18n } from '../../src/renderer/i18n'
+import { i18n, loadCatalog } from '../../src/renderer/i18n'
 import {
   quickStartDate,
   dayLabel,
@@ -14,6 +14,9 @@ import {
  * Tests unitaires des dates des cartes du tableau (date de début d'une
  * tâche), relatives au jour courant et dans la langue active.
  */
+
+// Catalogues hors français, importés à la demande dans l’app
+i18n.global.setLocaleMessage('en', await loadCatalog('en'))
 
 /**
  * Date en heure locale (Europe/Paris, cf. vitest.config.ts), mois de 1 à 12.

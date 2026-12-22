@@ -3,10 +3,6 @@ import { createI18n } from 'vue-i18n'
 import { INTL_LOCALES, type Locale } from '@core/shared/settings.constants'
 import type { LocaleState } from '@core/shared/i18n.constants'
 import { fr, type MessageSchema } from '../locales/fr'
-import { en } from '../locales/en'
-import { es } from '../locales/es'
-import { pt } from '../locales/pt'
-import { zh } from '../locales/zh'
 import { primeVueLocale } from '../locales/primevue'
 
 /**
@@ -14,17 +10,35 @@ import { primeVueLocale } from '../locales/primevue'
  * résolue par le main (paramètre `language` et langues de l'OS) : le renderer
  * la lit avant le montage puis suit ses changements (cf. preload, `i18n`).
  *
+ * Seuls le français (repli) et la langue active sont chargés en mémoire.
+ *
  * Dans un composant : `const { t } = useI18n()`. Hors composant (helpers,
  * stores) : `t` exporté ici.
  */
-/** Catalogues de l'interface par langue, un pour chaque langue prise en charge. */
-export const MESSAGES: Record<Locale, MessageSchema> = { fr, en, es, pt, zh }
+/** Catalogue de l'interface de chaque langue prise en charge, importé à la demande. */
+const CATALOGS: Record<Locale, () => Promise<MessageSchema>> = {
+  fr: async () => fr,
+  en: async () => (await import('../locales/en')).en,
+  es: async () => (await import('../locales/es')).es,
+  pt: async () => (await import('../locales/pt')).pt,
+  zh: async () => (await import('../locales/zh')).zh,
+}
+
+/**
+ * Textes de l'interface dans une langue.
+ *
+ * @param locale Langue prise en charge
+ */
+export function loadCatalog(locale: Locale): Promise<MessageSchema> {
+  return CATALOGS[locale]()
+}
 
 export const i18n = createI18n<[MessageSchema], Locale, false>({
   legacy: false,
   locale: 'fr',
   fallbackLocale: 'fr',
-  messages: MESSAGES,
+  // Les autres langues s'ajoutent à leur première utilisation (cf. applyLocale)
+  messages: { fr } as Record<Locale, MessageSchema>,
   // Avertissements de clé manquante gardés en dev seulement
   missingWarn: import.meta.env.DEV,
   fallbackWarn: false,
@@ -51,6 +65,10 @@ export const LANGUAGE_NAMES: Record<Locale, string> = {
 // Application Vue, pour la locale de PrimeVue
 let vueApp: App | null = null
 
+// Dernier changement de langue demandé : un catalogue chargé après une demande
+// plus récente est ignoré
+let lastChange = 0
+
 /** Langue active. */
 export function currentLocale(): Locale {
   return i18n.global.locale.value
@@ -67,13 +85,19 @@ export function intlLocale(): string {
 }
 
 /**
- * Applique une langue : textes, composants PrimeVue (calendrier, listes vides)
- * et attribut `lang` de la page.
+ * Applique une langue, une fois ses textes chargés : interface, composants
+ * PrimeVue (calendrier, listes vides) et attribut `lang` de la page.
  *
  * @param state Langue active et langue de l'OS, envoyées par le main
  */
-export function applyLocale(state: LocaleState): void {
+export async function applyLocale(state: LocaleState): Promise<void> {
+  lastChange++
+  const change = lastChange
   systemLocale.value = state.systemLocale
+
+  i18n.global.setLocaleMessage(state.locale, await loadCatalog(state.locale))
+  if (change !== lastChange) return
+
   i18n.global.locale.value = state.locale
   document.documentElement.lang = state.locale
 
@@ -92,12 +116,14 @@ export async function setupI18n(app: App): Promise<void> {
   vueApp = app
   app.use(i18n)
 
-  try {
-    applyLocale(await globalThis.appLocale.getState())
-  } catch {
-    // Pont indisponible : l'interface reste en français, langue de repli
-    applyLocale({ locale: 'fr', systemLocale: 'fr' })
-  }
+  // Suivi avant la première lecture : un changement reçu pendant le chargement
+  // des textes n'est pas perdu
+  globalThis.appLocale.onChanged((state) => void applyLocale(state))
 
-  globalThis.appLocale.onChanged(applyLocale)
+  try {
+    await applyLocale(await globalThis.appLocale.getState())
+  } catch {
+    // Pont ou textes indisponibles : l'interface reste en français, langue de repli
+    await applyLocale({ locale: 'fr', systemLocale: 'fr' })
+  }
 }
