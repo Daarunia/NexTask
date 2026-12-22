@@ -3,7 +3,7 @@ import path from 'node:path'
 import Database from 'better-sqlite3'
 import { app, type BrowserWindow, dialog, type MessageBoxOptions, type OpenDialogOptions } from 'electron'
 import Logger from 'electron-log'
-import { BACKUPS_PATH, DEFAULT_DB_PATH, IS_TEST } from '../constants.js'
+import { BACKUPS_PATH, DEFAULT_DB_PATH } from '../constants.js'
 import { DB_PATH, IS_CUSTOM_DB, setDatabasePath, storageStore } from '../database/location.js'
 import { checkDatabaseContent, documentsDirFor, hasSqliteHeader, isSamePath } from '../../core/database/databaseFile.js'
 import { copyDocumentFiles, referencedDocumentHashes } from '../../core/database/documentStore.js'
@@ -17,6 +17,7 @@ import {
   type DatabaseProblemCode,
 } from '../../core/shared/database.constants.js'
 import { getLocale, t } from '../i18n.js'
+import { relaunchNow, resetRelaunchForTest, scheduleRelaunch, wasRelaunchRequested } from './relaunch.js'
 
 /**
  * Changement de l'emplacement de la base, à la demande du renderer (IPC), et
@@ -31,12 +32,6 @@ import { getLocale, t } from '../i18n.js'
  * En mode test, l'app ne redémarre pas : la demande est seulement notée, et
  * les tests la relisent via GET /test/database-location.
  */
-
-// Délai avant le redémarrage, le temps que le renderer reçoive la réponse et l'affiche
-const RELAUNCH_DELAY_MS = 800
-
-// Redémarrage demandé depuis le dernier reset (mode test uniquement)
-let relaunchRequested = false
 
 /** Réponse d'une boîte de dialogue de fichier ou de dossier, `null` si annulée. */
 async function showOpenDialog(window: BrowserWindow | null, options: OpenDialogOptions): Promise<string | null> {
@@ -169,27 +164,6 @@ async function copyCurrentDatabase(target: string): Promise<DatabaseProblemCode 
   }
 
   return null
-}
-
-/**
- * Redémarre l'app pour ouvrir la base enregistrée, après la réponse au renderer.
- */
-function scheduleRelaunch(): void {
-  relaunchRequested = true
-  if (IS_TEST) {
-    Logger.info('[base] Redémarrage simulé en test')
-    return
-  }
-  setTimeout(relaunchNow, RELAUNCH_DELAY_MS)
-}
-
-/**
- * Redémarre l'app aussitôt. Le verrou de la base est retiré en quittant.
- */
-function relaunchNow(): void {
-  Logger.info('[base] Redémarrage pour ouvrir la base enregistrée')
-  app.relaunch()
-  app.quit()
 }
 
 /**
@@ -493,7 +467,7 @@ export async function showDatabaseFailure(detail: string): Promise<void> {
  * Emplacement enregistré et redémarrage demandé depuis le dernier reset (mode test uniquement).
  */
 export function getDatabaseLocationForTest(): { storedPath: string | null; relaunchRequested: boolean } {
-  return { storedPath: storageStore.get('databasePath'), relaunchRequested }
+  return { storedPath: storageStore.get('databasePath'), relaunchRequested: wasRelaunchRequested() }
 }
 
 /**
@@ -501,5 +475,5 @@ export function getDatabaseLocationForTest(): { storedPath: string | null; relau
  */
 export function resetDatabaseLocationForTest(): void {
   storageStore.clear()
-  relaunchRequested = false
+  resetRelaunchForTest()
 }

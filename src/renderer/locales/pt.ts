@@ -584,6 +584,12 @@ export const pt: MessageSchema = {
       quickAddDescription:
         '{shortcut} abre uma pequena janela para anotar uma tarefa, a partir de qualquer aplicativo.',
       quickAddUnavailable: 'Este atalho já é usado por outro aplicativo.',
+      hardwareAcceleration: 'Aceleração de hardware',
+      hardwareAccelerationDescription:
+        'Usa a placa de vídeo para exibir a interface. Desativada, o NexTask ocupa menos memória, mas a rolagem e as animações podem ficar menos fluidas. Aplicada ao reiniciar o NexTask.',
+      restartNeeded: 'Reinicie o NexTask para aplicar esta alteração.',
+      restart: 'Reiniciar',
+      restartFailed: 'Não foi possível reiniciar o NexTask',
     },
     documents: {
       maxSize: 'Tamanho máximo de um documento',

@@ -181,6 +181,10 @@ const schema = {
     type: 'boolean',
     default: DEFAULT_SETTINGS.showDevToolsButton,
   },
+  hardwareAcceleration: {
+    type: 'boolean',
+    default: DEFAULT_SETTINGS.hardwareAcceleration,
+  },
   windowMode: {
     type: 'string',
     enum: [...WINDOW_MODES],

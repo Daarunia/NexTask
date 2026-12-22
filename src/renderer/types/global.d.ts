@@ -64,6 +64,12 @@ declare global {
     useDefault: () => Promise<DatabaseLocationResult> // revient à l'emplacement par défaut
   }
 
+  // Lancement en cours de l'app
+  var appLaunch: {
+    getHardwareAcceleration: () => Promise<boolean> // valeur du paramètre au lancement
+    relaunch: () => Promise<void> // redémarre l'app peu après la réponse
+  }
+
   // Section « À propos » : version de l'app et liens ouverts dans le navigateur
   var about: {
     getVersion: () => Promise<string>

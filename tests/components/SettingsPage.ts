@@ -34,6 +34,9 @@ export class SettingsPage {
   readonly quickAddSwitch: Locator
   readonly quickAddRow: Locator
   readonly windowModeSelect: Locator
+  readonly hardwareAccelerationRow: Locator
+  readonly hardwareAccelerationSwitch: Locator
+  readonly hardwareAccelerationRestartButton: Locator
   readonly tagList: Locator
   readonly tagItems: Locator
   readonly tagsEmpty: Locator
@@ -129,6 +132,11 @@ export class SettingsPage {
 
     // Section Démarrage : fenêtre maximisée ou à sa dernière taille
     this.windowModeSelect = this.root.getByTestId('settings-window-mode')
+
+    // Section Démarrage : accélération matérielle, et redémarrage qui l'applique
+    this.hardwareAccelerationRow = this.root.getByTestId('settings-row-hardware-acceleration')
+    this.hardwareAccelerationSwitch = this.root.getByRole('switch', { name: 'Accélération matérielle' })
+    this.hardwareAccelerationRestartButton = this.root.getByTestId('btn-hardware-acceleration-restart')
 
     // Section Tags : liste des tags et leurs éditions
     this.tagList = this.root.getByTestId('settings-tag-list')

@@ -582,6 +582,12 @@ export const es: MessageSchema = {
       windowLast: 'Último tamaño',
       quickAddDescription: '{shortcut} abre una pequeña ventana para anotar una tarea, desde cualquier aplicación.',
       quickAddUnavailable: 'Este atajo ya lo usa otra aplicación.',
+      hardwareAcceleration: 'Aceleración por hardware',
+      hardwareAccelerationDescription:
+        'Usa la tarjeta gráfica para mostrar la interfaz. Desactivada, NexTask ocupa menos memoria, pero el desplazamiento y las animaciones pueden ser menos fluidos. Se aplica al reiniciar NexTask.',
+      restartNeeded: 'Reinicia NexTask para aplicar este cambio.',
+      restart: 'Reiniciar',
+      restartFailed: 'No se ha podido reiniciar NexTask',
     },
     documents: {
       maxSize: 'Tamaño máximo de un documento',

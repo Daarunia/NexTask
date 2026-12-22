@@ -86,6 +86,13 @@ contextBridge.exposeInMainWorld('database', {
   useDefault: () => ipcRenderer.invoke('database:useDefault'),
 })
 
+// Lancement en cours : accélération matérielle appliquée (cf. system/hardwareAcceleration)
+// et redémarrage de l'app (cf. system/relaunch)
+contextBridge.exposeInMainWorld('appLaunch', {
+  getHardwareAcceleration: () => ipcRenderer.invoke('app:launchHardwareAcceleration'),
+  relaunch: () => ipcRenderer.invoke('app:relaunch'),
+})
+
 // Section « À propos » des Paramètres : version et liens externes (cf. system/about)
 contextBridge.exposeInMainWorld('about', {
   getVersion: () => ipcRenderer.invoke('about:version'),

@@ -148,6 +148,7 @@ export interface AppSettings {
   mcpPort: number // port du serveur MCP de l'app installée (imposé en dev et en test)
   autoUpdateEnabled: boolean // recherche et téléchargement des nouvelles versions en arrière-plan
   showDevToolsButton: boolean // bouton de la console du navigateur dans l'en-tête, toujours affiché en dev
+  hardwareAcceleration: boolean // rendu par la carte graphique, lu au lancement seulement (cf. main/system/hardwareAcceleration)
   windowMode: WindowMode // fenêtre maximisée ou à sa dernière taille au démarrage
   windowState: WindowState | null // dernière taille et position, tenue à jour par le main
 }
@@ -185,6 +186,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   mcpPort: MCP_DEFAULT_PORT,
   autoUpdateEnabled: true,
   showDevToolsButton: false,
+  hardwareAcceleration: false,
   windowMode: 'maximized',
   windowState: null,
 }

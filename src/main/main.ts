@@ -38,6 +38,8 @@ import {
   showDatabaseFailure,
   useDefaultDatabase,
 } from './system/databaseLocation.js'
+import { applyHardwareAcceleration, wasHardwareAccelerationEnabledAtLaunch } from './system/hardwareAcceleration.js'
+import { scheduleRelaunch } from './system/relaunch.js'
 import { isAboutLinkKind, openAboutLink } from './system/about.js'
 import { openQuickAdd, setupQuickAdd } from './system/quickAdd.js'
 import { setupMcp, stopMcp } from './system/mcp.js'
@@ -63,6 +65,10 @@ import { TEST_WORKER_PID_ARG } from '../core/shared/test.constants.js'
 // Journaux de core (serveur, base, schedulers) dans electron-log, avant tout
 // appel à core : sans ce branchement, ses messages seraient ignorés
 setLogger(Logger)
+
+// Accélération matérielle selon le paramètre : Electron n'accepte de la couper
+// qu'avant `ready`, donc au chargement du module
+applyHardwareAcceleration()
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -558,6 +564,11 @@ ipcMain.handle('database:location', () => getDatabaseLocation())
 ipcMain.handle('database:move', (event) => moveDatabase(BrowserWindow.fromWebContents(event.sender)))
 ipcMain.handle('database:open', (event) => openDatabase(BrowserWindow.fromWebContents(event.sender)))
 ipcMain.handle('database:useDefault', (event) => useDefaultDatabase(BrowserWindow.fromWebContents(event.sender)))
+
+// Accélération matérielle du lancement en cours, comparée au paramètre par la
+// page Paramètres, et redémarrage demandé pour l'appliquer
+ipcMain.handle('app:launchHardwareAcceleration', () => wasHardwareAccelerationEnabledAtLaunch())
+ipcMain.handle('app:relaunch', () => scheduleRelaunch())
 
 // Version de l'app, affichée dans la section « À propos » des Paramètres
 ipcMain.handle('about:version', () => APP_VERSION)
