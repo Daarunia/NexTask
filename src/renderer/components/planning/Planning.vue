@@ -65,6 +65,7 @@
     />
 
     <KanbanTaskDialog
+      v-if="KanbanTaskDialog"
       v-model="showDialog"
       :stageId="stageDialog ?? 0"
       :editTask="editTask"
@@ -111,7 +112,6 @@ import PlanningCard from './PlanningCard.vue'
 import PlanningPanel from './PlanningPanel.vue'
 import PlanningToolbar from './PlanningToolbar.vue'
 import KanbanCardMenu from '../kanban/KanbanCardMenu.vue'
-import KanbanTaskDialog from '../kanban/KanbanTaskDialog.vue'
 import { currentLocale } from '../../i18n'
 import { useBoardStore } from '../../stores/Board'
 import { useBoardFilterStore } from '../../stores/BoardFilter'
@@ -125,6 +125,7 @@ import { setDragging } from '../../utils/dnd.helper'
 import { isEditableTarget, isInOverlay } from '../../utils/keyboard.helper'
 import { getLogger } from '../../utils/logger'
 import { useNow } from '../../utils/now.helper'
+import { useOnDemandComponent } from '../../utils/onDemand.helper'
 import {
   creationStageId,
   dayKey,
@@ -203,6 +204,13 @@ const editTask = ref<Task | null>(null)
 const creationMode = ref(true)
 const defaultTagsDialog = ref<TagSelection[]>([])
 const initialStartDate = ref<Date | null>(null)
+
+// Dialogue de tâche (formulaire, validation, calendrier) chargé à sa première ouverture
+const KanbanTaskDialog = useOnDemandComponent(
+  () => showDialog.value,
+  () => import('../kanban/KanbanTaskDialog.vue'),
+  () => (showDialog.value = false),
+)
 
 // Séries, pour leurs occurrences à venir
 const seriesList = ref<RecurrenceListItem[]>([])

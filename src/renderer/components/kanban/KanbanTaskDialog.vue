@@ -394,7 +394,7 @@ const settings = useSettingsStore()
 const { t } = useI18n()
 
 // State
-const visible = ref(props.modelValue)
+const visible = ref(false) // suit modelValue, une fois l'éditeur prêt
 const stageId = ref(props.stageId)
 const position = ref(props.position)
 
@@ -649,7 +649,8 @@ async function startNextTask() {
   document.getElementById('inputValue')?.focus()
 }
 
-// Sync ouverture / fermeture
+// Sync ouverture / fermeture. Le dialogue est monté à sa première ouverture,
+// modelValue déjà vrai : d'où `immediate`
 watch(
   () => props.modelValue,
   async (val) => {
@@ -686,6 +687,7 @@ watch(
 
     visible.value = val
   },
+  { immediate: true },
 )
 
 watch(visible, (val) => {
