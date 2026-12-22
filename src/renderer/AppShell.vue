@@ -118,7 +118,7 @@ async function openPendingTask() {
  * @param taskId Id de la tâche annoncée par la notification
  */
 async function openNotifiedTask(taskId: number) {
-  void router.push({ name: 'Home' })
+  router.push({ name: 'Home' })
   await settings.whenLoaded()
   await boardDataLoaded()
   await boardStore.showTask(taskId)
