@@ -404,7 +404,7 @@ function onEventDragStop(info: EventDragStopInfo) {
 
   const { clientX, clientY } = info.jsEvent
   const task = cardTask(info.event.id)
-  if (task && panel.value?.isInUnscheduledZone(clientX, clientY)) reschedule(task, null)
+  if (task && panel.value?.isInUnscheduledZone(clientX, clientY)) void reschedule(task, null)
 }
 
 /**
@@ -419,7 +419,7 @@ function onEventDrop(info: EventDropInfo) {
     return
   }
 
-  reschedule(task, movedStartDate(new Date(task.startDate), info.event.start), info.revert)
+  void reschedule(task, movedStartDate(new Date(task.startDate), info.event.start), info.revert)
 }
 
 /**
@@ -431,7 +431,7 @@ function onExternalDrop(info: DropInfo) {
   const task = activeTask(Number(info.draggedEl.dataset.planningTaskId))
   if (!task) return
 
-  reschedule(
+  void reschedule(
     task,
     task.startDate ? movedStartDate(new Date(task.startDate), info.date) : dayStartDate(info.date, new Date()),
   )
@@ -690,7 +690,7 @@ function onCardKeydown(event: KeyboardEvent) {
 
   const date = new Date(task.startDate)
   if (!event.altKey) focusNeighbor(card, dayKey(date), event.key)
-  else if (!event.repeat) moveCardByKey(task, date, MOVE_DAYS[event.key])
+  else if (!event.repeat) void moveCardByKey(task, date, MOVE_DAYS[event.key])
 }
 
 /**
@@ -804,7 +804,7 @@ onMounted(() => {
 
   globalThis.addEventListener('keydown', onGlobalKeydown)
   openRequestedTask()
-  loadSeries()
+  void loadSeries()
 })
 
 onBeforeUnmount(() => {

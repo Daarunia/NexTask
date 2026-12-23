@@ -228,10 +228,10 @@ onMounted(() => {
   if (formRef.value) resizeObserver.observe(formRef.value)
   globalThis.addEventListener('focus', focusTitle)
   focusTitle()
-  loadPlaces()
-  loadTemplates()
+  void loadPlaces()
+  void loadTemplates()
   // Chargés par la coquille dans la fenêtre principale (cf. AppShell), absente ici
-  settings.load()
+  void settings.load()
 })
 
 onBeforeUnmount(() => {

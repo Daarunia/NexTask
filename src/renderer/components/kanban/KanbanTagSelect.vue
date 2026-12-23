@@ -619,7 +619,7 @@ async function commitRename(inline: boolean): Promise<boolean> {
   const promise = sendRename(tag, name, inline)
   const inFlight = { tagId: tag.id, name, promise }
   renameInFlight = inFlight
-  promise.finally(() => {
+  void promise.finally(() => {
     if (renameInFlight === inFlight) renameInFlight = null
   })
 

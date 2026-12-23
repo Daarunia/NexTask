@@ -214,7 +214,7 @@ function onPreviewClick(event: MouseEvent) {
  */
 function onPreviewDblclick(event: MouseEvent) {
   if ((event.target as Element | null)?.closest('a')) return
-  showEditor()
+  void showEditor()
 }
 </script>
 

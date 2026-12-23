@@ -60,9 +60,9 @@ async function request<T>(method: string, url: string, data?: unknown, options?:
       ...options,
     })
     return response.data
-  } catch (err: any) {
+  } catch (err) {
     // Axios error handling
-    if (err.response) {
+    if (axios.isAxiosError(err) && err.response) {
       throw new ApiError(
         err.response.status,
         `HTTP ${err.response.status} - ${err.response.statusText} - ${JSON.stringify(err.response.data)}`,

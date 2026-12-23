@@ -603,7 +603,7 @@ const quickAddDescription = computed(() => {
 
 /** Ouvre la page des tâches archivées. */
 function openArchives() {
-  router.push({ name: 'Archives' })
+  void router.push({ name: 'Archives' })
 }
 
 /**

@@ -48,8 +48,10 @@ export function setupDatabase() {
       );
     `)
 
-    const appliedRows = db.prepare('SELECT migration_name FROM _prisma_migrations').all()
-    const applied = new Set(appliedRows.map((row: any) => row.migration_name))
+    const appliedRows = db.prepare('SELECT migration_name FROM _prisma_migrations').all() as {
+      migration_name: string
+    }[]
+    const applied = new Set(appliedRows.map((row) => row.migration_name))
 
     const folders = knownMigrations()
 

@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron')
+import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('electronAPI', {
   sendMessage: (message: string) => ipcRenderer.send('message', message),
@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('server', {
 
 contextBridge.exposeInMainWorld('settings', {
   getAll: () => ipcRenderer.invoke('settings:getAll'),
-  set: (key: string, value: any) => ipcRenderer.invoke('settings:set', key, value),
+  set: (key: string, value: unknown) => ipcRenderer.invoke('settings:set', key, value),
   reset: () => ipcRenderer.invoke('settings:reset'),
 })
 

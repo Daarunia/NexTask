@@ -448,7 +448,7 @@ function choose(item: SearchItem) {
     setText('')
   } else if (item.kind === 'task') {
     // Tâche d'un autre tableau, ce tableau est d'abord affiché
-    boardStore.showTask(item.id)
+    void boardStore.showTask(item.id)
     input.value?.blur()
   }
   listDismissed.value = true

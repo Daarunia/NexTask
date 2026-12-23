@@ -190,7 +190,7 @@ export const useStageStore = defineStore('stage', {
         return updatedStage
       } catch (error) {
         getLogger().error('Erreur lors de la mise à jour du nom de la colonne :', error)
-        throw new Error(`Erreur de mise à jour pour la colonne ${id}: ${error}`)
+        throw new Error(`Erreur de mise à jour pour la colonne ${id}: ${error}`, { cause: error })
       }
     },
   },

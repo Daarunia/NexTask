@@ -475,7 +475,7 @@ export const useTaskStore = defineStore('task', {
         return updatedTask
       } catch (error) {
         getLogger().error('Erreur lors de la mise à jour de la tâche:', error)
-        throw new Error(`Erreur de mise à jour pour la tâche ID ${task.id}: ${error}`)
+        throw new Error(`Erreur de mise à jour pour la tâche ID ${task.id}: ${error}`, { cause: error })
       }
     },
 

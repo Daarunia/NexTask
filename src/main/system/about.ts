@@ -63,7 +63,7 @@ export async function openAboutLink(kind: AboutLinkKind): Promise<void> {
     await shell.openExternal(url)
   } catch (error) {
     Logger.error(`[à propos] Ouverture de ${url} impossible :`, error)
-    throw new Error(`Ouverture du lien impossible : ${url}`)
+    throw new Error(`Ouverture du lien impossible : ${url}`, { cause: error })
   }
 
   Logger.info(`[à propos] Lien ouvert : ${url}`)

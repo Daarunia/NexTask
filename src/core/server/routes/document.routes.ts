@@ -1,6 +1,7 @@
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
+import type { FastifyReply } from 'fastify'
 import type { Prisma } from '../../prisma/generated/prisma/client.js'
 import { prisma } from '../prismaClient.js'
 import { idParam } from '../schemas/common.js'
@@ -89,7 +90,7 @@ function writeError(error: unknown): DocumentError {
  * @param body Corps de la requête
  * @param refusal Refus à renvoyer
  */
-function refuse(reply: any, body: unknown, refusal: DocumentError) {
+function refuse(reply: FastifyReply, body: unknown, refusal: DocumentError) {
   if (body instanceof Readable) body.resume()
   reply.code(refusal.status)
   return refusal.body

@@ -64,8 +64,8 @@ export function applySeeds(locale: Locale) {
     `)
 
     // Récupérer les seeds déjà appliquées
-    const appliedSeedsRows = db.prepare('SELECT name FROM _seeds WHERE executed = 1').all()
-    const appliedSeeds = new Set(appliedSeedsRows.map((r: any) => r.name))
+    const appliedSeedsRows = db.prepare('SELECT name FROM _seeds WHERE executed = 1').all() as { name: string }[]
+    const appliedSeeds = new Set(appliedSeedsRows.map((r) => r.name))
 
     const applySeed = db.transaction((file: string, sql: string) => {
       db.exec(sql)

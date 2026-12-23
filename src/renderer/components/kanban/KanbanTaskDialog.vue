@@ -832,7 +832,7 @@ function onSubmit({ valid, values }: FormSubmitEvent) {
     return
   }
 
-  saveTask(values as TaskFormValues, another)
+  void saveTask(values as TaskFormValues, another)
 }
 
 /**

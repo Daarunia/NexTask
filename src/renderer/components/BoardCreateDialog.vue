@@ -255,7 +255,7 @@ async function create() {
   }
 
   visible.value = false
-  boardStore.select(board.id)
+  void boardStore.select(board.id)
 }
 </script>
 

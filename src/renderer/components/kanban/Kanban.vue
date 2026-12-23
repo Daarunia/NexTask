@@ -694,14 +694,14 @@ function moveCardByKey(task: Task, direction: 'up' | 'down' | 'left' | 'right') 
   if (direction === 'up' || direction === 'down') {
     const index = from.index + (direction === 'up' ? -1 : 1)
     if (filterActive.value || index < 0 || index >= from.list.length) return
-    moveTask(task.id, from.stageId, index, true)
+    void moveTask(task.id, from.stageId, index, true)
     return
   }
 
   const columns = stageIds().filter((id) => !isCollapsed(id))
   const stageId = columns[columns.indexOf(from.stageId) + (direction === 'left' ? -1 : 1)]
   if (stageId === undefined) return
-  moveTask(task.id, stageId, filterActive.value ? 'bottom' : from.index, true)
+  void moveTask(task.id, stageId, filterActive.value ? 'bottom' : from.index, true)
 }
 
 /**
@@ -800,7 +800,7 @@ function askDeleteStage() {
 
   const count = taskLists.get(stage.id)?.length ?? 0
   if (count === 0) {
-    deleteStage(stage)
+    void deleteStage(stage)
     return
   }
 
@@ -918,7 +918,7 @@ async function deleteStage(stage: Stage) {
     await stageStore.deleteStage(stageId)
 
     stagesLocal.value = stagesLocal.value.filter((s) => s.id !== stageId)
-    if (isCollapsed(stageId)) setStageCollapsed(stageId, false)
+    if (isCollapsed(stageId)) void setStageCollapsed(stageId, false)
 
     taskLists.delete(stageId)
 

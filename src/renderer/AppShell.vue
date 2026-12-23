@@ -65,13 +65,13 @@ let stopWindowIdleCheck: (() => void) | undefined
 // Paramètres chargés et appliqués une seule fois, pour toutes les pages de la
 // fenêtre (l'ajout rapide, sans coquille, charge les siens)
 onMounted(() => {
-  settings.load()
+  void settings.load()
 
   // État de la mise à jour, pour la section « À propos » et le toast de redémarrage
-  updateStore.load()
+  void updateStore.load()
 
   // Notes, pour les mentions des cartes et des descriptions
-  noteStore.ensureNotesLoaded()
+  void noteStore.ensureNotesLoaded()
 
   // Cache mis à jour pour toutes les pages, le tableau insère aussi la carte (cf. Kanban)
   stopQuickAddListener = globalThis.quickAdd.onTaskCreated((task) => taskStore.insertCachedTask(task))
@@ -118,7 +118,7 @@ async function openPendingTask() {
  * @param taskId Id de la tâche annoncée par la notification
  */
 async function openNotifiedTask(taskId: number) {
-  router.push({ name: 'Home' })
+  void router.push({ name: 'Home' })
   await settings.whenLoaded()
   await boardDataLoaded()
   await boardStore.showTask(taskId)
