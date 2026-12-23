@@ -1,14 +1,16 @@
 import { defineStore } from 'pinia'
 import { CACHE_TTL } from '../constants/time.constants'
-import { Task, TaskInput, TaskUpdateInput } from '../types/task.types'
+import { Task, TaskInput, TaskReminder, TaskUpdateInput } from '../types/task.types'
 import { Tag } from '../types/tag.types'
 import { BaseEntityState } from '../types/base-store.types'
 import type {
+  RecurrenceInput,
   RecurrenceListItem,
   RecurrenceStatus,
   RecurrenceSummary,
   SeriesPlacement,
 } from '@core/shared/recurrence.constants'
+import type { TaskPriority } from '@core/shared/task.constants'
 import { api } from '../utils/api.helper'
 import { getLogger } from '../utils/logger'
 import { compareTagNames } from '../utils/tag.helper'
@@ -33,6 +35,13 @@ export interface RestoreResult {
 export interface MoveResult {
   task: Task
   previousSeries: SeriesPlacement | null
+}
+
+/** Ce que l'ajout rapide reconnaît dans la saisie, en plus du titre. */
+export interface QuickAddDetails {
+  startDate?: Date
+  tags?: string[]
+  recurrence?: RecurrenceInput
 }
 
 /**
@@ -308,11 +317,17 @@ export const useTaskStore = defineStore('task', {
      * @param title Titre de la tâche
      * @param stageId Colonne (la première si elle n'existe plus)
      * @param checklistTemplateId Modèle de checklist dont les points sont copiés dans la tâche
+     * @param details Date, tags et répétition reconnus dans la saisie
      * @returns La tâche créée
      */
-    async quickAddTask(title: string, stageId?: number, checklistTemplateId?: number): Promise<Task> {
+    async quickAddTask(
+      title: string,
+      stageId?: number,
+      checklistTemplateId?: number,
+      details: QuickAddDetails = {},
+    ): Promise<Task> {
       try {
-        const task = await api.post<Task>(`/tasks/quick-add`, { title, stageId, checklistTemplateId })
+        const task = await api.post<Task>(`/tasks/quick-add`, { title, stageId, checklistTemplateId, ...details })
         this.insertCachedTask(task)
         return task
       } catch (error) {
@@ -323,7 +338,7 @@ export const useTaskStore = defineStore('task', {
 
     /**
      * Duplique une tâche du tableau juste sous l'originale (tags, description,
-     * date de début et points de checklist décochés), puis l'ajoute au cache
+     * dates et points de checklist décochés), puis l'ajoute au cache
      * @param id Id de la tâche dupliquée
      * @param title Titre de la copie
      * @returns La copie, placée par le serveur
@@ -480,30 +495,91 @@ export const useTaskStore = defineStore('task', {
     },
 
     /**
+     * État du rappel d'une tâche, lu sur le serveur : le cache ignore les
+     * rappels envoyés ou reportés depuis son chargement.
+     * @param id Id de la tâche
+     */
+    async getTaskReminder(id: number): Promise<TaskReminder> {
+      const task = await api.get<Task>(`/tasks/${id}`)
+      return { notifiedAt: task.notifiedAt ?? null, remindAt: task.remindAt ?? null }
+    },
+
+    /**
      * Change la date de début d'une tâche depuis sa carte, sans toucher au
-     * modèle de sa série. Le serveur réarme le rappel d'une date repoussée.
+     * modèle de sa série. Le serveur réarme le rappel d'une date repoussée, et
+     * décale du même nombre de jours une échéance que la nouvelle date dépasse.
      * @param id Id de la tâche
      * @param startDate Nouvelle date, `null` pour la retirer
-     * @param notifiedAt Date du rappel à rendre à la tâche (annulation d'un
-     *   déplacement), le serveur restant juge pour une date à venir
+     * @param reminder Rappel à rendre à la tâche (annulation d'un déplacement),
+     *   le serveur restant juge de sa date d'envoi pour une date à venir. Sans
+     *   lui, un rappel reporté est annulé
+     * @param dueDate Échéance à rendre à la tâche avec sa date (annulation d'un
+     *   déplacement qui l'a décalée)
      * @returns La tâche mise à jour
      */
-    async setTaskStartDate(id: number, startDate: Date | null, notifiedAt?: Date | null): Promise<Task> {
+    async setTaskStartDate(
+      id: number,
+      startDate: Date | null,
+      reminder?: TaskReminder,
+      dueDate?: string | null,
+    ): Promise<Task> {
       try {
         const updatedTask = await api.patch<Task>(`/tasks/${id}`, {
           startDate,
+          dueDate,
+          shiftDueDate: true,
           applyToSeries: false,
-          ...(notifiedAt === undefined ? {} : { notifiedAt }),
+          ...reminder,
         })
         this.patchCachedTask(id, {
           startDate: updatedTask.startDate,
+          dueDate: updatedTask.dueDate,
           notifiedAt: updatedTask.notifiedAt,
+          remindAt: updatedTask.remindAt,
           updatedAt: updatedTask.updatedAt,
         })
 
         return updatedTask
       } catch (error) {
         getLogger().error(`Erreur lors du changement de date de la tâche ${id} :`, error)
+        throw error
+      }
+    },
+
+    /**
+     * Change l'échéance d'une tâche depuis sa carte, sans toucher au modèle de sa
+     * série, comme pour sa date de début.
+     * @param id Id de la tâche
+     * @param dueDate Nouvelle échéance (`YYYY-MM-DD`), `null` pour la retirer
+     * @returns La tâche mise à jour
+     */
+    async setTaskDueDate(id: number, dueDate: string | null): Promise<Task> {
+      try {
+        const updatedTask = await api.patch<Task>(`/tasks/${id}`, { dueDate, applyToSeries: false })
+        this.patchCachedTask(id, { dueDate: updatedTask.dueDate, updatedAt: updatedTask.updatedAt })
+
+        return updatedTask
+      } catch (error) {
+        getLogger().error(`Erreur lors du changement d'échéance de la tâche ${id} :`, error)
+        throw error
+      }
+    },
+
+    /**
+     * Change la priorité d'une tâche depuis sa carte. Comme pour ses tags, le
+     * modèle de sa série la reprend pour ses prochaines occurrences.
+     * @param id Id de la tâche
+     * @param priority Nouvelle priorité
+     * @returns La tâche mise à jour
+     */
+    async setTaskPriority(id: number, priority: TaskPriority): Promise<Task> {
+      try {
+        const updatedTask = await api.patch<Task>(`/tasks/${id}`, { priority })
+        this.patchCachedTask(id, { priority: updatedTask.priority, updatedAt: updatedTask.updatedAt })
+
+        return updatedTask
+      } catch (error) {
+        getLogger().error(`Erreur lors du changement de priorité de la tâche ${id} :`, error)
         throw error
       }
     },

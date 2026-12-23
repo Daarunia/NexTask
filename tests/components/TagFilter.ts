@@ -22,9 +22,18 @@ export class TagFilter {
   // Suggestions de filtres rapides, et leurs chips une fois choisis
   readonly statusOptions: Locator
   readonly statusChips: Locator
+  // Suggestions de priorités, et leurs chips une fois choisies
+  readonly priorityOptions: Locator
+  readonly priorityChips: Locator
   // Chips des tags du filtre
   readonly chips: Locator
   readonly clearButton: Locator
+  // Filtres enregistrés, leurs suggestions, le signet de la barre et la saisie du nom
+  readonly savedOptions: Locator
+  readonly saveButton: Locator
+  readonly nameForm: Locator
+  readonly nameInput: Locator
+  readonly nameError: Locator
   // Icône « déplacement désactivé », présente si le filtre est actif
   readonly dndHint: Locator
   // « Aucune tâche ne correspond au filtre »
@@ -49,8 +58,15 @@ export class TagFilter {
     this.textOption = this.list.getByTestId('search-option-text')
     this.statusOptions = this.list.getByTestId('search-option-status')
     this.statusChips = this.root.getByTestId('search-status-chip')
+    this.priorityOptions = this.list.getByTestId('search-option-priority')
+    this.priorityChips = this.root.getByTestId('search-priority-chip')
     this.chips = this.root.getByTestId('search-tag-chip')
     this.clearButton = page.getByTestId('search-clear')
+    this.savedOptions = this.list.getByTestId('search-option-saved')
+    this.saveButton = this.root.getByTestId('search-save-filter')
+    this.nameForm = this.root.getByTestId('saved-filter-form')
+    this.nameInput = this.nameForm.getByTestId('saved-filter-name')
+    this.nameError = this.nameForm.getByTestId('saved-filter-name-error')
     this.dndHint = page.getByTestId('filter-dnd-hint')
     this.emptyMessage = page.getByTestId('filter-empty')
     this.scope = this.root.getByTestId('search-scope')
@@ -88,6 +104,55 @@ export class TagFilter {
    */
   statusOption(name: string): Locator {
     return this.list.getByRole('option', { name, exact: true }).and(this.statusOptions)
+  }
+
+  /**
+   * Suggestion d'une priorité dans la liste ouverte.
+   * @param name Nom exact du filtre (ex : "Priorité haute")
+   */
+  priorityOption(name: string): Locator {
+    return this.list.getByRole('option', { name, exact: true }).and(this.priorityOptions)
+  }
+
+  /**
+   * Suggestion d'un filtre enregistré dans la liste ouverte.
+   * @param name Nom exact du filtre
+   */
+  savedOption(name: string): Locator {
+    return this.list.getByRole('option', { name, exact: true }).and(this.savedOptions)
+  }
+
+  /**
+   * Action d'un filtre enregistré, affichée au survol de sa ligne.
+   * @param name Nom exact du filtre
+   * @param action Remplacer ses critères, le renommer ou le supprimer
+   */
+  savedAction(name: string, action: 'update' | 'rename' | 'delete'): Locator {
+    return this.list
+      .getByTestId('saved-filter-row')
+      .filter({ has: this.page.getByRole('option', { name, exact: true }) })
+      .getByTestId(`saved-filter-${action}`)
+  }
+
+  /**
+   * Lance l'action d'un filtre enregistré à la souris (liste ouverte au préalable).
+   * @param name Nom exact du filtre
+   * @param action Remplacer ses critères, le renommer ou le supprimer
+   */
+  async runSavedAction(name: string, action: 'update' | 'rename' | 'delete') {
+    await this.savedOption(name).hover()
+    await this.savedAction(name, action).click()
+  }
+
+  /**
+   * Enregistre le filtre courant sous un nom.
+   * @param name Nom du filtre
+   */
+  async saveAs(name: string) {
+    await this.saveButton.click()
+    await this.nameInput.fill(name)
+    await this.nameInput.press('Enter')
+    await expect(this.nameForm).toHaveCount(0)
   }
 
   /**

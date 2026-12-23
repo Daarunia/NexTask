@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Notes de version de NexTask — Les changements de chaque version</title>
+    <meta
+      name="description"
+      content="Les nouveautés, améliorations et corrections de chaque version de NexTask, la todo list Kanban gratuite et hors ligne pour ordinateur."
+    />
+    <link rel="canonical" href="https://daarunia.github.io/NexTask/fr/changelog.html" />
+    <link rel="alternate" hreflang="en" href="https://daarunia.github.io/NexTask/changelog.html" />
+    <link rel="alternate" hreflang="fr" href="https://daarunia.github.io/NexTask/fr/changelog.html" />
+    <link rel="alternate" hreflang="x-default" href="https://daarunia.github.io/NexTask/changelog.html" />
+    <meta name="theme-color" content="#7c3aed" />
+    <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+    <link rel="apple-touch-icon" href="../assets/icon-256.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NexTask" />
+    <meta property="og:locale" content="fr_FR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="Notes de version de NexTask — Les changements de chaque version" />
+    <meta
+      property="og:description"
+      content="Les nouveautés, améliorations et corrections de chaque version de NexTask, la todo list Kanban gratuite et hors ligne pour ordinateur."
+    />
+    <meta property="og:url" content="https://daarunia.github.io/NexTask/fr/changelog.html" />
+    <meta property="og:image" content="https://daarunia.github.io/NexTask/screenshots/board-light.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <nav class="nav" aria-label="Principale">
+          <a class="brand" href="./">
+            <img src="../assets/icon.svg" alt="" width="32" height="32" />
+            NexTask
+          </a>
+          <div class="nav-links">
+            <a href="./#features">Fonctionnalités</a>
+            <a href="changelog.html" aria-current="page">Notes de version</a>
+            <a class="keep" href="../changelog.html" hreflang="en" lang="en">English</a>
+            <a class="keep" href="https://github.com/Daarunia/NexTask">GitHub</a>
+          </div>
+        </nav>
+
+        <h1>Notes de <span>version</span></h1>
+        <p class="lead">
+          Ce que chaque nouvelle version de NexTask vous apporte, et ce qui a été corrigé. Cliquez sur une version pour
+          la déplier.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <!-- Une entrée par tag, la plus récente en premier et seule dépliée. L'ancre est dans le contenu
+             du <details> : le navigateur le déplie de lui-même en suivant un lien #vX.Y.Z. -->
+        <ol class="releases">
+          <li class="release">
+            <details open>
+              <summary class="release-head">
+                <h2>1.16.0</h2>
+                <span class="release-title">Une application plus légère</span>
+                <time datetime="2026-12-22">22 décembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.16.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    L'accélération matérielle devient un paramètre. Elle est désactivée par défaut pour consommer moins
+                    de mémoire&nbsp;; activez-la si le défilement ou les animations sont moins fluides.
+                  </li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    NexTask consomme moins de mémoire&nbsp;: les pages, les langues et l'éditeur de tâche ne sont
+                    chargés qu'au moment où vous en avez besoin.
+                  </li>
+                  <li>
+                    Quand l'application est réduite dans la zone de notification, sa fenêtre est libérée au bout de 30
+                    secondes, puis se rouvre sur la même page. Elle est conservée si une saisie est en cours.
+                  </li>
+                  <li>L'installeur Windows est environ 10&nbsp;% plus léger.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.16.0"
+                  >Voir v1.16.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release release-minor" id="v1.15.4">
+            <div class="release-head">
+              <h2>1.15.4</h2>
+              <time datetime="2026-12-21">21 décembre 2026</time>
+            </div>
+            <p>Maintenance&nbsp;: mise à jour des dépendances.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.4"
+              >Voir v1.15.4 sur GitHub</a
+            >
+          </li>
+
+          <li class="release release-minor" id="v1.15.3">
+            <div class="release-head">
+              <h2>1.15.3</h2>
+              <time datetime="2026-12-17">17 décembre 2026</time>
+            </div>
+            <p>Maintenance&nbsp;: mise à jour des dépendances et correction du processus de publication.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.3"
+              >Voir v1.15.3 sur GitHub</a
+            >
+          </li>
+
+          <li class="release release-minor" id="v1.15.2">
+            <div class="release-head">
+              <h2>1.15.2</h2>
+              <time datetime="2026-12-16">16 décembre 2026</time>
+            </div>
+            <p>Maintenance&nbsp;: mise à jour des dépendances.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.2"
+              >Voir v1.15.2 sur GitHub</a
+            >
+          </li>
+
+          <li class="release release-minor" id="v1.15.1">
+            <div class="release-head">
+              <h2>1.15.1</h2>
+              <time datetime="2026-12-15">15 décembre 2026</time>
+            </div>
+            <p>Maintenance&nbsp;: correction du processus de publication, sans changement dans l'application.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.1"
+              >Voir v1.15.1 sur GitHub</a
+            >
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.15.0</h2>
+                <span class="release-title">Recherche dans les paramètres, fenêtre de tâche élargie</span>
+                <time datetime="2026-12-10">10 décembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.15.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>Recherchez dans la page des paramètres pour trouver une option sans faire défiler.</li>
+                  <li>
+                    Tirez un bord de la fenêtre de tâche pour l'élargir. La largeur est mémorisée, et un double-clic
+                    rétablit celle par défaut.
+                  </li>
+                  <li>Saisissez n'importe quelle version dans une tâche, pas seulement celles des paramètres.</li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    Ctrl+F place le curseur dans la recherche de la page affichée&nbsp;: tableau, archives, checklists,
+                    notes ou paramètres.
+                  </li>
+                  <li>
+                    Cliquez en dehors de la fenêtre de tâche pour la fermer. Si vous avez modifié quelque chose, NexTask
+                    demande confirmation avant de l'abandonner.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.0"
+                  >Voir v1.15.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.14.0</h2>
+                <span class="release-title">Notes</span> <time datetime="2026-11-28">28 novembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.14.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Une page Notes pour écrire en Markdown, avec recherche, notes épinglées et enregistrement
+                    automatique.
+                  </li>
+                  <li>
+                    Tapez [[ dans la description d'une tâche ou dans une note pour mentionner une note, ou en créer une
+                    au passage. Renommer une note ne casse jamais ses mentions.
+                  </li>
+                  <li>
+                    Chaque note liste les tâches et les notes qui la mentionnent, et les cartes du tableau affichent un
+                    badge quand leur tâche mentionne une note.
+                  </li>
+                  <li>Les notes sont comprises dans l'export et l'import des données.</li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Les puces des listes s'affichent de nouveau dans les aperçus Markdown.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.14.0"
+                  >Voir v1.14.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.13.0</h2>
+                <span class="release-title">Accès pour les assistants IA</span>
+                <time datetime="2026-11-20">20 novembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.13.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Connectez Claude Code ou un autre client MCP à NexTask. L'assistant peut chercher dans vos tâches,
+                    afficher votre agenda, noter des idées, créer, modifier, déplacer et archiver des tâches, et lire
+                    leurs documents.
+                  </li>
+                  <li>
+                    Des prompts prêts à l'emploi pour la revue du jour, la revue de la semaine et le tri de ce que vous
+                    avez noté.
+                  </li>
+                  <li>
+                    L'accès est désactivé par défaut. Activez-le dans les paramètres, où se trouvent aussi son jeton et
+                    la configuration à copier. Il n'accepte que les connexions depuis votre ordinateur.
+                  </li>
+                  <li>Le tableau se met à jour tout seul quand un assistant modifie quelque chose.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.13.0"
+                  >Voir v1.13.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.12.0</h2>
+                <span class="release-title">Vue Planning et documents</span>
+                <time datetime="2026-11-07">7 novembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.12.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Une vue Planning affiche vos tâches sur un calendrier au mois ou à la semaine, pour tous vos
+                    tableaux ou ceux que vous choisissez. Glissez une carte sur un autre jour pour la replanifier.
+                  </li>
+                  <li>
+                    À côté du calendrier, un panneau liste les tâches sans date et en retard. Les tâches récurrentes
+                    affichent leurs prochaines dates.
+                  </li>
+                  <li>
+                    Joignez des documents à une tâche en les déposant sur sa fenêtre, puis ouvrez-les ou enregistrez-en
+                    une copie. Les limites de taille et de nombre se règlent dans les paramètres.
+                  </li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    L'export des données est désormais une archive .zip qui contient les documents. Les anciens exports
+                    .json restent importables, et les sauvegardes automatiques comprennent aussi les documents.
+                  </li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Les icônes des filtres et des tags de la recherche sont de nouveau centrées.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.12.0"
+                  >Voir v1.12.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.11.0</h2>
+                <span class="release-title">Pas des minutes pour les dates</span>
+                <time datetime="2026-11-02">2 novembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.11.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Choisissez le pas des minutes proposé pour la date de début&nbsp;: 1, 5, 10, 15 ou 30 minutes.
+                  </li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Une colonne reste opaque et garde son bandeau de couleur pendant que vous la déplacez.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.11.0"
+                  >Voir v1.11.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.10.0</h2>
+                <span class="release-title">Plusieurs tableaux</span> <time datetime="2026-10-31">31 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.10.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Créez plusieurs tableaux, chacun avec ses colonnes. Depuis l'en-tête, nommez-les, colorez-les,
+                    réordonnez-les, dupliquez leurs colonnes ou supprimez-les.
+                  </li>
+                  <li>Passez d'un tableau à l'autre avec Ctrl+1 à Ctrl+9.</li>
+                  <li>
+                    Envoyez une tâche vers un autre tableau depuis le menu de sa carte, avec possibilité d'annuler.
+                  </li>
+                  <li>
+                    Cherchez dans le tableau affiché ou dans tous, filtrez les archives par tableau et choisissez le
+                    tableau dans la fenêtre d'ajout rapide.
+                  </li>
+                  <li>
+                    Déplacez votre base de données dans le dossier de votre choix, ou ouvrez-en une existante, depuis
+                    les paramètres.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.10.0"
+                  >Voir v1.10.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release release-minor" id="v1.9.1">
+            <div class="release-head">
+              <h2>1.9.1</h2>
+              <time datetime="2026-10-21">21 octobre 2026</time>
+            </div>
+            <p>Maintenance&nbsp;: mise à jour des dépendances.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.9.1"
+              >Voir v1.9.1 sur GitHub</a
+            >
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.9.0</h2>
+                <span class="release-title">Checklists, menu des cartes et clavier</span>
+                <time datetime="2026-10-16">16 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.9.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Ajoutez une checklist à une tâche, suivez sa progression sur la carte et cochez ses points sans
+                    ouvrir la tâche.
+                  </li>
+                  <li>
+                    Enregistrez les checklists que vous réutilisez comme modèles dans la nouvelle page Checklists, et
+                    appliquez-les à une tâche ou depuis la fenêtre d'ajout rapide.
+                  </li>
+                  <li>Les tâches récurrentes repartent à chaque fois avec une checklist décochée.</li>
+                  <li>
+                    Faites un clic droit sur une carte pour l'ouvrir, la dupliquer, la déplacer, la replanifier, changer
+                    ses tags ou l'archiver.
+                  </li>
+                  <li>
+                    Depuis son menu, renommez une colonne, donnez-lui une couleur, repliez-la, triez-la par date de
+                    début ou archivez toutes ses tâches.
+                  </li>
+                  <li>
+                    Utilisez le tableau au clavier&nbsp;: N pour une nouvelle tâche, les flèches pour passer d'une carte
+                    à l'autre, Alt+flèches pour déplacer une carte, Suppr pour l'archiver. Les paramètres listent tous
+                    les raccourcis.
+                  </li>
+                  <li>
+                    Des filtres rapides dans la recherche&nbsp;: en retard, aujourd'hui, 7 prochains jours et checklists
+                    non terminées.
+                  </li>
+                  <li>
+                    Cherchez dans les archives, et dépliez une tâche archivée pour lire sa description et sa checklist.
+                  </li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>Cliquez n'importe où sur une carte pour l'ouvrir.</li>
+                  <li>
+                    Les cartes affichent leur date de début, mise en évidence le jour même et en orange une fois passée.
+                  </li>
+                  <li>
+                    Une barre de navigation à gauche mène au tableau, aux checklists, aux archives et aux paramètres.
+                  </li>
+                  <li>
+                    La fenêtre de tâche demande confirmation avant d'abandonner des modifications, et «&nbsp;Enregistrer
+                    et nouvelle&nbsp;» permet d'ajouter plusieurs tâches à la suite.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.9.0"
+                  >Voir v1.9.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.8.0</h2>
+                <span class="release-title">Cinq langues et recherche globale</span>
+                <time datetime="2026-10-13">13 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.8.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    NexTask est disponible en français, anglais, espagnol, portugais du Brésil et chinois simplifié.
+                    L'application suit la langue du système, ou celle choisie dans les paramètres.
+                  </li>
+                  <li>
+                    Une barre de recherche dans l'en-tête (Ctrl+F) trouve les tâches par titre, description et tag, sans
+                    tenir compte de la casse ni des accents.
+                  </li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>La fenêtre de tâche est plus compacte, sur deux colonnes avec un titre plus grand.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.8.0"
+                  >Voir v1.8.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.7.0</h2>
+                <span class="release-title">Markdown et mises à jour automatiques</span>
+                <time datetime="2026-10-08">8 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.7.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>Rédigez les descriptions des tâches en Markdown, avec une barre d'outils et un aperçu.</li>
+                  <li>
+                    NexTask télécharge les nouvelles versions en arrière-plan et les installe quand vous redémarrez ou
+                    quittez l'application. Cela se désactive dans les paramètres.
+                  </li>
+                  <li>Enregistrez une tâche avec Ctrl+S ou Ctrl+Entrée.</li>
+                  <li>
+                    Une icône signale les cartes qui ont une description&nbsp;; survolez-la pour en lire le début.
+                  </li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>Les liens s'ouvrent dans votre navigateur par défaut.</li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Enregistrer deux fois de suite ne crée plus la tâche en double.</li>
+                  <li>Les cartes sont de nouveau centrées dans leur colonne.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.7.0"
+                  >Voir v1.7.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.6.2</h2>
+                <span class="release-title">Corrections de l'ordre et des rappels</span>
+                <time datetime="2026-10-07">7 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.6.2">
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>Cliquer sur un rappel ramène NexTask au premier plan et ouvre la tâche.</li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Modifier une tâche ne change plus l'ordre des cartes de sa colonne.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.6.2"
+                  >Voir v1.6.2 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.6.1</h2>
+                <span class="release-title">Corrections d'affichage</span>
+                <time datetime="2026-10-06">6 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.6.1">
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Une colonne plus haute que la fenêtre peut défiler jusqu'à ses dernières cartes.</li>
+                  <li>Les titres occupent toute la largeur de la carte, et les mots très longs ne débordent plus.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.6.1"
+                  >Voir v1.6.1 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.6.0</h2>
+                <span class="release-title">Tâches récurrentes et ajout rapide</span>
+                <time datetime="2026-10-04">4 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.6.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Répétez une tâche selon un calendrier, y compris le troisième jeudi ou le dernier jour du mois, ou
+                    quelques jours après l'archivage de la précédente.
+                  </li>
+                  <li>
+                    Faites créer la tâche suivante quelques jours à l'avance, et mettez une série en pause, reprenez-la
+                    ou arrêtez-la depuis les paramètres.
+                  </li>
+                  <li>
+                    Ajoutez une tâche depuis n'importe quelle application avec un raccourci clavier global (Ctrl+Alt+N
+                    sous Windows).
+                  </li>
+                  <li>Annulez un archivage ou une suppression définitive depuis le message affiché, ou avec Ctrl+Z.</li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    La page des paramètres a un sommaire pour aller à chaque section, et les barres de défilement sont
+                    plus fines et assorties au thème.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.6.0"
+                  >Voir v1.6.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.5.0</h2>
+                <span class="release-title">Une vraie page de paramètres</span>
+                <time datetime="2026-10-02">2 octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.5.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Une page de paramètres, ouverte depuis l'en-tête&nbsp;: thème qui suit le système, taille de
+                    l'interface, versions proposées pour les tâches, tags et retour aux valeurs par défaut.
+                  </li>
+                  <li>
+                    Une page d'archives pour restaurer les tâches archivées ou les supprimer définitivement, avec une
+                    purge automatique en option.
+                  </li>
+                  <li>
+                    Exportez et importez vos données, avec une sauvegarde quotidienne en option qui garde les sept
+                    dernières copies.
+                  </li>
+                  <li>
+                    Gardez NexTask actif dans la zone de notification et lancez-le à l'ouverture de session, pour ne
+                    manquer aucun rappel.
+                  </li>
+                  <li>Désactivez les rappels, ou choisissez s'ils restent à l'écran ou disparaissent seuls.</li>
+                  <li>
+                    D'autres options&nbsp;: confirmer avant d'archiver, ajouter les nouvelles tâches en haut ou en bas,
+                    mémoriser le filtre de tags, rouvrir la fenêtre là où vous l'aviez laissée.
+                  </li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>Supprimer une colonne qui contient encore des tâches demande confirmation.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.5.0"
+                  >Voir v1.5.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.4.0</h2>
+                <span class="release-title">Tags</span> <time datetime="2026-10-01">1er octobre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.4.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Ajoutez des tags de couleur à vos tâches&nbsp;: créez-les, renommez-les, changez leur couleur ou
+                    supprimez-les depuis la tâche, et retrouvez-les sur les cartes.
+                  </li>
+                  <li>Filtrez le tableau par tag.</li>
+                  <li>Chaque colonne affiche son nombre de cartes.</li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    Huit thèmes de couleur, chacun avec ses gris assortis, remplacent les seize couleurs précédentes.
+                  </li>
+                  <li>
+                    Le glisser-déposer est plus fluide, et une carte peut être déposée sur toute la hauteur d'une
+                    colonne.
+                  </li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Déplacer une carte ne sélectionne plus le texte du tableau.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.4.0"
+                  >Voir v1.4.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.3.0</h2>
+                <span class="release-title">Enregistrement plus fiable</span>
+                <time datetime="2026-09-29">29 septembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.3.0">
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    Quand une modification ne peut pas être enregistrée, NexTask vous prévient et remet le tableau dans
+                    son état précédent.
+                  </li>
+                  <li>Si le tableau ne se charge pas, un message d'erreur s'affiche avec un bouton pour réessayer.</li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Déplacer des colonnes plusieurs fois de suite conserve le bon ordre.</li>
+                  <li>Les tâches ne disparaissent plus du tableau quand il reste ouvert un certain temps.</li>
+                  <li>
+                    Les mises à jour de la base et les suppressions de colonnes s'appliquent entièrement ou pas du tout.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.3.0"
+                  >Voir v1.3.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.2.0</h2>
+                <span class="release-title">Corrections du tableau</span>
+                <time datetime="2026-09-28">28 septembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.2.0">
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>Le formulaire de tâche vérifie la saisie et signale un titre manquant.</li>
+                  <li>Un double-clic sur le nom d'une colonne le sélectionne, prêt à être remplacé.</li>
+                </ul>
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Déplacer une carte puis la remettre à sa place est correctement enregistré.</li>
+                  <li>Archiver ou modifier une carte juste après l'avoir déplacée fonctionne comme prévu.</li>
+                  <li>Effacer la date de début d'une tâche est désormais enregistré.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.2.0"
+                  >Voir v1.2.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.1.2</h2>
+                <span class="release-title">Des rappels qui restent à l'écran</span>
+                <time datetime="2026-09-16">16 septembre 2026</time>
+              </summary>
+              <div class="release-body" id="v1.1.2">
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    Sous Windows, les rappels restent à l'écran jusqu'à ce que vous les fermiez ou cliquiez dessus, au
+                    lieu de disparaître après quelques secondes.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.1.2"
+                  >Voir v1.1.2 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.1.1</h2>
+                <span class="release-title">Une seule instance</span> <time datetime="2026-08-31">31 août 2026</time>
+              </summary>
+              <div class="release-body" id="v1.1.1">
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>NexTask ne peut plus être ouvert plusieurs fois en même temps.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.1.1"
+                  >Voir v1.1.1 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.1.0</h2>
+                <span class="release-title">Rappels</span> <time datetime="2026-08-30">30 août 2026</time>
+              </summary>
+              <div class="release-body" id="v1.1.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Donnez une date de début à une tâche et recevez une notification sur le bureau le moment venu.
+                  </li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>L'application a sa propre icône.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.1.0"
+                  >Voir v1.1.0 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.0.2</h2>
+                <span class="release-title">Des réglages mémorisés</span>
+                <time datetime="2026-04-07">7 avril 2026</time>
+              </summary>
+              <div class="release-body" id="v1.0.2">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>Une nouvelle installation démarre avec des colonnes prêtes à l'emploi.</li>
+                </ul>
+                <h3>Amélioré</h3>
+                <ul>
+                  <li>
+                    Le thème clair ou sombre et la couleur d'accent sont conservés au redémarrage de l'application.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.0.2"
+                  >Voir v1.0.2 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.0.1</h2>
+                <span class="release-title">Correction du glisser-déposer</span>
+                <time datetime="2026-04-01">1er avril 2026</time>
+              </summary>
+              <div class="release-body" id="v1.0.1">
+                <h3>Corrigé</h3>
+                <ul>
+                  <li>Les tâches ne disparaissent plus après un déplacement ou un archivage.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.0.1"
+                  >Voir v1.0.1 sur GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.0.0</h2>
+                <span class="release-title">Première version</span> <time datetime="2026-03-31">31 mars 2026</time>
+              </summary>
+              <div class="release-body" id="v1.0.0">
+                <h3>Nouveau</h3>
+                <ul>
+                  <li>
+                    Un tableau Kanban sur votre ordinateur&nbsp;: créez, modifiez, archivez et glissez vos tâches d'une
+                    colonne à l'autre.
+                  </li>
+                  <li>Créez, renommez, réordonnez et supprimez des colonnes.</li>
+                  <li>Thèmes clair et sombre, avec la couleur d'accent de votre choix.</li>
+                  <li>Vos données sont enregistrées dans une base locale, sur votre ordinateur.</li>
+                </ul>
+              </div>
+            </details>
+          </li>
+        </ol>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>NexTask · Apache 2.0 · Créé par <a href="https://github.com/Daarunia">Daarunia</a></span>
+        <nav aria-label="Pied de page">
+          <a href="https://github.com/Daarunia/NexTask">Code source</a>
+          <a href="changelog.html">Notes de version</a>
+          <a href="https://github.com/Daarunia/NexTask/issues">Signaler un problème</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      // Repli pour les navigateurs qui ne déplient pas eux-mêmes la version visée par l'ancre
+      function openTarget() {
+        const target = document.getElementById(location.hash.slice(1))
+        const details = target && target.closest('details')
+        if (details && !details.open) {
+          details.open = true
+          target.scrollIntoView()
+        }
+      }
+      addEventListener('hashchange', openTarget)
+      openTarget()
+    </script>
+  </body>
+</html>

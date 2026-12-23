@@ -58,7 +58,9 @@
       @open="openTask"
       @duplicate="duplicateTask"
       @toggle-tag="toggleTaskTag"
+      @priority="setPriority"
       @start-date="setStartDate"
+      @due-date="setDueDate"
       @move="moveToStage"
       @move-board="moveTaskToBoard"
       @archive="askArchiveTask"
@@ -120,7 +122,7 @@ import { useSettingsStore } from '../../stores/Settings'
 import { useStageStore } from '../../stores/Stage'
 import { useTaskStore } from '../../stores/Task'
 import type { TagSelection } from '../../types/tag.types'
-import type { Task } from '../../types/task.types'
+import type { Task, TaskReminder } from '../../types/task.types'
 import { setDragging } from '../../utils/dnd.helper'
 import { isEditableTarget, isInOverlay } from '../../utils/keyboard.helper'
 import { getLogger } from '../../utils/logger'
@@ -252,12 +254,13 @@ function activeTask(taskId: number): Task | undefined {
 }
 
 /**
- * Occurrences à venir des séries sur la période affichée. Elles n'ont ni tags ni
- * état : masquées avec ces filtres, et filtrées par leur titre pour le texte.
+ * Occurrences à venir des séries sur la période affichée. Leurs tags, leur état et
+ * leur priorité ne sont pas connus : masquées avec ces filtres, et filtrées par leur titre pour le texte.
  */
 const projectedEvents = computed<EventInput[]>(() => {
   const [start, end] = [rangeStart.value, rangeEnd.value]
-  if (!start || !end || boardFilter.tagIds.length || boardFilter.statuses.length) return []
+  if (!start || !end) return []
+  if (boardFilter.tagIds.length || boardFilter.statuses.length || boardFilter.priorities.length) return []
 
   const events: EventInput[] = []
   for (const listed of seriesList.value) {
@@ -439,8 +442,9 @@ function onExternalDrop(info: DropInfo) {
 
 /**
  * Change la date d'une tâche déplacée, sans toucher au modèle de sa série. Le toast
- * propose de l'annuler, en lui rendant aussi la date de son rappel : déjà notifiée,
+ * propose de l'annuler, en lui rendant aussi son rappel, envoyé ou reporté : déjà notifiée,
  * une tâche repoussée puis remise à sa date passée ne notifie pas une seconde fois.
+ * Une échéance que la nouvelle date dépassait, décalée par le serveur, est rendue aussi.
  * @param task Tâche déplacée, telle qu'avant le déplacement
  * @param date Nouvelle date, `null` pour la retirer
  * @param revert Remet la carte à sa place dans la grille, en cas d'échec
@@ -448,10 +452,14 @@ function onExternalDrop(info: DropInfo) {
  */
 async function reschedule(task: Task, date: Date | null, revert?: () => void): Promise<boolean> {
   const previousDate = task.startDate ? new Date(task.startDate) : null
-  const previousNotifiedAt = task.notifiedAt ?? null
+  const previousDueDate = task.dueDate ?? null
+  let previousReminder: TaskReminder
+  let dueDateMoved: boolean
 
   try {
-    await taskStore.setTaskStartDate(task.id, date)
+    previousReminder = await taskStore.getTaskReminder(task.id)
+    const moved = await taskStore.setTaskStartDate(task.id, date)
+    dueDateMoved = (moved.dueDate ?? null) !== previousDueDate
   } catch {
     revert?.()
     showError(t('board.dateFailed'))
@@ -462,7 +470,12 @@ async function reschedule(task: Task, date: Date | null, revert?: () => void): P
     detail: task.title,
     undo: async () => {
       try {
-        await taskStore.setTaskStartDate(task.id, previousDate, previousNotifiedAt)
+        await taskStore.setTaskStartDate(
+          task.id,
+          previousDate,
+          previousReminder,
+          dueDateMoved ? previousDueDate : undefined,
+        )
       } catch {
         showError(t('board.undoFailed'))
       }
@@ -477,6 +490,8 @@ const {
   updateTagCounts,
   toggleTaskTag,
   setStartDate,
+  setDueDate,
+  setPriority,
   moveTaskToBoard,
   archiveTask,
   askArchiveTask,

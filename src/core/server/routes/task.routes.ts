@@ -1,6 +1,6 @@
 import { prisma } from '../prismaClient.js'
 import { Prisma, type Task as PrismaTask } from '../../prisma/generated/prisma/client.js'
-import { taskSchema } from '../schemas/taskSchema.js'
+import { taskDueDateSchema, taskPrioritySchema, taskSchema } from '../schemas/taskSchema.js'
 import { tagNameSchema } from '../schemas/tagSchema.js'
 import { idParam, errorResponse, messageResponse, requiredLabel } from '../schemas/common.js'
 import { nullableRecurrenceInputSchema, recurrenceInputSchema } from '../schemas/recurrenceSchema.js'
@@ -13,7 +13,16 @@ import {
   templateChecklistInput,
   taskChecklistTexts,
 } from '../helpers/checklist.helper.js'
-import { bottomPosition, defaultPosition, makeRoomAt, taskInclude } from '../helpers/task.helper.js'
+import {
+  bottomPosition,
+  cancelsSnooze,
+  datesAfterUpdate,
+  defaultPosition,
+  DUE_BEFORE_START,
+  DueDateError,
+  makeRoomAt,
+  taskInclude,
+} from '../helpers/task.helper.js'
 import {
   firstStageAmong,
   seriesPlacement,
@@ -34,6 +43,7 @@ import { settingsStore } from '../../../main/stores/settings.js'
 import type { RecurrenceInput, SeriesPlacement } from '../../shared/recurrence.constants.js'
 import type { ChecklistItemInput } from '../../shared/checklist.constants.js'
 import { TASK_VERSION_MAX_LENGTH } from '../../shared/settings.constants.js'
+import { isDueBeforeStart } from '../../shared/dueDate.helper.js'
 import Logger from '../../logger.js'
 
 // Noms des tags d'une tâche, rapprochés ou créés par le serveur (cf. tag.helper)
@@ -111,6 +121,7 @@ function withArchiveDate<T extends { isHistorized?: unknown; historizationDate?:
 type TaskUpdateBody = Omit<Prisma.TaskUncheckedUpdateInput, 'tags' | 'checklist'> & {
   tags?: string[]
   recurrence?: RecurrenceInput | null
+  shiftDueDate?: boolean
   applyToSeries?: boolean
   checklistItems?: ChecklistItemInput[]
 }
@@ -119,7 +130,8 @@ type TaskUpdateBody = Omit<Prisma.TaskUncheckedUpdateInput, 'tags' | 'checklist'
  * Met à jour plusieurs tâches dans la transaction de PATCH /tasks/batch, puis
  * fait suivre leurs séries (archivage ou restauration, cf. onArchiveStatesChanged).
  * Le tableau d'une tâche suit la colonne envoyée, et reste le même pour une
- * tâche archivée (`stageId` null). Une colonne inconnue annule tout le lot.
+ * tâche archivée (`stageId` null). Une colonne inconnue, ou une échéance qui
+ * précéderait la date de début (cf. DueDateError), annule tout le lot.
  *
  * @param tx Client Prisma de la transaction en cours
  * @param tasks Tâches à mettre à jour (id requis)
@@ -131,11 +143,12 @@ async function updateTaskBatch(
   tasks: Array<Partial<PrismaTask> & { id: number }>,
   now: Date,
 ): Promise<Prisma.TaskGetPayload<{ include: typeof taskInclude }>[]> {
-  const archived = await tx.task.findMany({
-    where: { id: { in: tasks.map((t) => t.id) }, isHistorized: true },
-    select: { id: true },
+  const existing = await tx.task.findMany({
+    where: { id: { in: tasks.map((t) => t.id) } },
+    select: { id: true, isHistorized: true, startDate: true, dueDate: true },
   })
-  const wasArchived = new Set(archived.map((task) => task.id))
+  const wasArchived = new Set(existing.filter((task) => task.isHistorized).map((task) => task.id))
+  const previousDates = new Map(existing.map(({ id, startDate, dueDate }) => [id, { startDate, dueDate }]))
 
   const updated: Prisma.TaskGetPayload<{ include: typeof taskInclude }>[] = []
   for (const t of tasks) {
@@ -149,6 +162,10 @@ async function updateTaskBatch(
     if (data.startDate && new Date(data.startDate) > now) {
       data.notifiedAt = null
     }
+    // Date changée ou tâche archivée → le rappel reporté est annulé
+    const previous = previousDates.get(t.id) ?? { startDate: null, dueDate: null }
+    if (cancelsSnooze(data, previous.startDate)) data.remindAt = null
+    if (!datesAfterUpdate(data, previous).valid) throw new DueDateError()
 
     updated.push(await tx.task.update({ where: { id: t.id }, data, include: taskInclude }))
   }
@@ -277,7 +294,8 @@ export default async function taskRoutes(fastify) {
    * Les tags sont transmis par leur nom : les noms connus (sans tenir compte
    * de la casse) sont réutilisés, les autres créés. Avec `recurrence`, la
    * tâche est la première occurrence d'une nouvelle série (date de début
-   * obligatoire). Avec `checklistItems`, la tâche naît avec sa checklist,
+   * obligatoire), qui garde l'écart entre son début et son échéance. Avec
+   * `checklistItems`, la tâche naît avec sa checklist,
    * textes nettoyés et vides retirés, les points cochés datés de maintenant
    * (cf. planChecklistSync). Tags, tâche, checklist et série sont écrits dans
    * une même transaction. Le tableau de la tâche est celui de sa colonne.
@@ -294,14 +312,16 @@ export default async function taskRoutes(fastify) {
    * @param {string} [req.body.version] - Version associée (défaut : celle des paramètres)
    * @param {string} [req.body.description] - Description (défaut : vide)
    * @param {number} [req.body.position] - Position dans la colonne (défaut : selon les paramètres)
+   * @param {string} [req.body.priority] - Priorité (défaut : aucune, cf. TASK_PRIORITIES)
    * @param {string|null} [req.body.startDate] - Date de début
+   * @param {string|null} [req.body.dueDate] - Échéance, jour `YYYY-MM-DD` (pas avant le jour de début)
    * @param {string[]} [req.body.tags] - Noms des tags de la tâche
    * @param {Object} [req.body.recurrence] - Règle de répétition (cf. RecurrenceInput)
    * @param {Object[]} [req.body.checklistItems] - Points de la checklist, dans l'ordre (cf. ChecklistItemInput)
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Objet Task créé, avec ses tags, sa checklist et sa série,
-   *   400 si la règle de répétition est incohérente ou si un point est invalide,
-   *   404 si la colonne n'existe pas
+   *   400 si la règle de répétition est incohérente, si l'échéance précède le début ou
+   *   si un point est invalide, 404 si la colonne n'existe pas
    */
   fastify.post(
     '/tasks',
@@ -317,7 +337,9 @@ export default async function taskRoutes(fastify) {
             description: { type: 'string' },
             position: { type: 'integer' },
             title: requiredLabel,
+            priority: taskPrioritySchema,
             startDate: { type: ['string', 'null'], format: 'date-time' },
+            dueDate: taskDueDateSchema,
             tags: taskTagsBody,
             recurrence: recurrenceInputSchema,
             checklistItems: taskChecklistItemsSchema,
@@ -330,8 +352,14 @@ export default async function taskRoutes(fastify) {
     async (req, reply) => {
       const { tags, recurrence, checklistItems, version, description, position, ...data } = req.body as TaskCreateBody
 
+      const startDate = data.startDate ? new Date(data.startDate) : null
+      if (isDueBeforeStart(startDate, data.dueDate ?? null)) {
+        reply.code(400)
+        return { error: DUE_BEFORE_START }
+      }
+
       if (recurrence) {
-        const problem = recurrenceInputProblem(recurrence, data.startDate ? new Date(data.startDate) : null)
+        const problem = recurrenceInputProblem(recurrence, startDate)
         if (problem) {
           reply.code(400)
           return { error: problem }
@@ -395,15 +423,24 @@ export default async function taskRoutes(fastify) {
    *   rattrapage, selon son mode, cf. updateSeriesRule) ;
    * - `null` arrête sa série, dont les occurrences sont conservées.
    * Avec `applyToSeries` (par défaut), le contenu modifié (titre, description,
-   * version, tags, colonne) est aussi reporté sur le modèle des prochaines
+   * version, priorité, tags, colonne) est aussi reporté sur le modèle des prochaines
    * occurrences. Les textes des points de la checklist le sont s'ils ont
    * changé (point ajouté, retiré, renommé ou déplacé), jamais une simple
-   * coche. Les occurrences existantes ne changent pas.
+   * coche. Une échéance changée y donne son écart avec le début de la tâche.
+   * Les occurrences existantes ne changent pas.
+   *
+   * Échéance : elle ne peut pas précéder le jour de début, même si une seule des
+   * deux dates est envoyée (400). Avec `shiftDueDate` (déplacement d'une carte,
+   * date rapide), une échéance non envoyée que le nouveau début dépasse est
+   * décalée du même nombre de jours plutôt que refusée (cf. movedDueDate).
    *
    * Archivage (`isHistorized: true`, daté de maintenant sans
    * `historizationDate`) et désarchivage d'une occurrence d'une série « après
    * archivage » : la série calcule sa prochaine date ou se remet en attente
    * (cf. onArchiveStatesChanged).
+   *
+   * L'archivage et le changement de `startDate` annulent le rappel reporté
+   * (cf. cancelsSnooze).
    *
    * Le tableau de la tâche suit `stageId` quand il désigne une colonne, et ne
    * change pas avec `stageId: null` (archivage). Le client ne l'envoie jamais.
@@ -412,14 +449,17 @@ export default async function taskRoutes(fastify) {
    * @param {Object} req.params - Paramètres de la requête
    * @param {number} req.params.id - ID de la tâche
    * @param {Object} req.body - Données à mettre à jour
+   * @param {string} [req.body.priority] - Priorité (cf. TASK_PRIORITIES)
+   * @param {string|null} [req.body.dueDate] - Échéance, jour `YYYY-MM-DD`
+   * @param {boolean} [req.body.shiftDueDate] - Décaler l'échéance dépassée par le nouveau début (défaut : false)
    * @param {string[]} [req.body.tags] - Noms des tags de la tâche (remplacent les actuels)
    * @param {Object[]} [req.body.checklistItems] - Points de la checklist (remplacent les actuels)
    * @param {Object|null} [req.body.recurrence] - Règle de répétition, null pour arrêter la série
    * @param {boolean} [req.body.applyToSeries] - Reporter le contenu sur le modèle de la série (défaut : true)
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Objet Task mis à jour avec ses tags, sa checklist
-   *   et sa série, 400 si la règle de répétition est incohérente ou si un point est invalide,
-   *   404 si la tâche ou la colonne n'existe pas,
+   *   et sa série, 400 si la règle de répétition est incohérente, si l'échéance précède le
+   *   début ou si un point est invalide, 404 si la tâche ou la colonne n'existe pas,
    *   500 pour toute autre erreur
    */
   fastify.patch(
@@ -435,6 +475,7 @@ export default async function taskRoutes(fastify) {
             title: requiredLabel,
             version: { type: 'string', maxLength: TASK_VERSION_MAX_LENGTH },
             description: { type: 'string' },
+            priority: taskPrioritySchema,
             position: { type: 'integer' },
             stageId: { type: ['integer', 'null'] },
             isHistorized: { type: 'boolean' },
@@ -443,7 +484,10 @@ export default async function taskRoutes(fastify) {
               format: 'date-time',
             },
             startDate: { type: ['string', 'null'], format: 'date-time' },
+            dueDate: taskDueDateSchema,
+            shiftDueDate: { type: 'boolean' },
             notifiedAt: { type: ['string', 'null'], format: 'date-time' },
+            remindAt: { type: ['string', 'null'], format: 'date-time' },
             tags: taskTagsBody,
             recurrence: nullableRecurrenceInputSchema,
             applyToSeries: { type: 'boolean' },
@@ -460,7 +504,14 @@ export default async function taskRoutes(fastify) {
     },
     async (req, reply) => {
       const id = Number(req.params.id)
-      const { tags, recurrence, applyToSeries = true, checklistItems, ...data } = req.body as TaskUpdateBody
+      const {
+        tags,
+        recurrence,
+        shiftDueDate = false,
+        applyToSeries = true,
+        checklistItems,
+        ...data
+      } = req.body as TaskUpdateBody
       const now = new Date()
 
       // Si la startDate est repoussée dans le futur, on réarme la notification.
@@ -478,9 +529,16 @@ export default async function taskRoutes(fastify) {
             return { error: 'Tâche non trouvée' }
           }
 
-          // Date de début une fois la modification appliquée
-          let startDate = current.startDate
-          if (data.startDate !== undefined) startDate = data.startDate ? new Date(data.startDate as string) : null
+          // Date changée ou tâche archivée → le rappel reporté est annulé
+          if (cancelsSnooze(data, current.startDate)) data.remindAt = null
+
+          // Dates une fois la modification appliquée, échéance décalée comprise
+          const { startDate, dueDate, valid } = datesAfterUpdate(data, current, shiftDueDate)
+          if (!valid) {
+            reply.code(400)
+            return { error: DUE_BEFORE_START }
+          }
+          if (dueDate !== current.dueDate) data.dueDate = dueDate
 
           if (recurrence) {
             const problem = recurrenceInputProblem(recurrence, startDate)
@@ -521,6 +579,8 @@ export default async function taskRoutes(fastify) {
             title: data.title !== undefined,
             description: data.description !== undefined,
             version: data.version !== undefined,
+            priority: data.priority !== undefined,
+            dueDate: dueDate !== current.dueDate,
             checklistItems:
               previousTexts !== undefined && !sameChecklistTexts(previousTexts, await taskChecklistTexts(tx, id)),
           }
@@ -685,7 +745,7 @@ export default async function taskRoutes(fastify) {
           // Mise à jour de la tâche pour la marquer comme historisée
           const task = await tx.task.update({
             where: { id },
-            data: { isHistorized: true, historizationDate: now, stageId: null },
+            data: { isHistorized: true, historizationDate: now, stageId: null, remindAt: null },
           })
           await onArchiveStatesChanged(tx, [{ wasArchived: current.isHistorized, task }], now)
           return task
@@ -819,8 +879,9 @@ export default async function taskRoutes(fastify) {
   /**
    * POST /tasks/quick-add
    *
-   * Crée une tâche depuis la fenêtre d'ajout rapide, avec son seul titre. Le
-   * serveur complète le reste à partir des paramètres : version par défaut, et
+   * Crée une tâche depuis la fenêtre d'ajout rapide, avec son titre et, s'ils
+   * ont été reconnus dans la saisie, sa date, ses tags et sa répétition (mêmes
+   * règles que POST /tasks). Le serveur complète le reste à partir des paramètres : version par défaut, et
    * place en haut ou en bas de la colonne (les autres tâches descendent d'un
    * cran pour une tâche ajoutée en haut). Avec un modèle de checklist, ses
    * points sont copiés dans la tâche, décochés ; un modèle supprimé entre-temps
@@ -836,8 +897,12 @@ export default async function taskRoutes(fastify) {
    * @param {string} req.body.title - Titre
    * @param {number} [req.body.stageId] - Colonne (repli décrit plus haut si absente ou supprimée)
    * @param {number} [req.body.checklistTemplateId] - Modèle de checklist à appliquer
+   * @param {string|null} [req.body.startDate] - Date de début
+   * @param {string[]} [req.body.tags] - Noms des tags de la tâche
+   * @param {Object} [req.body.recurrence] - Règle de répétition (cf. RecurrenceInput)
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
-   * @returns {Promise<Object|{error: string}>} Objet Task créé, 409 s'il n'y a aucune colonne
+   * @returns {Promise<Object|{error: string}>} Objet Task créé, 400 si la règle de
+   *   répétition est incohérente, 409 s'il n'y a aucune colonne
    */
   fastify.post(
     '/tasks/quick-add',
@@ -851,22 +916,46 @@ export default async function taskRoutes(fastify) {
             title: requiredLabel,
             stageId: { type: 'integer' },
             checklistTemplateId: { type: 'integer' },
+            startDate: { type: ['string', 'null'], format: 'date-time' },
+            tags: taskTagsBody,
+            recurrence: recurrenceInputSchema,
           },
           required: ['title'],
         },
         response: {
           200: taskSchema,
+          400: errorResponse,
           409: errorResponse,
         },
       },
     },
     async (req, reply) => {
-      const { title, stageId, checklistTemplateId } = req.body as {
+      const {
+        title,
+        stageId,
+        checklistTemplateId,
+        startDate = null,
+        tags = [],
+        recurrence,
+      } = req.body as {
         title: string
         stageId?: number
         checklistTemplateId?: number
+        startDate?: string | null
+        tags?: string[]
+        recurrence?: RecurrenceInput
       }
       const { newTaskPosition, defaultTaskVersion } = settingsStore.store
+
+      if (recurrence) {
+        const problem = recurrenceInputProblem(recurrence, startDate ? new Date(startDate) : null)
+        if (problem) {
+          reply.code(400)
+          return { error: problem }
+        }
+      }
+
+      const now = new Date()
 
       return prisma.$transaction(async (tx) => {
         // Colonne demandée, sinon première colonne du dernier tableau affiché, sinon du premier
@@ -880,11 +969,22 @@ export default async function taskRoutes(fastify) {
 
         const position = await defaultPosition(tx, placement.stageId, newTaskPosition)
         const items = checklistTemplateId === undefined ? [] : await templateChecklistInput(tx, checklistTemplateId)
+        const tagIds = await resolveTagIds(tx, tags)
 
         const task = await tx.task.create({
-          data: { title: title.trim(), version: defaultTaskVersion, description: '', ...placement, position },
+          data: {
+            title: title.trim(),
+            version: defaultTaskVersion,
+            description: '',
+            startDate,
+            ...placement,
+            position,
+            tags: { connect: tagIds.map((id) => ({ id })) },
+          },
         })
-        await syncTaskChecklist(tx, task.id, items, new Date())
+        // Checklist écrite avant la série, qui en reprend les textes
+        await syncTaskChecklist(tx, task.id, items, now)
+        if (recurrence) await createSeries(tx, task, recurrence, tagIds, now)
 
         Logger.info(
           `Ajout rapide : tâche ${task.id} créée dans la colonne ${placement.stageId} (${items.length} point(s))`,
@@ -899,9 +999,9 @@ export default async function taskRoutes(fastify) {
    *
    * Duplique une tâche du tableau juste sous l'originale, dans la même
    * colonne (les tâches suivantes descendent d'un cran). La copie reprend la
-   * version, la description, la date de début (et son rappel déjà envoyé, pour
-   * ne pas notifier deux fois), les tags, les textes des points de la checklist,
-   * tous décochés, ses documents, sur les mêmes fichiers, et son tableau. Elle ne
+   * version, la description, la priorité, l'échéance, la date de début (et son rappel déjà envoyé, pour
+   * ne pas notifier deux fois, mais pas son report en attente), les tags, les
+   * textes des points de la checklist, tous décochés, ses documents, sur les mêmes fichiers, et son tableau. Elle ne
    * fait partie d'aucune série. Le titre est choisi par le renderer, dans la
    * langue de l'interface.
    *
@@ -956,10 +1056,12 @@ export default async function taskRoutes(fastify) {
             title: title.trim(),
             version: source.version,
             description: source.description,
+            priority: source.priority,
             stageId: source.stageId,
             boardId: source.boardId,
             position,
             startDate: source.startDate,
+            dueDate: source.dueDate,
             notifiedAt: source.notifiedAt,
             tags: { connect: source.tags.map((tag) => ({ id: tag.id })) },
           },
@@ -1107,7 +1209,8 @@ export default async function taskRoutes(fastify) {
    * Archivage et désarchivage comme pour PATCH /tasks/:id (date d'archivage,
    * séries « après archivage »). Le tableau de chaque tâche suit sa colonne,
    * même celle d'un autre tableau, sans que sa série suive. Une colonne
-   * inconnue annule tout le lot (500).
+   * inconnue annule tout le lot (500), comme une échéance qui précéderait la
+   * date de début (400).
    *
    * @param {Object} req - Requête Fastify
    * @param {Array<Object>} req.body - Tableau des tâches à mettre à jour
@@ -1115,12 +1218,15 @@ export default async function taskRoutes(fastify) {
    * @param {string} [req.body[].title] - Titre
    * @param {string} [req.body[].version] - Version
    * @param {string} [req.body[].description] - Description
+   * @param {string} [req.body[].priority] - Priorité (cf. TASK_PRIORITIES)
    * @param {number} [req.body[].position] - Position dans la colonne
    * @param {number|null} [req.body[].stageId] - ID de la colonne (null si archivée)
    * @param {boolean} [req.body[].isHistorized] - Tâche historisée ou non
    * @param {string|null} [req.body[].historizationDate] - Date d'historisation
    * @param {string|null} [req.body[].startDate] - Date de début
+   * @param {string|null} [req.body[].dueDate] - Échéance, jour `YYYY-MM-DD`
    * @param {string|null} [req.body[].notifiedAt] - Date d'envoi du rappel
+   * @param {string|null} [req.body[].remindAt] - Date du rappel reporté
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Array<Object>|{error: string}>} Tableau des tâches complètes mises à jour ou message d'erreur
    */
@@ -1139,6 +1245,7 @@ export default async function taskRoutes(fastify) {
               title: requiredLabel,
               version: { type: 'string' },
               description: { type: 'string' },
+              priority: taskPrioritySchema,
               position: { type: 'integer' },
               stageId: { type: ['integer', 'null'] },
               isHistorized: { type: 'boolean' },
@@ -1147,7 +1254,9 @@ export default async function taskRoutes(fastify) {
                 format: 'date-time',
               },
               startDate: { type: ['string', 'null'], format: 'date-time' },
+              dueDate: taskDueDateSchema,
               notifiedAt: { type: ['string', 'null'], format: 'date-time' },
+              remindAt: { type: ['string', 'null'], format: 'date-time' },
             },
             required: ['id'],
             // Ni les tags ni la checklist ne se modifient en batch, d'où un 400 plutôt
@@ -1180,6 +1289,7 @@ export default async function taskRoutes(fastify) {
         Logger.info(`Batch : ${updatedTasks.length} tâche(s) mise(s) à jour`)
         return updatedTasks
       } catch (error) {
+        if (error instanceof DueDateError) return reply.status(400).send({ error: error.message })
         Logger.error(`Erreur lors de la mise à jour batch de ${tasks.length} tâche(s) :`, error)
         return reply.status(500).send({ error: 'Impossible de mettre à jour les tâches' })
       }

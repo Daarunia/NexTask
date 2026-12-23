@@ -9,6 +9,14 @@
       <time v-if="date" data-testid="planning-card-date" :datetime="date.toISOString()" class="planning-card-date">
         {{ dateLabel }}
       </time>
+      <PriorityBadge data-testid="planning-card-priority" :priority="task.priority" :tooltipDisabled="isDragging" />
+      <!-- Sablier seul dans une case du mois, avec son jour ailleurs -->
+      <DueDateBadge
+        data-testid="planning-card-due-date"
+        :dueDate="task.dueDate"
+        :iconOnly="compact && !fullDate && !!date"
+        :tooltipDisabled="isDragging"
+      />
       <span class="planning-card-title" data-testid="planning-card-title">{{ task.title }}</span>
     </div>
 
@@ -45,13 +53,16 @@
 import { computed } from 'vue'
 import BoardDot from '../BoardDot.vue'
 import ChecklistBadge from '../ChecklistBadge.vue'
+import DueDateBadge from '../DueDateBadge.vue'
+import PriorityBadge from '../PriorityBadge.vue'
 import TagChip from '../TagChip.vue'
 import { getTagColorStyle } from '../../constants/tag.constants'
 import { useBoardStore } from '../../stores/Board'
 import { useStageStore } from '../../stores/Stage'
 import { useTaskStore } from '../../stores/Task'
 import type { Task } from '../../types/task.types'
-import { dayState, shortDateLabel, timeLabel } from '../../utils/date.helper'
+import { startState } from '@core/shared/dueDate.helper'
+import { shortDateLabel, timeLabel } from '../../utils/date.helper'
 import { descriptionExcerpt, hasDescription } from '../../utils/description.helper'
 import { isDragging } from '../../utils/dnd.helper'
 import { useNow } from '../../utils/now.helper'
@@ -60,7 +71,7 @@ import { infoTooltip } from '../../utils/tooltip.helper'
 
 /**
  * Carte d'une tâche au Planning : liseré à la couleur de sa colonne, pastille de
- * son tableau quand il y en a plusieurs, heure et titre. La vue semaine ajoute
+ * son tableau quand il y en a plusieurs, heure, priorité, échéance et titre. La vue semaine ajoute
  * ses tags, l'avancement de sa checklist et ses icônes.
  */
 const props = withDefaults(
@@ -86,7 +97,7 @@ const dateLabel = computed(() => {
   if (!date.value) return ''
   return props.fullDate ? shortDateLabel(date.value, now.value) : timeLabel(date.value)
 })
-const dateState = computed(() => (date.value ? dayState(date.value, now.value) : undefined))
+const dateState = computed(() => startState(props.task, now.value))
 const recurrence = computed(() => taskStore.getRecurrence(props.task.recurrenceId) ?? props.task.recurrence)
 
 // Colonne de la tâche en infobulle, précédée de son tableau quand il y en a plusieurs
@@ -136,7 +147,7 @@ const hasFooter = computed(
   color: var(--p-text-muted-color);
 }
 
-/* Passé la date, l'heure prend la teinte des dates en retard du Kanban */
+/* Passé la date d'une tâche sans échéance, l'heure prend la teinte des dates en retard */
 .planning-card.past .planning-card-date {
   color: var(--p-red-500);
 }

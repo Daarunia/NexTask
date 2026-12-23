@@ -17,6 +17,8 @@ export const fr = {
     title: { one: 'Tâches à démarrer ({count})', other: 'Tâches à démarrer ({count})' },
     more: { one: '… et {count} autre(s)', other: '… et {count} autre(s)' },
     dismiss: 'Fermer',
+    // Boutons de report : textes courts, quatre boutons se partagent la largeur du toast
+    snooze: { tenMinutes: '+10 min', oneHour: '+1 h', tomorrow: 'Demain' },
   },
   startup: {
     errorTitle: 'NexTask ne peut pas démarrer',
@@ -128,6 +130,7 @@ export const fr = {
     templateChecklistClamped: 'Modèle « {name} » ramené à {maxItems} points de {maxLength} caractères au plus',
     templateNameTruncated: 'Nom de modèle raccourci à {maxLength} caractères (« {name} »)',
     duplicateTemplateName: 'Plusieurs modèles portent le nom « {name} », seul le premier est importé',
+    duplicateSavedFilterName: 'Plusieurs filtres enregistrés portent le nom « {name} », seul le premier est importé',
     documentFileMissing: 'Document « {name} » de la tâche {id} absent du fichier, non importé',
   } satisfies Record<ImportProblemCode, string>,
 }

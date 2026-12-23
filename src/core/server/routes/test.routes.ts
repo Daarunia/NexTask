@@ -9,7 +9,12 @@ import {
   DOCUMENTS_PATH,
 } from '../../database/documentStore.js'
 import { getLocale } from '../../../main/i18n.js'
-import { handleNotificationClick, runNotificationCheck } from '../../../main/scheduler/notificationScheduler.js'
+import {
+  handleNotificationActivation,
+  handleNotificationClick,
+  runNotificationCheck,
+} from '../../../main/scheduler/notificationScheduler.js'
+import { SNOOZE_DELAYS, snoozeArguments, type SnoozeDelay } from '../../../main/scheduler/notificationSnooze.helper.js'
 import { runRecurrenceGeneration } from '../../scheduler/recurrenceGeneration.js'
 import { runArchivePurge } from '../../scheduler/archivePurge.js'
 import { runDatabaseBackup } from '../../scheduler/databaseBackup.js'
@@ -39,6 +44,7 @@ import { FILE_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW } from '../helpers/rateLimit.hel
  *                                    remet la mise à jour à son état de départ et oublie l'emplacement de la base enregistré
  * - POST /test/run-notifications  → déclenche un passage du planificateur de notifications
  * - POST /test/click-notification → simule le clic sur une notification de rappel (tâches annoncées en corps)
+ * - POST /test/snooze-notification → simule un bouton de report d'une notification de rappel
  * - POST /test/run-recurrences    → déclenche un passage de la génération des tâches récurrentes
  * - POST /test/run-archive-purge  → déclenche un passage de la purge des tâches archivées
  * - POST /test/run-backup         → déclenche un passage de la sauvegarde automatique de la base
@@ -118,6 +124,8 @@ export default async function testRoutes(fastify) {
       await prisma.board.deleteMany()
       // Notes indépendantes des autres tables, leurs mentions sont du texte
       await prisma.note.deleteMany()
+      // Filtres enregistrés, leurs liens avec les tags étant partis avec ceux-ci
+      await prisma.savedFilter.deleteMany()
 
       // Paramètres remis à leurs valeurs par défaut (fichier config.test dédié),
       // relus par le renderer au rechargement qui suit le reset. Avant les
@@ -248,6 +256,49 @@ export default async function testRoutes(fastify) {
       const { taskIds } = req.body as { taskIds: number[] }
       handleNotificationClick(taskIds)
       return { message: 'Notification cliquée' }
+    },
+  )
+
+  /**
+   * POST /test/snooze-notification
+   *
+   * Simule le clic sur un bouton de report d'une notification de rappel : même
+   * traitement que l'activation transmise par Windows, arguments compris.
+   *
+   * @param {Object} req - Requête Fastify
+   * @param {Object} req.body - Corps de la requête
+   * @param {string} req.body.notifiedAt - Horodatage ISO du rappel (`notifiedAt` des tâches annoncées)
+   * @param {string} req.body.delay - Report choisi (`tenMinutes`, `oneHour` ou `tomorrow`)
+   * @param {string} [req.body.now] - Moment du clic ISO (défaut : maintenant)
+   * @returns {Promise<{count: number}>} Nombre de tâches reportées
+   */
+  fastify.post(
+    '/test/snooze-notification',
+    {
+      schema: {
+        description: "Simule un bouton de report d'une notification de rappel (tests E2E uniquement)",
+        tags: ['Test'],
+        body: {
+          type: 'object',
+          properties: {
+            notifiedAt: { type: 'string', format: 'date-time' },
+            delay: { type: 'string', enum: SNOOZE_DELAYS },
+            now: { type: 'string', format: 'date-time' },
+          },
+          required: ['notifiedAt', 'delay'],
+        },
+        response: {
+          200: {
+            type: 'object',
+            properties: { count: { type: 'integer' } },
+          },
+        },
+      },
+    },
+    async (req) => {
+      const { notifiedAt, delay, now } = req.body as { notifiedAt: string; delay: SnoozeDelay; now?: string }
+      const args = snoozeArguments(delay, new Date(notifiedAt))
+      return { count: await handleNotificationActivation(args, now ? new Date(now) : new Date()) }
     },
   )
 

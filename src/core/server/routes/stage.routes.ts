@@ -176,7 +176,7 @@ export default async function stagesRoutes(fastify) {
           })
           await tx.task.updateMany({
             where: { stageId: id },
-            data: { isHistorized: true, historizationDate: now, stageId: null },
+            data: { isHistorized: true, historizationDate: now, stageId: null, remindAt: null },
           })
           await tx.stage.delete({ where: { id } })
 

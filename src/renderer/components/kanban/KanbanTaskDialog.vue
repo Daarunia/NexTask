@@ -204,6 +204,58 @@
           </Message>
         </div>
 
+        <!-- Échéance : un jour, sans heure -->
+        <div class="flex flex-col gap-1 min-w-0">
+          <label for="dueDate" class="field-label">
+            <i class="pi pi-hourglass" aria-hidden="true"></i>{{ t('task.dueDate.label') }}
+          </label>
+          <DatePicker
+            inputId="dueDate"
+            name="dueDate"
+            data-testid="task-duedate-input"
+            showButtonBar
+            :placeholder="t('task.dialog.dueDatePlaceholder')"
+          />
+          <Message
+            v-if="$form.dueDate?.invalid"
+            severity="error"
+            size="small"
+            variant="simple"
+            data-testid="task-duedate-error"
+          >
+            {{ $form.dueDate.error?.message }}
+          </Message>
+        </div>
+
+        <!-- Priorité, au clavier comme les autres listes -->
+        <div class="flex flex-col gap-1 min-w-0">
+          <label id="priority-label" for="priority" class="field-label">
+            <i class="pi pi-flag" aria-hidden="true"></i>{{ t('task.priority.label') }}
+          </label>
+          <Select
+            inputId="priority"
+            name="priority"
+            data-testid="task-priority-select"
+            :options="priorities"
+            optionLabel="label"
+            optionValue="value"
+            ariaLabelledby="priority-label"
+          >
+            <template #value="{ value }">
+              <span v-if="value" class="flex items-center gap-2">
+                <i :class="[PRIORITY_ICONS[value as TaskPriority], 'text-xs']" aria-hidden="true"></i>
+                {{ t(`task.priority.${value}`) }}
+              </span>
+            </template>
+            <template #option="{ option }">
+              <span class="flex items-center gap-2">
+                <i :class="[PRIORITY_ICONS[option.value as TaskPriority], 'text-xs']" aria-hidden="true"></i>
+                {{ option.label }}
+              </span>
+            </template>
+          </Select>
+        </div>
+
         <!-- Répéter : valeur du formulaire = RecurrenceFormValue. Toute la largeur
              dès qu'une règle est choisie (résumé, règle personnalisée) -->
         <FormField
@@ -319,8 +371,11 @@ import { isConfirmOpen, useDangerConfirm } from '../../utils/confirm.helper'
 import { useConfirm } from 'primevue/useconfirm'
 import { compareTagNames } from '../../utils/tag.helper'
 import { infoTooltip } from '../../utils/tooltip.helper'
+import { PRIORITY_ICONS } from '../../constants/priority.constants'
+import { DEFAULT_TASK_PRIORITY, TASK_PRIORITIES, type TaskPriority } from '@core/shared/task.constants'
 import { toChecklistInput } from '../../utils/checklist.helper'
 import { dayLabel } from '../../utils/date.helper'
+import { dayKey, parseDayKey } from '@core/shared/day.helper'
 import { type DialogResizeSide, useDialogWidthResize } from '../../utils/dialogWidth.helper'
 import {
   TASK_DIALOG_DEFAULT_WIDTH,
@@ -424,6 +479,9 @@ const versions = computed(() => {
   if (!props.creationMode && current && !list.includes(current)) list.push(current)
   return list.map((version) => ({ label: version, value: version }))
 })
+
+// Priorités proposées, calculées pour suivre la langue de l'interface
+const priorities = computed(() => TASK_PRIORITIES.map((value) => ({ label: t(`task.priority.${value}`), value })))
 
 const resolver = zodResolver(taskFormSchema)
 
@@ -667,7 +725,9 @@ watch(
           title: props.editTask.title,
           description: props.editTask.description,
           version: props.editTask.version,
+          priority: props.editTask.priority ?? DEFAULT_TASK_PRIORITY,
           startDate,
+          dueDate: props.editTask.dueDate ? parseDayKey(props.editTask.dueDate) : null,
           tags: toTagSelection(props.editTask),
           checklistItems: toChecklistItems(props.editTask),
           recurrence: toRecurrenceValue(series.value, startDate),
@@ -702,7 +762,9 @@ function defaultValues(): TaskFormValues {
     title: '',
     description: '',
     version: settings.defaultTaskVersion,
+    priority: DEFAULT_TASK_PRIORITY,
     startDate: props.initialStartDate,
+    dueDate: null,
     tags: props.defaultTags.map((tag) => ({ ...tag })),
     checklistItems: [],
     recurrence: defaultRecurrenceValue(),
@@ -860,6 +922,7 @@ async function saveTask(values: TaskFormValues, another = false) {
     const selection = (await tagSelectRef.value?.settle()) ?? values.tags
     const tagNames = toTagNames(selection)
     const recurrenceInput = toRecurrenceInput(values.recurrence, values.startDate)
+    const dueDate = values.dueDate ? dayKey(values.dueDate) : null
 
     let savedTask: Task | undefined
     let stopped: Pick<RecurrenceSummary, 'id' | 'status'> | null = null
@@ -869,11 +932,13 @@ async function saveTask(values: TaskFormValues, another = false) {
         stageId: stageId.value,
         title: values.title,
         version: values.version,
+        priority: values.priority,
         position: position.value,
         description: values.description,
         isHistorized: false,
         historizationDate: undefined,
         startDate: values.startDate,
+        dueDate,
         tags: tagNames,
         checklistItems: toChecklistInput(values.checklistItems),
         ...(recurrenceInput && { recurrence: recurrenceInput }),
@@ -889,10 +954,12 @@ async function saveTask(values: TaskFormValues, another = false) {
         stageId: stageId.value,
         title: values.title,
         version: values.version,
+        priority: values.priority,
         description: values.description,
         isHistorized: props.editTask.isHistorized,
         historizationDate: props.editTask.historizationDate,
         startDate: values.startDate,
+        dueDate,
         tags: tagNames,
         // Toujours envoyée, seule une liste de textes modifiée part dans la série (applyToSeries)
         checklistItems: toChecklistInput(values.checklistItems),

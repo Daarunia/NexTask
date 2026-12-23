@@ -96,9 +96,13 @@ export function openQuickAdd(): void {
   // Un clic ailleurs la ferme, comme une palette de commandes
   if (!IS_TEST) win.on('blur', () => win.close())
 
-  win.on('closed', () => {
+  // Oubliée dès le début de sa fermeture : rouverte aussitôt, une nouvelle fenêtre
+  // s'ouvre au lieu de ramener celle qui disparaît. `closed` couvre une fermeture forcée
+  const forget = () => {
     if (quickAddWindow === win) quickAddWindow = null
-  })
+  }
+  win.on('close', forget)
+  win.on('closed', forget)
 
   host.loadRoute(win, QUICK_ADD_ROUTE)
   Logger.debug('[quick-add] Fenêtre ouverte')

@@ -22,12 +22,18 @@ model Task {
   description       String
   position          Int
   title             String
+  // none | low | medium | high (cf. TASK_PRIORITIES)
+  priority          String      @default("none")
   isHistorized      Boolean     @default(false)
   historizationDate DateTime?
   stageId           Int?
   stage             Stage?      @relation(fields: [stageId], references: [id])
   startDate         DateTime?
+  // Échéance : jour local `YYYY-MM-DD` sans heure ni fuseau, jamais avant le jour de début
+  dueDate           String?
   notifiedAt        DateTime?
+  // Rappel reporté depuis la notification, null sans report en attente
+  remindAt          DateTime?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
   tags              Tag[]
@@ -69,14 +75,15 @@ model Document {
 
 // entity "Étiquette"
 model Tag {
-  id          Int          @id @default(autoincrement())
-  name        String       @unique
+  id           Int           @id @default(autoincrement())
+  name         String        @unique
   // Nom en minuscules : unicité et recherche sans tenir compte de la casse
-  nameKey     String       @unique
-  color       String // nom de couleur de la palette (ex. "sky"), pas un hexa
-  createdAt   DateTime     @default(now())
-  tasks       Task[]
-  recurrences Recurrence[]
+  nameKey      String        @unique
+  color        String // nom de couleur de la palette (ex. "sky"), pas un hexa
+  createdAt    DateTime      @default(now())
+  tasks        Task[]
+  recurrences  Recurrence[]
+  savedFilters SavedFilter[]
 }
 
 //  entity "Colonne"
@@ -134,6 +141,9 @@ model Recurrence {
   title          String
   description    String
   version        String
+  priority       String    @default("none") // none | low | medium | high
+  // Jours entre le début et l'échéance de chaque occurrence, null sans échéance
+  dueOffsetDays  Int?
   stageId        Int?
   stage          Stage?    @relation(fields: [stageId], references: [id], onDelete: SetNull)
   tags           Tag[]
@@ -194,6 +204,23 @@ model Note {
   updatedAt DateTime @updatedAt
 
   @@index([isPinned, updatedAt])
+}
+
+// entity "Filtre enregistré" : filtre du tableau nommé, commun à tous les tableaux.
+// Un tag supprimé en sort par cascade, le filtre peut alors ne plus avoir aucun critère
+model SavedFilter {
+  id         Int      @id @default(autoincrement())
+  name       String   @unique
+  // Nom en minuscules, pour l'unicité sans tenir compte de la casse (cf. Tag.nameKey)
+  nameKey    String   @unique
+  position   Int
+  // Texte recherché, vide sans recherche
+  query      String   @default("")
+  // États et priorités séparés par des virgules ("overdue,today"), vides sans critère
+  statuses   String   @default("")
+  priorities String   @default("")
+  tags       Tag[]
+  createdAt  DateTime @default(now())
 }
 
 // Seed

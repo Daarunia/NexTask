@@ -74,7 +74,13 @@ onMounted(() => {
   void noteStore.ensureNotesLoaded()
 
   // Cache mis à jour pour toutes les pages, le tableau insère aussi la carte (cf. Kanban)
-  stopQuickAddListener = globalThis.quickAdd.onTaskCreated((task) => taskStore.insertCachedTask(task))
+  stopQuickAddListener = globalThis.quickAdd.onTaskCreated((task) => {
+    taskStore.insertCachedTask(task)
+    // Tags créés par l'ajout rapide encore inconnus ici, et leur nombre de tâches
+    if (task.tags?.length) {
+      tagStore.loadAllTags(true).catch((error) => logger.error("Tags de l'ajout rapide non relus :", error))
+    }
+  })
 
   // Même chose pour les occurrences, dont les tags gagnent une tâche
   stopRecurrenceListener = globalThis.recurrence.onTasksCreated((tasks) => {

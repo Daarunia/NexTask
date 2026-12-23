@@ -16,6 +16,7 @@ import {
   type RecurrenceRule,
 } from '../shared/recurrence.helper.js'
 import { RECURRENCE_LEAD_DAYS_MAX } from '../shared/recurrence.constants.js'
+import { occurrenceDueDate } from '../shared/dueDate.helper.js'
 
 /**
  * Génération des occurrences des séries récurrentes.
@@ -170,9 +171,11 @@ async function createOccurrence(
       title: series.title,
       description: series.description,
       version: occurrenceVersion(series.version),
+      priority: series.priority,
       ...placement,
       position,
       startDate: date,
+      dueDate: occurrenceDueDate(date, series.dueOffsetDays),
       recurrenceId: series.id,
       occurrenceDate: date,
       tags: { connect: series.tags.map((tag) => ({ id: tag.id })) },

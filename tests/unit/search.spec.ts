@@ -140,6 +140,28 @@ describe('taskHasStatus', () => {
     expect(taskHasStatus(task({ startDate: at(10) }), 'upcoming', now)).toBe(false)
   })
 
+  test('avec une échéance, en retard une fois ce jour terminé et pas avant', () => {
+    const started = { startDate: at(10) }
+    expect(taskHasStatus(task({ ...started, dueDate: '2026-10-20' }), 'overdue', now)).toBe(false)
+    expect(taskHasStatus(task({ ...started, dueDate: '2026-10-15' }), 'overdue', now)).toBe(false)
+    expect(taskHasStatus(task({ ...started, dueDate: '2026-10-14' }), 'overdue', now)).toBe(true)
+    expect(taskHasStatus(task({ dueDate: '2026-10-14' }), 'overdue', now)).toBe(true)
+  })
+
+  test("aujourd'hui et 7 prochains jours, par le début ou l'échéance", () => {
+    const today = task({ startDate: at(10), dueDate: '2026-10-15' })
+    expect(taskHasStatus(today, 'today', now)).toBe(true)
+    expect(taskHasStatus(today, 'upcoming', now)).toBe(false)
+
+    const both = task({ startDate: at(15), dueDate: '2026-10-22' })
+    expect(taskHasStatus(both, 'today', now)).toBe(true)
+    expect(taskHasStatus(both, 'upcoming', now)).toBe(true)
+
+    // Commencée hier, due dans 8 jours : ni l'une ni l'autre des deux dates n'y tombe
+    expect(taskHasStatus(task({ startDate: at(14), dueDate: '2026-10-23' }), 'upcoming', now)).toBe(false)
+    expect(taskHasStatus(task({ dueDate: '2026-10-16' }), 'upcoming', now)).toBe(true)
+  })
+
   test('date reçue du serveur en texte ISO', () => {
     const iso = at(15).toISOString() as unknown as Date
     expect(taskHasStatus(task({ startDate: iso }), 'today', now)).toBe(true)
@@ -153,11 +175,31 @@ describe('taskHasStatus', () => {
 
   test('filtres rapides en OU, ET avec les tags et le texte', () => {
     const late = task({ title: 'Relancer', startDate: at(10), tags: [tag(1)] })
-    expect(taskMatchesFilter(late, [], [], ['today', 'overdue'], now)).toBe(true)
-    expect(taskMatchesFilter(late, [], [], ['today'], now)).toBe(false)
-    expect(taskMatchesFilter(late, [], [2], ['overdue'], now)).toBe(false)
-    expect(taskMatchesFilter(late, searchTerms('relancer'), [1], ['overdue'], now)).toBe(true)
-    expect(taskMatchesFilter(late, searchTerms('autre'), [1], ['overdue'], now)).toBe(false)
+    expect(taskMatchesFilter(late, [], [], ['today', 'overdue'], [], now)).toBe(true)
+    expect(taskMatchesFilter(late, [], [], ['today'], [], now)).toBe(false)
+    expect(taskMatchesFilter(late, [], [2], ['overdue'], [], now)).toBe(false)
+    expect(taskMatchesFilter(late, searchTerms('relancer'), [1], ['overdue'], [], now)).toBe(true)
+    expect(taskMatchesFilter(late, searchTerms('autre'), [1], ['overdue'], [], now)).toBe(false)
+  })
+})
+
+describe('filtre par priorité', () => {
+  const now = new Date(2026, 9, 15, 14, 30)
+
+  test('priorités en OU, une tâche sans priorité ne passe jamais', () => {
+    expect(taskMatchesFilter(task({ priority: 'high' }), [], [], [], ['high', 'low'])).toBe(true)
+    expect(taskMatchesFilter(task({ priority: 'medium' }), [], [], [], ['high', 'low'])).toBe(false)
+    expect(taskMatchesFilter(task({ priority: 'none' }), [], [], [], ['low'])).toBe(false)
+    expect(taskMatchesFilter(task(), [], [], [], ['low'])).toBe(false)
+  })
+
+  test('ET avec le texte, les tags et les états', () => {
+    const late = task({ title: 'Relancer', startDate: new Date(2026, 9, 10), tags: [tag(1)], priority: 'high' })
+    expect(taskMatchesFilter(late, searchTerms('relancer'), [1], ['overdue'], ['high'], now)).toBe(true)
+    expect(taskMatchesFilter(late, searchTerms('autre'), [1], ['overdue'], ['high'], now)).toBe(false)
+    expect(taskMatchesFilter(late, [], [2], ['overdue'], ['high'], now)).toBe(false)
+    expect(taskMatchesFilter(late, [], [1], ['today'], ['high'], now)).toBe(false)
+    expect(taskMatchesFilter(late, [], [1], ['overdue'], ['low'], now)).toBe(false)
   })
 })
 

@@ -14,4 +14,18 @@
     <xhtml:link rel="alternate" hreflang="fr" href="https://daarunia.github.io/NexTask/fr/" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://daarunia.github.io/NexTask/" />
   </url>
+  <url>
+    <loc>https://daarunia.github.io/NexTask/changelog.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://daarunia.github.io/NexTask/changelog.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://daarunia.github.io/NexTask/fr/changelog.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://daarunia.github.io/NexTask/changelog.html" />
+  </url>
+  <url>
+    <loc>https://daarunia.github.io/NexTask/fr/changelog.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://daarunia.github.io/NexTask/changelog.html" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://daarunia.github.io/NexTask/fr/changelog.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://daarunia.github.io/NexTask/changelog.html" />
+  </url>
 </urlset>

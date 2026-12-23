@@ -9,7 +9,8 @@ Fastify local que le renderer appelle en HTTP.
 src/
   core/                Serveur et données, appelés à tourner hors d'Electron (compilés avec le main)
     server/            API Fastify locale
-      routes/          Une route par domaine (task, stage, board, tag, recurrence, checklistTemplate, data, document)
+      routes/          Une route par domaine (task, stage, board, tag, savedFilter, recurrence, checklistTemplate, data,
+                       document)
                        test.routes.ts : remise à zéro de la base, utilisée par les tests E2E
       schemas/         Schémas JSON de validation des routes
       helpers/         Logique métier côté serveur

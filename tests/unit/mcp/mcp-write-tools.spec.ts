@@ -79,6 +79,17 @@ describe('create_task', () => {
     expect(api.writes[0].body).toMatchObject({ stageId: 10 })
   })
 
+  test('envoie la priorité demandée, et refuse une priorité inconnue', async () => {
+    const api = new FakeApi()
+    const { json, call } = await connect(api)
+
+    expect(await json('create_task', { title: 'Urgent', priority: 'high' })).toMatchObject({ priority: 'high' })
+    expect(api.writes[0].body).toMatchObject({ priority: 'high' })
+
+    expect((await call('create_task', { title: 'X', priority: 'urgent' })).isError).toBe(true)
+    expect(api.writes).toHaveLength(1)
+  })
+
   test('refuse une date illisible ou un modèle inconnu', async () => {
     const api = new FakeApi()
     const { call } = await connect(api)
@@ -133,10 +144,46 @@ describe('update_task', () => {
     expect(nothing.isError).toBe(true)
   })
 
+  test('change la priorité seule, ou la retire avec none', async () => {
+    const api = new FakeApi({ tasks: [task({ id: 1, title: 'A', priority: 'low' })] })
+    const { json } = await connect(api)
+
+    expect(await json('update_task', { id: 1, priority: 'medium' })).toMatchObject({ priority: 'medium' })
+    expect(await json('update_task', { id: 1, priority: 'none' })).not.toHaveProperty('priority')
+    expect(api.writes.map((write) => write.body)).toEqual([{ priority: 'medium' }, { priority: 'none' }])
+  })
+
   test('refuse description et ajout à la description ensemble', async () => {
     const { call } = await connect(new FakeApi({ tasks: [task({ id: 1, title: 'A' })] }))
     const result = await call('update_task', { id: 1, description: 'x', appendToDescription: 'y' })
     expect(result.isError).toBe(true)
+  })
+})
+
+describe('échéance', () => {
+  test('part telle quelle à la création et à la modification, null la retire', async () => {
+    const api = new FakeApi()
+    const { json } = await connect(api)
+
+    const created = await json('create_task', { title: 'Dossier', dueDate: '2026-11-30' })
+    expect(api.writes[0].body).toMatchObject({ dueDate: '2026-11-30' })
+    expect(created).toMatchObject({ dueDate: '2026-11-30' })
+
+    await json('update_task', { id: created.id, dueDate: '2026-12-01' })
+    expect(api.writes[1].body).toEqual({ dueDate: '2026-12-01' })
+    await json('update_task', { id: created.id, dueDate: null })
+    expect(api.writes[2].body).toEqual({ dueDate: null })
+  })
+
+  test.each(['2026-02-30', '2026-12-05T10:00', 'demain'])('refuse « %s » sans rien écrire', async (dueDate) => {
+    const api = new FakeApi({ tasks: [task({ id: 1, title: 'A' })] })
+    const { call } = await connect(api)
+
+    const created = await call('create_task', { title: 'Dossier', dueDate })
+    expect(created.isError).toBe(true)
+    expect(created.content[0].text).toContain('YYYY-MM-DD')
+    expect((await call('update_task', { id: 1, dueDate })).isError).toBe(true)
+    expect(api.writes).toEqual([])
   })
 })
 

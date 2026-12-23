@@ -7,6 +7,12 @@
 /** Place d'une date par rapport à aujourd'hui, pour la couleur de la pastille. */
 export type DayState = 'past' | 'today' | 'future'
 
+// Heure donnée à une tâche datée sans heure
+export const DEFAULT_START_HOUR = 9
+
+// Dernière heure proposée à une tâche créée le jour même, pour rester dans la journée
+const LAST_START_HOUR = 23
+
 // Durée d'un jour, pour compter les jours entre deux minuits locaux
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -43,4 +49,27 @@ export function dayKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${date.getFullYear()}-${month}-${day}`
+}
+
+/**
+ * Jour d'une clé locale, à minuit heure locale.
+ * @param key Clé `YYYY-MM-DD`
+ */
+export function parseDayKey(key: string): Date {
+  const [year, month, day] = key.split('-').map(Number)
+  return new Date(year, month - 1, day)
+}
+
+/**
+ * Date donnée à une tâche qui n'avait pas d'heure, créée ou déposée sur un jour :
+ * 09:00, ou le jour même si 09:00 est passé, l'heure pleine suivante (23:00 au
+ * plus), pour ne pas déclencher un rappel aussitôt.
+ * @param day Jour choisi
+ * @param now Maintenant
+ */
+export function dayStartDate(day: Date, now: Date): Date {
+  const date = new Date(day)
+  const isTodayAfterStart = dayOffset(day, now) === 0 && now.getHours() >= DEFAULT_START_HOUR
+  date.setHours(isTodayAfterStart ? Math.min(now.getHours() + 1, LAST_START_HOUR) : DEFAULT_START_HOUR, 0, 0, 0)
+  return date
 }

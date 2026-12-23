@@ -129,7 +129,9 @@
     @open="openTask"
     @duplicate="duplicateTask"
     @toggle-tag="toggleTaskTag"
+    @priority="setPriority"
     @start-date="setStartDate"
+    @due-date="setDueDate"
     @move="moveTask"
     @move-board="moveTaskToBoard"
     @archive="askArchiveTask"
@@ -170,6 +172,8 @@ import { useActionToast, useErrorToast, useUndoToast } from '../../utils/toast.h
 import { useTaskActions, type TaskCardLocation } from '../../utils/taskActions.helper'
 import { checklistProgress, withItemChecked, withSavedItem } from '../../utils/checklist.helper'
 import { sortByStartDate } from '../../utils/date.helper'
+import { sortByDueDate } from '../../utils/dueDate.helper'
+import { hasPriority, sortByPriority } from '../../utils/priority.helper'
 import type { TaskChecklist } from '../../types/checklist.types'
 import { DND_OPTIONS } from '../../constants/dnd.constants'
 import { setDragging } from '../../utils/dnd.helper'
@@ -250,6 +254,8 @@ const {
   changeTaskTags,
   toggleTaskTag,
   setStartDate,
+  setDueDate,
+  setPriority,
   moveTaskToBoard,
   archiveTask,
   askArchiveTask,
@@ -391,9 +397,23 @@ const stageMenuItems = computed(() => [
   {
     label: t('board.sortByStartDate'),
     icon: 'pi pi-sort-amount-down-alt',
-    command: () => setTimeout(sortSelectedStage),
+    command: () => setTimeout(() => void sortSelectedStage(sortByStartDate, t('board.stageSorted'))),
     // Aucune date à trier
     disabled: !taskLists.get(selectedStage.value?.id ?? -1)?.some((task) => task.startDate),
+  },
+  {
+    label: t('board.sortByDueDate'),
+    icon: 'pi pi-hourglass',
+    command: () => setTimeout(() => void sortSelectedStage(sortByDueDate, t('board.stageSortedByDueDate'))),
+    // Aucune échéance à trier
+    disabled: !taskLists.get(selectedStage.value?.id ?? -1)?.some((task) => task.dueDate),
+  },
+  {
+    label: t('board.sortByPriority'),
+    icon: 'pi pi-flag',
+    command: () => setTimeout(() => void sortSelectedStage(sortByPriority, t('board.stageSortedByPriority'))),
+    // Aucune priorité à trier
+    disabled: !taskLists.get(selectedStage.value?.id ?? -1)?.some(hasPriority),
   },
   {
     label: t('board.archiveStageTasks'),
@@ -813,16 +833,17 @@ function askDeleteStage() {
 }
 
 /**
- * Trie les cartes de la colonne du menu par date de début, la plus proche en
- * haut, et enregistre ce nouvel ordre. Le toast permet de revenir à l'ordre
- * d'avant.
+ * Trie les cartes de la colonne du menu (par date de début ou par priorité) et
+ * enregistre ce nouvel ordre. Le toast permet de revenir à l'ordre d'avant.
+ * @param sort Tri, qui renvoie une nouvelle liste
+ * @param message Titre du toast
  */
-async function sortSelectedStage() {
+async function sortSelectedStage(sort: (tasks: readonly Task[]) => Task[], message: string) {
   const stage = selectedStage.value
   const list = stage ? taskLists.get(stage.id) : undefined
   if (!stage || !list) return
 
-  const sorted = sortByStartDate(list)
+  const sorted = sort(list)
   if (sorted.every((task, index) => task === list[index])) return
 
   const previousOrder = list.map((task) => task.id)
@@ -833,7 +854,7 @@ async function sortSelectedStage() {
     return
   }
 
-  showUndo(t('board.stageSorted'), { detail: stage.name, undo: () => restoreStageOrder(stage.id, previousOrder) })
+  showUndo(message, { detail: stage.name, undo: () => restoreStageOrder(stage.id, previousOrder) })
 }
 
 /**

@@ -14,6 +14,7 @@ export const zh: MainMessages = {
     title: { one: '待开始的任务（{count}）', other: '待开始的任务（{count}）' },
     more: { one: '… 还有 {count} 个', other: '… 还有 {count} 个' },
     dismiss: '关闭',
+    snooze: { tenMinutes: '+10 分钟', oneHour: '+1 小时', tomorrow: '明天' },
   },
   startup: {
     errorTitle: 'NexTask 无法启动',
@@ -113,6 +114,7 @@ export const zh: MainMessages = {
     templateChecklistClamped: '模板“{name}”已缩减为最多 {maxItems} 项，每项最多 {maxLength} 个字符',
     templateNameTruncated: '模板名称已缩短为 {maxLength} 个字符（“{name}”）',
     duplicateTemplateName: '多个模板名为“{name}”，仅导入第一个',
+    duplicateSavedFilterName: '多个已保存的筛选名为“{name}”，仅导入第一个',
     documentFileMissing: '任务 {id} 的文档“{name}”不在文件中，未导入',
   },
 }

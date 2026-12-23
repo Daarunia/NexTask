@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NexTask Release Notes — What Changed in Each Version</title>
+    <meta
+      name="description"
+      content="What is new, improved and fixed in each version of NexTask, the free offline Kanban todo list for the desktop."
+    />
+    <link rel="canonical" href="https://daarunia.github.io/NexTask/changelog.html" />
+    <link rel="alternate" hreflang="en" href="https://daarunia.github.io/NexTask/changelog.html" />
+    <link rel="alternate" hreflang="fr" href="https://daarunia.github.io/NexTask/fr/changelog.html" />
+    <link rel="alternate" hreflang="x-default" href="https://daarunia.github.io/NexTask/changelog.html" />
+    <meta name="theme-color" content="#7c3aed" />
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <link rel="apple-touch-icon" href="assets/icon-256.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NexTask" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="fr_FR" />
+    <meta property="og:title" content="NexTask Release Notes — What Changed in Each Version" />
+    <meta
+      property="og:description"
+      content="What is new, improved and fixed in each version of NexTask, the free offline Kanban todo list for the desktop."
+    />
+    <meta property="og:url" content="https://daarunia.github.io/NexTask/changelog.html" />
+    <meta property="og:image" content="https://daarunia.github.io/NexTask/screenshots/board-light.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <nav class="nav" aria-label="Main">
+          <a class="brand" href="./">
+            <img src="assets/icon.svg" alt="" width="32" height="32" />
+            NexTask
+          </a>
+          <div class="nav-links">
+            <a href="./#features">Features</a>
+            <a href="changelog.html" aria-current="page">Release notes</a>
+            <a class="keep" href="fr/changelog.html" hreflang="fr" lang="fr">Français</a>
+            <a class="keep" href="https://github.com/Daarunia/NexTask">GitHub</a>
+          </div>
+        </nav>
+
+        <h1>Release <span>notes</span></h1>
+        <p class="lead">
+          What you can do with each new version of NexTask, and what was fixed. Each version opens with a click.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <!-- Une entrée par tag, la plus récente en premier et seule dépliée. L'ancre est dans le contenu
+             du <details> : le navigateur le déplie de lui-même en suivant un lien #vX.Y.Z. -->
+        <ol class="releases">
+          <li class="release">
+            <details open>
+              <summary class="release-head">
+                <h2>1.16.0</h2>
+                <span class="release-title">A lighter app</span> <time datetime="2026-12-22">December 22, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.16.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    Hardware acceleration is now a setting. It is off by default, which uses less memory; turn it on if
+                    scrolling or animations feel less smooth.
+                  </li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>
+                    NexTask uses less memory: pages, languages and the task editor are loaded only when you need them.
+                  </li>
+                  <li>
+                    When the app is hidden in the notification area, its window is released after 30 seconds, then
+                    reopens on the same page. It is kept if you have unsaved work.
+                  </li>
+                  <li>The Windows installer is about 10% smaller.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.16.0"
+                  >View v1.16.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release release-minor" id="v1.15.4">
+            <div class="release-head">
+              <h2>1.15.4</h2>
+              <time datetime="2026-12-21">December 21, 2026</time>
+            </div>
+            <p>Maintenance: updated dependencies.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.4"
+              >View v1.15.4 on GitHub</a
+            >
+          </li>
+
+          <li class="release release-minor" id="v1.15.3">
+            <div class="release-head">
+              <h2>1.15.3</h2>
+              <time datetime="2026-12-17">December 17, 2026</time>
+            </div>
+            <p>Maintenance: updated dependencies and a fix to the release process.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.3"
+              >View v1.15.3 on GitHub</a
+            >
+          </li>
+
+          <li class="release release-minor" id="v1.15.2">
+            <div class="release-head">
+              <h2>1.15.2</h2>
+              <time datetime="2026-12-16">December 16, 2026</time>
+            </div>
+            <p>Maintenance: updated dependencies.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.2"
+              >View v1.15.2 on GitHub</a
+            >
+          </li>
+
+          <li class="release release-minor" id="v1.15.1">
+            <div class="release-head">
+              <h2>1.15.1</h2>
+              <time datetime="2026-12-15">December 15, 2026</time>
+            </div>
+            <p>Maintenance: a fix to the release process, no change in the app.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.1"
+              >View v1.15.1 on GitHub</a
+            >
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.15.0</h2>
+                <span class="release-title">Search the settings, a wider task dialog</span>
+                <time datetime="2026-12-10">December 10, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.15.0">
+                <h3>New</h3>
+                <ul>
+                  <li>Search the settings page to find an option without scrolling.</li>
+                  <li>
+                    Drag either side of the task dialog to widen it. The width is remembered, and a double-click
+                    restores the default.
+                  </li>
+                  <li>Type any version in a task, not only the ones listed in the settings.</li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>
+                    Ctrl+F goes to the search field of the page you are on: board, archives, checklists, notes or
+                    settings.
+                  </li>
+                  <li>
+                    Click outside the task dialog to close it. If you changed something, NexTask asks before discarding
+                    it.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.15.0"
+                  >View v1.15.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.14.0</h2>
+                <span class="release-title">Notes</span> <time datetime="2026-11-28">November 28, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.14.0">
+                <h3>New</h3>
+                <ul>
+                  <li>A Notes page to write in Markdown, with search, pinned notes and automatic saving.</li>
+                  <li>
+                    Type [[ in a task description or a note to mention a note, or create one on the spot. Renaming a
+                    note never breaks its mentions.
+                  </li>
+                  <li>
+                    Each note lists the tasks and notes that mention it, and board cards show a badge when their task
+                    mentions a note.
+                  </li>
+                  <li>Notes are included in data export and import.</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Bullets show again in the lists of Markdown previews.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.14.0"
+                  >View v1.14.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.13.0</h2>
+                <span class="release-title">Access for AI assistants</span>
+                <time datetime="2026-11-20">November 20, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.13.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    Connect Claude Code or another MCP client to NexTask. The assistant can search your tasks, show your
+                    agenda, capture ideas, create, edit, move and archive tasks, and read their documents.
+                  </li>
+                  <li>Ready-made prompts for a daily review, a weekly review and sorting your inbox.</li>
+                  <li>
+                    The access is off by default. Turn it on in the settings, where you also find its token and the
+                    configuration to copy. It only accepts connections from your computer.
+                  </li>
+                  <li>The board refreshes on its own when an assistant changes something.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.13.0"
+                  >View v1.13.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.12.0</h2>
+                <span class="release-title">Planning view and documents</span>
+                <time datetime="2026-11-07">November 7, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.12.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    A Planning view shows your tasks on a month or week calendar, for all your boards or the ones you
+                    choose. Drag a card to another day to reschedule it.
+                  </li>
+                  <li>
+                    Beside the calendar, a panel lists undated and overdue tasks. Recurring tasks show their upcoming
+                    dates.
+                  </li>
+                  <li>
+                    Attach documents to a task by dropping them on its dialog, then open them or save a copy. Size and
+                    number limits are in the settings.
+                  </li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>
+                    Data export is now a .zip archive that includes the documents. Earlier .json exports can still be
+                    imported, and automatic backups include the documents too.
+                  </li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Icons in the search filters and tags are centered again.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.12.0"
+                  >View v1.12.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.11.0</h2>
+                <span class="release-title">Minute step for dates</span>
+                <time datetime="2026-11-02">November 2, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.11.0">
+                <h3>New</h3>
+                <ul>
+                  <li>Choose the minute step offered when you set a start date: 1, 5, 10, 15 or 30 minutes.</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>A column stays opaque and keeps its color stripe while you drag it.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.11.0"
+                  >View v1.11.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.10.0</h2>
+                <span class="release-title">Several boards</span> <time datetime="2026-10-31">October 31, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.10.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    Create several boards, each with its own columns. From the header, name, color, reorder or delete
+                    them, or copy their columns to a new board.
+                  </li>
+                  <li>Switch boards with Ctrl+1 to Ctrl+9.</li>
+                  <li>Send a task to another board from its card menu, with undo.</li>
+                  <li>
+                    Search the current board or all of them, filter the archives by board, and choose the board in the
+                    quick add window.
+                  </li>
+                  <li>Move your database to the folder of your choice, or open an existing one, from the settings.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.10.0"
+                  >View v1.10.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release release-minor" id="v1.9.1">
+            <div class="release-head">
+              <h2>1.9.1</h2>
+              <time datetime="2026-10-21">October 21, 2026</time>
+            </div>
+            <p>Maintenance: updated dependencies.</p>
+            <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.9.1"
+              >View v1.9.1 on GitHub</a
+            >
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.9.0</h2>
+                <span class="release-title">Checklists, card menu and keyboard</span>
+                <time datetime="2026-10-16">October 16, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.9.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    Add a checklist to a task, see its progress on the card and tick items without opening the task.
+                  </li>
+                  <li>
+                    Save the checklists you reuse as templates on the new Checklists page, and apply them to a task or
+                    from the quick add window.
+                  </li>
+                  <li>Recurring tasks start each time with an unticked checklist.</li>
+                  <li>Right-click a card to open, duplicate, move, reschedule, tag or archive it.</li>
+                  <li>
+                    From its menu, a column can be renamed, colored, collapsed, sorted by start date or have all its
+                    tasks archived.
+                  </li>
+                  <li>
+                    Use the board from the keyboard: N for a new task, arrows to move between cards, Alt+arrows to move
+                    a card, Delete to archive it. The settings list every shortcut.
+                  </li>
+                  <li>Quick filters in the search: overdue, today, next 7 days and unfinished checklists.</li>
+                  <li>Search the archives, and expand an archived task to read its description and checklist.</li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>Click anywhere on a card to open it.</li>
+                  <li>Cards show their start date, highlighted on the day and in orange once it has passed.</li>
+                  <li>A navigation bar on the left leads to the board, checklists, archives and settings.</li>
+                  <li>
+                    The task dialog asks before discarding changes, and Save and new lets you add several tasks in a
+                    row.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.9.0"
+                  >View v1.9.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.8.0</h2>
+                <span class="release-title">Five languages and global search</span>
+                <time datetime="2026-10-13">October 13, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.8.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    NexTask is available in English, French, Spanish, Brazilian Portuguese and Simplified Chinese. It
+                    follows your system language, or the one you pick in the settings.
+                  </li>
+                  <li>
+                    A search bar in the header (Ctrl+F) finds tasks by title, description and tag, ignoring case and
+                    accents.
+                  </li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>The task dialog is more compact, with two columns and a larger title.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.8.0"
+                  >View v1.8.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.7.0</h2>
+                <span class="release-title">Markdown and automatic updates</span>
+                <time datetime="2026-10-08">October 8, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.7.0">
+                <h3>New</h3>
+                <ul>
+                  <li>Write task descriptions in Markdown, with a toolbar and a preview.</li>
+                  <li>
+                    NexTask downloads new versions in the background and installs them when you restart or quit. You can
+                    turn this off in the settings.
+                  </li>
+                  <li>Save a task with Ctrl+S or Ctrl+Enter.</li>
+                  <li>An icon marks the cards that have a description; hover it to read the beginning.</li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>Links open in your default browser.</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Saving twice in a row no longer creates the task twice.</li>
+                  <li>Cards are centered in their column again.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.7.0"
+                  >View v1.7.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.6.2</h2>
+                <span class="release-title">Order and reminder fixes</span>
+                <time datetime="2026-10-07">October 7, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.6.2">
+                <h3>Improved</h3>
+                <ul>
+                  <li>Clicking a reminder brings NexTask to the front and opens the task.</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Editing a task no longer changes the order of the cards in its column.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.6.2"
+                  >View v1.6.2 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.6.1</h2>
+                <span class="release-title">Display fixes</span> <time datetime="2026-10-06">October 6, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.6.1">
+                <h3>Fixed</h3>
+                <ul>
+                  <li>A column taller than the window can be scrolled to its last cards.</li>
+                  <li>Card titles use the full width of the card, and very long words no longer overflow.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.6.1"
+                  >View v1.6.1 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.6.0</h2>
+                <span class="release-title">Recurring tasks and quick add</span>
+                <time datetime="2026-10-04">October 4, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.6.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    Repeat a task on a schedule, including on the third Thursday or the last day of the month, or a few
+                    days after the previous one is archived.
+                  </li>
+                  <li>
+                    Have the next task created a few days ahead, and pause, resume or stop a series from the settings.
+                  </li>
+                  <li>Add a task from any application with a global keyboard shortcut (Ctrl+Alt+N on Windows).</li>
+                  <li>Undo an archive or a permanent deletion from the message that appears, or with Ctrl+Z.</li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>
+                    The settings page has a menu to jump to each section, and scrollbars are thinner and match the
+                    theme.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.6.0"
+                  >View v1.6.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.5.0</h2>
+                <span class="release-title">A full settings page</span>
+                <time datetime="2026-10-02">October 2, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.5.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    A settings page, opened from the header: theme that follows the system, interface size, versions
+                    offered for tasks, tags, and a reset to defaults.
+                  </li>
+                  <li>
+                    An archives page to restore archived tasks or delete them for good, with an optional automatic
+                    purge.
+                  </li>
+                  <li>Export and import your data, with an optional daily backup that keeps the last seven copies.</li>
+                  <li>
+                    Keep NexTask running in the notification area and launch it when you log in, so you don't miss a
+                    reminder.
+                  </li>
+                  <li>Turn reminders off, or choose whether they stay on screen or fade out.</li>
+                  <li>
+                    More options: confirm before archiving, add new tasks at the top or bottom, remember the tag filter,
+                    reopen the window where you left it.
+                  </li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>Deleting a column that still holds tasks asks for confirmation.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.5.0"
+                  >View v1.5.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.4.0</h2>
+                <span class="release-title">Tags</span> <time datetime="2026-10-01">October 1, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.4.0">
+                <h3>New</h3>
+                <ul>
+                  <li>
+                    Add colored tags to your tasks: create, rename, recolor or delete them from the task, and see them
+                    on the cards.
+                  </li>
+                  <li>Filter the board by tag.</li>
+                  <li>Each column shows its number of cards.</li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>Eight color themes, each with matching grays, replace the previous sixteen colors.</li>
+                  <li>Drag and drop is smoother, and a card can be dropped anywhere along a column.</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Dragging a card no longer selects the text of the board.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.4.0"
+                  >View v1.4.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.3.0</h2>
+                <span class="release-title">More reliable saving</span>
+                <time datetime="2026-09-29">September 29, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.3.0">
+                <h3>Improved</h3>
+                <ul>
+                  <li>When a change cannot be saved, NexTask tells you and puts the board back as it was.</li>
+                  <li>If the board fails to load, an error message with a retry button appears.</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Moving columns several times in a row now keeps the right order.</li>
+                  <li>Tasks no longer disappear from the board after it has been open for a while.</li>
+                  <li>Database updates and column deletions are applied completely or not at all.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.3.0"
+                  >View v1.3.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.2.0</h2>
+                <span class="release-title">Board fixes</span> <time datetime="2026-09-28">September 28, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.2.0">
+                <h3>Improved</h3>
+                <ul>
+                  <li>The task form checks your input and points out a missing title.</li>
+                  <li>Double-clicking a column name selects it, ready to be replaced.</li>
+                </ul>
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Moving a card and then putting it back where it was is saved correctly.</li>
+                  <li>Archiving or editing a card right after moving it now works as expected.</li>
+                  <li>Clearing the start date of a task is now saved.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.2.0"
+                  >View v1.2.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.1.2</h2>
+                <span class="release-title">Reminders that stay on screen</span>
+                <time datetime="2026-09-16">September 16, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.1.2">
+                <h3>Improved</h3>
+                <ul>
+                  <li>
+                    On Windows, reminders stay on screen until you dismiss or click them, instead of vanishing after a
+                    few seconds.
+                  </li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.1.2"
+                  >View v1.1.2 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.1.1</h2>
+                <span class="release-title">One window at a time</span>
+                <time datetime="2026-08-31">August 31, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.1.1">
+                <h3>Fixed</h3>
+                <ul>
+                  <li>NexTask can no longer be opened several times at once.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.1.1"
+                  >View v1.1.1 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.1.0</h2>
+                <span class="release-title">Reminders</span> <time datetime="2026-08-30">August 30, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.1.0">
+                <h3>New</h3>
+                <ul>
+                  <li>Give a task a start date and get a desktop notification when it arrives.</li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>The app has its own icon.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.1.0"
+                  >View v1.1.0 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.0.2</h2>
+                <span class="release-title">Settings that are remembered</span>
+                <time datetime="2026-04-07">April 7, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.0.2">
+                <h3>New</h3>
+                <ul>
+                  <li>A new installation starts with ready-made columns.</li>
+                </ul>
+                <h3>Improved</h3>
+                <ul>
+                  <li>The light or dark theme and the accent color are kept when you restart the app.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.0.2"
+                  >View v1.0.2 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.0.1</h2>
+                <span class="release-title">Drag and drop fix</span> <time datetime="2026-04-01">April 1, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.0.1">
+                <h3>Fixed</h3>
+                <ul>
+                  <li>Tasks no longer disappear after being moved or archived.</li>
+                </ul>
+                <a class="release-link" href="https://github.com/Daarunia/NexTask/releases/tag/v1.0.1"
+                  >View v1.0.1 on GitHub</a
+                >
+              </div>
+            </details>
+          </li>
+
+          <li class="release">
+            <details>
+              <summary class="release-head">
+                <h2>1.0.0</h2>
+                <span class="release-title">First version</span> <time datetime="2026-03-31">March 31, 2026</time>
+              </summary>
+              <div class="release-body" id="v1.0.0">
+                <h3>New</h3>
+                <ul>
+                  <li>A Kanban board on your desktop: create, edit, archive and drag tasks between columns.</li>
+                  <li>Create, rename, reorder and delete columns.</li>
+                  <li>Light and dark themes, with the accent color of your choice.</li>
+                  <li>Your data is stored in a local database, on your computer.</li>
+                </ul>
+              </div>
+            </details>
+          </li>
+        </ol>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>NexTask · Apache 2.0 · Made by <a href="https://github.com/Daarunia">Daarunia</a></span>
+        <nav aria-label="Footer">
+          <a href="https://github.com/Daarunia/NexTask">Source code</a>
+          <a href="changelog.html">Release notes</a>
+          <a href="https://github.com/Daarunia/NexTask/issues">Report an issue</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      // Repli pour les navigateurs qui ne déplient pas eux-mêmes la version visée par l'ancre
+      function openTarget() {
+        const target = document.getElementById(location.hash.slice(1))
+        const details = target && target.closest('details')
+        if (details && !details.open) {
+          details.open = true
+          target.scrollIntoView()
+        }
+      }
+      addEventListener('hashchange', openTarget)
+      openTarget()
+    </script>
+  </body>
+</html>

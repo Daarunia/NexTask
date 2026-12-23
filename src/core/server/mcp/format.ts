@@ -1,11 +1,12 @@
 import { dayKey } from '../../shared/day.helper.js'
 import { descriptionExcerpt } from '../../shared/description.helper.js'
+import type { PriorityLevel } from '../../shared/task.constants.js'
 import { boardName, stageName, type Workspace } from './resolve.js'
-import type { ApiTask } from './types.js'
+import type { ApiNote, ApiNoteBacklinks, ApiTask } from './types.js'
 
 /**
- * Mise en forme des tâches pour l'assistant : JSON compact, noms à la place
- * des ids de tableau et de colonne, dates locales, champs vides omis.
+ * Mise en forme des tâches et des notes pour l'assistant : JSON compact, noms à
+ * la place des ids de tableau et de colonne, dates locales, champs vides omis.
  */
 
 /** Longueur de l'extrait de description dans une liste. */
@@ -57,6 +58,15 @@ function checklistProgress(task: ApiTask): string | null {
 }
 
 /**
+ * Priorité de la tâche, null sans priorité (champ alors omis).
+ *
+ * @param task Tâche
+ */
+function priorityLevel(task: ApiTask): PriorityLevel | null {
+  return task.priority === 'none' ? null : task.priority
+}
+
+/**
  * Tâche dans une liste : l'essentiel, avec un extrait de description.
  *
  * @param task Tâche
@@ -71,6 +81,8 @@ export function taskSummary(task: ApiTask, workspace: Workspace, excerpt?: strin
     column: stageName(workspace, task.stageId),
     archivedAt: task.isHistorized && task.historizationDate ? localIso(task.historizationDate) : null,
     date: task.startDate ? localIso(task.startDate) : null,
+    dueDate: task.dueDate,
+    priority: priorityLevel(task),
     tags: (task.tags ?? []).map((tag) => tag.name),
     checklist: checklistProgress(task),
     recurring: task.recurrenceId === null ? null : true,
@@ -94,7 +106,9 @@ export function taskDetail(task: ApiTask, workspace: Workspace) {
     archived: task.isHistorized,
     archivedAt: task.historizationDate ? localIso(task.historizationDate) : null,
     date: task.startDate ? localIso(task.startDate) : null,
+    dueDate: task.dueDate,
     version: task.version,
+    priority: priorityLevel(task),
     tags: (task.tags ?? []).map((tag) => tag.name),
     description: task.description || null,
     checklist: (task.checklist?.items ?? []).map((item) => ({ id: item.id, text: item.text, done: item.isChecked })),
@@ -111,6 +125,51 @@ export function taskDetail(task: ApiTask, workspace: Workspace) {
       : null,
     createdAt: localIso(task.createdAt),
     updatedAt: localIso(task.updatedAt),
+  })
+}
+
+/**
+ * Note dans une liste : l'essentiel, avec un extrait du contenu.
+ *
+ * @param note Note
+ * @param excerpt Extrait à montrer à la place du début du contenu (mots trouvés)
+ */
+export function noteSummary(note: ApiNote, excerpt?: string) {
+  return compact({
+    id: note.id,
+    title: note.title,
+    pinned: note.isPinned || null,
+    updatedAt: localIso(note.updatedAt),
+    mentionedByTasks: note.mentionCount || null,
+    excerpt: excerpt || descriptionExcerpt(note.content, LIST_EXCERPT_LENGTH) || null,
+  })
+}
+
+/**
+ * Note complète : contenu Markdown, tâches et notes qui la mentionnent.
+ *
+ * @param note Note
+ * @param backlinks Tâches et notes qui la mentionnent
+ * @param workspace Tableaux et colonnes, pour les noms
+ */
+export function noteDetail(note: ApiNote, backlinks: ApiNoteBacklinks, workspace: Workspace) {
+  return compact({
+    id: note.id,
+    title: note.title,
+    pinned: note.isPinned,
+    content: note.content || null,
+    mentionedByTasks: backlinks.tasks.map((task) =>
+      compact({
+        id: task.id,
+        title: task.title,
+        board: boardName(workspace, task.boardId),
+        column: stageName(workspace, task.stageId),
+        archived: task.isHistorized || null,
+      }),
+    ),
+    mentionedByNotes: backlinks.notes.map(({ id, title }) => ({ id, title })),
+    createdAt: localIso(note.createdAt),
+    updatedAt: localIso(note.updatedAt),
   })
 }
 

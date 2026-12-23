@@ -14,6 +14,7 @@ export const pt: MainMessages = {
     title: { one: 'Tarefa para começar ({count})', other: 'Tarefas para começar ({count})' },
     more: { one: '… e mais {count}', other: '… e mais {count}' },
     dismiss: 'Fechar',
+    snooze: { tenMinutes: '+10 min', oneHour: '+1 h', tomorrow: 'Amanhã' },
   },
   startup: {
     errorTitle: 'O NexTask não pode iniciar',
@@ -116,6 +117,7 @@ export const pt: MainMessages = {
     templateChecklistClamped: 'Modelo “{name}” reduzido a {maxItems} itens de no máximo {maxLength} caracteres',
     templateNameTruncated: 'Nome de modelo encurtado para {maxLength} caracteres (“{name}”)',
     duplicateTemplateName: 'Vários modelos se chamam “{name}”, apenas o primeiro é importado',
+    duplicateSavedFilterName: 'Vários filtros guardados se chamam “{name}”, apenas o primeiro é importado',
     documentFileMissing: 'O documento “{name}” da tarefa {id} não está no arquivo e não foi importado',
   },
 }

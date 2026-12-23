@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/server'
 import type { ToolContext } from './context.js'
 import { registerPrompts } from './prompts.js'
 import { registerDocumentTools } from './tools/documents.js'
+import { registerNoteTools } from './tools/notes.js'
 import { registerReadTools } from './tools/read.js'
 import { registerWriteTools } from './tools/write.js'
 
@@ -46,12 +47,16 @@ export const MCP_INSTRUCTIONS = [
   "NexTask is the user's offline Kanban task manager, used as a second brain: tasks, notes, ideas and plans.",
   'Boards contain columns (ordered left to right); columns contain tasks. Archived tasks are done tasks: they leave ' +
     'their column but keep their board, and stay searchable.',
-  'A task has a title, a Markdown description, an optional date (planned start, with a reminder), tags, a checklist, ' +
-    'attached documents, and may be an occurrence of a recurring series.',
+  'A task has a title, a Markdown description, an optional date (planned start, with a reminder), an optional ' +
+    'dueDate (deadline, a day without time, never before the start day), an optional priority (low, medium or high), ' +
+    'tags, a checklist, attached documents, and may be an occurrence of a recurring series. A task is overdue once ' +
+    'its dueDate is over or, without a dueDate, once its start day is over.',
+  'Notes are separate from tasks: Markdown pages for lasting reference content, found with `search_notes` and read ' +
+    'with `get_note`. A task description or a note mentions a note with a `[Title](note:<id>)` link.',
   'Boards, columns and tags are referred to by name (case and accents ignored) or id. Call `overview` first to ' +
     'learn them. Dates are local time with their UTC offset.',
-  'Use `capture` for anything the user mentions in passing, `search_tasks` before creating to avoid duplicates, and ' +
-    'prefer `archive_task` once something is done. Nothing can be deleted from here.',
+  'Use `capture` for anything the user mentions in passing, `search_tasks` or `search_notes` before creating to ' +
+    'avoid duplicates, and prefer `archive_task` once something is done. Nothing can be deleted from here.',
 ].join('\n')
 
 /**
@@ -75,6 +80,7 @@ export function createMcpServer(context: ToolContext, version: string, icons: Mc
   registerReadTools(server, context)
   registerWriteTools(server, context)
   registerDocumentTools(server, context)
+  registerNoteTools(server, context)
   registerPrompts(server)
   return server
 }

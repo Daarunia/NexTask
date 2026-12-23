@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/server'
-import { dayKey, dayOffset } from '../../../shared/day.helper.js'
+import { dayKey, parseDayKey } from '../../../shared/day.helper.js'
+import { isOverdue, lateAfter } from '../../../shared/dueDate.helper.js'
 import { projectOccurrences } from '../../../shared/occurrence.helper.js'
 import {
   normalizeSearchText,
@@ -10,6 +11,7 @@ import {
   taskMatchExcerpt,
   taskSearchText,
 } from '../../../shared/search.helper.js'
+import { TASK_PRIORITIES } from '../../../shared/task.constants.js'
 import { runTool, type ToolContext } from '../context.js'
 import { localIso, taskDetail, taskSummary } from '../format.js'
 import { loadWorkspace, resolveBoard, resolveStage, resolveTags, stagesOf, type Workspace } from '../resolve.js'
@@ -98,7 +100,11 @@ const searchSchema = z.object({
   status: z
     .enum(TASK_STATUSES)
     .optional()
-    .describe('overdue: date before today; today; upcoming: date in the next 7 days; checklist: unchecked items left'),
+    .describe(
+      'overdue: dueDate before today, or date before today without a dueDate; today: date or dueDate today; ' +
+        'upcoming: date or dueDate in the next 7 days; checklist: unchecked items left',
+    ),
+  priority: z.enum(TASK_PRIORITIES).optional().describe('Exact priority; none: tasks without a priority'),
   archived: z.enum(ARCHIVED_MODES).default('exclude').describe('exclude (default), only, or include'),
   archivedWithinDays: z
     .number()
@@ -179,6 +185,7 @@ async function searchTasks(context: ToolContext, args: z.output<typeof searchSch
       (!stage || task.stageId === stage.id) &&
       tagIds.every((id) => task.tags?.some((tag) => tag.id === id)) &&
       (!args.status || taskHasStatus(task, args.status, at)) &&
+      (!args.priority || task.priority === args.priority) &&
       (!archivedSince || (!!task.historizationDate && new Date(task.historizationDate) >= archivedSince)) &&
       (!updatedBefore || new Date(task.updatedAt) <= updatedBefore) &&
       terms.every((term) => taskSearchText(task).includes(term)),
@@ -203,7 +210,21 @@ async function searchTasks(context: ToolContext, args: z.output<typeof searchSch
 }
 
 /**
+ * Tâches dont l'échéance tombe un autre jour que leur début.
+ *
+ * @param tasks Tâches actives
+ */
+function separateDueDates(tasks: ApiTask[]): { task: ApiTask; dueDate: string }[] {
+  return tasks.flatMap((task) => {
+    const { startDate, dueDate } = task
+    if (!dueDate || (startDate && dayKey(new Date(startDate)) === dueDate)) return []
+    return [{ task, dueDate }]
+  })
+}
+
+/**
  * Agenda : tâches en retard, puis tâches datées et occurrences à venir par jour.
+ * Une tâche figure au jour de son début et à celui de son échéance.
  *
  * @param context Contexte de l'outil
  * @param args Période et tableau
@@ -221,10 +242,14 @@ async function agenda({ api, now }: ToolContext, args: z.output<typeof agendaSch
   const start = new Date(year, month - 1, day)
   const end = new Date(year, month - 1, day + args.days)
 
-  const dated = tasks
-    .filter((task) => task.startDate && (!board || task.boardId === board.id))
+  const kept = tasks.filter((task) => !board || task.boardId === board.id)
+  const lateTime = (task: ApiTask) => lateAfter(task)?.getTime() ?? Infinity
+  const overdue = kept.filter((task) => isOverdue(task, at)).sort((a, b) => lateTime(a) - lateTime(b))
+  const late = new Set(overdue)
+  const active = kept.filter((task) => !late.has(task))
+  const starting = active
+    .filter((task) => task.startDate)
     .sort((a, b) => (a.startDate as string).localeCompare(b.startDate as string))
-  const overdue = dated.filter((task) => dayOffset(new Date(task.startDate as string), at) < 0)
 
   const days = new Map<string, { tasks: ApiTask[]; occurrences: { series: number; title: string; time: string }[] }>()
   const dayOf = (key: string) => {
@@ -232,9 +257,14 @@ async function agenda({ api, now }: ToolContext, args: z.output<typeof agendaSch
     return days.get(key) as { tasks: ApiTask[]; occurrences: { series: number; title: string; time: string }[] }
   }
 
-  for (const task of dated) {
+  for (const task of starting) {
     const date = new Date(task.startDate as string)
-    if (date >= start && date < end && !overdue.includes(task)) dayOf(dayKey(date)).tasks.push(task)
+    if (date >= start && date < end) dayOf(dayKey(date)).tasks.push(task)
+  }
+  // Échéances après les débuts du même jour, une seule fois pour une tâche qui y a les deux
+  for (const { task, dueDate } of separateDueDates(active)) {
+    const date = parseDayKey(dueDate)
+    if (date >= start && date < end) dayOf(dueDate).tasks.push(task)
   }
   for (const item of series) {
     if (board && item.boardId !== board.id) continue
@@ -287,8 +317,9 @@ export function registerReadTools(server: McpServer, context: ToolContext): void
       title: 'Search tasks',
       description:
         'Find tasks by words (title, description, checklist; case and accents ignored, all words required), board, ' +
-        'column, tags (all required) and status. Active tasks only unless `archived` says otherwise. Archived tasks ' +
-        'are done tasks: search them to recall past work. Returns summaries; call get_task for the full content.',
+        'column, tags (all required), status and priority. Active tasks only unless `archived` says otherwise. ' +
+        'Archived tasks are done tasks: search them to recall past work. Returns summaries; call get_task for the ' +
+        'full content.',
       inputSchema: searchSchema,
       annotations: READ_ONLY,
     },
@@ -300,8 +331,8 @@ export function registerReadTools(server: McpServer, context: ToolContext): void
     {
       title: 'Get task',
       description:
-        'Full content of a task: Markdown description, checklist items with their ids, tags, attached documents, ' +
-        'recurrence and dates.',
+        'Full content of a task: Markdown description, checklist items with their ids, priority, tags, attached ' +
+        'documents, recurrence, start date and dueDate (deadline).',
       inputSchema: z.object({ id: z.number().int().describe('Task id') }),
       annotations: READ_ONLY,
     },
@@ -317,8 +348,9 @@ export function registerReadTools(server: McpServer, context: ToolContext): void
     {
       title: 'Agenda',
       description:
-        'Overdue active tasks, then for each day of the period the dated tasks and the upcoming occurrences of ' +
-        'recurring series (not created yet). Days without anything are left out.',
+        'Overdue active tasks, then for each day of the period the tasks that start or are due on it (compare their ' +
+        '`date` and `dueDate`) and the upcoming occurrences of recurring series (not created yet). Days without ' +
+        'anything are left out.',
       inputSchema: agendaSchema,
       annotations: READ_ONLY,
     },

@@ -101,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import type { Component } from 'vue'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
@@ -113,6 +113,7 @@ import type { Note, NoteChanges } from '../../types/note.types'
 import { getLogger } from '../../utils/logger'
 import { useErrorToast, useSuccessToast } from '../../utils/toast.helper'
 import { shortDateLabel } from '../../utils/date.helper'
+import { mergeNoteDraft, type NoteText } from '../../utils/noteDraft.helper'
 import { NOTE_TITLE_MAX_LENGTH } from '@core/shared/note.constants'
 import { noteMention } from '@core/shared/note.helper'
 
@@ -127,20 +128,17 @@ import { noteMention } from '@core/shared/note.helper'
  * comme la fermeture de la fenêtre (cf. api.patchOnUnload). Un titre vide
  * n'est pas envoyé, l'erreur s'affiche sous le champ et le contenu continue
  * de s'enregistrer.
+ *
+ * Une modification venue d'ailleurs (assistant IA) remplace les champs sans
+ * saisie en attente, et ne touche pas à ceux en cours de saisie.
  */
 
 /** Délai entre la dernière modification et l'enregistrement. */
 const SAVE_DELAY = 600
 
-/** Contenu d'une note tel que le serveur le connaît, ou le connaîtra. */
-interface Snapshot {
-  title: string
-  content: string
-}
-
 const props = withDefaults(
   defineProps<{
-    note: Note // note lue à l'ouverture, le brouillon vit ensuite ici
+    note: Note // note du cache, le brouillon vit ici
     autofocusTitle?: boolean // curseur placé dans le titre, texte sélectionné (nouvelle note)
     withBacklinks?: boolean // tâches et notes qui la mentionnent, à droite (page Notes)
     withActions?: boolean // menu ⋯ (suppression)
@@ -174,8 +172,9 @@ const titleError = ref('')
 
 // État de l'enregistrement
 const status = ref<'saved' | 'saving' | 'error'>('saved')
-let confirmed: Snapshot = snapshotOf(props.note) // dernier état accepté par le serveur
-let expected: Snapshot = confirmed // état du serveur une fois les requêtes en cours terminées
+let confirmed: NoteText = snapshotOf(props.note) // dernier état accepté par le serveur
+let confirmedAt = props.note.updatedAt // date de cet état
+let expected: NoteText = confirmed // état du serveur une fois les requêtes en cours terminées
 let timer: ReturnType<typeof setTimeout> | undefined
 let queue: Promise<void> = Promise.resolve()
 let inFlight = 0
@@ -205,7 +204,7 @@ const menuItems = computed(() => [
  * Contenu d'une note renvoyée par le serveur
  * @param note Note
  */
-function snapshotOf(note: Note): Snapshot {
+function snapshotOf(note: Note): NoteText {
   return { title: note.title, content: note.content }
 }
 
@@ -214,7 +213,7 @@ function snapshotOf(note: Note): Snapshot {
  * @param base État supposé du serveur
  * @returns Les champs changés (vide si rien à envoyer) et le motif de refus du titre
  */
-function changesFrom(base: Snapshot): { changes: NoteChanges; problem: string } {
+function changesFrom(base: NoteText): { changes: NoteChanges; problem: string } {
   const changes: NoteChanges = {}
   const cleanTitle = title.value.trim()
   const problem = cleanTitle ? '' : t('notes.titleRequired')
@@ -222,6 +221,26 @@ function changesFrom(base: Snapshot): { changes: NoteChanges; problem: string } 
   if (content.value !== base.content) changes.content = content.value
   return { changes, problem }
 }
+
+/**
+ * Reprend dans le brouillon une note modifiée ailleurs. Sans cela, la
+ * prochaine saisie renverrait l'ancien contenu entier par-dessus.
+ * Attend la fin des enregistrements en cours (cf. send), et ignore une
+ * lecture plus ancienne que le dernier état accepté.
+ * @param note Note du serveur
+ */
+function adoptServerNote(note: Note) {
+  if (discarded || inFlight > 0 || note.updatedAt < confirmedAt) return
+  const server = snapshotOf(note)
+  const merged = mergeNoteDraft({ title: title.value, content: content.value }, expected, server)
+  title.value = merged.title
+  content.value = merged.content
+  confirmed = server
+  confirmedAt = note.updatedAt
+  expected = server
+}
+
+watch(() => props.note, adoptServerNote)
 
 /**
  * Met à jour l'indicateur d'enregistrement
@@ -270,8 +289,11 @@ function flush(): Promise<void> {
  * @param changes Champs changés
  */
 async function send(id: number, changes: NoteChanges) {
+  let saved: Note | undefined
   try {
-    confirmed = snapshotOf(await store.updateNote(id, changes))
+    saved = await store.updateNote(id, changes)
+    confirmed = snapshotOf(saved)
+    confirmedAt = saved.updatedAt
     failed = false
   } catch (error) {
     // Le serveur n'a rien écrit, la prochaine modification renverra tout ce qui manque
@@ -282,6 +304,8 @@ async function send(id: number, changes: NoteChanges) {
   } finally {
     inFlight--
   }
+  // Champs modifiés ailleurs pendant l'enregistrement
+  if (saved) adoptServerNote(saved)
   refreshStatus()
 }
 

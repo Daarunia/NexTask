@@ -1,5 +1,6 @@
 import type { Task } from '../types/task.types'
 import { normalizeSearchText, taskHasStatus, taskSearchText, type TaskStatus } from '@core/shared/search.helper'
+import type { PriorityLevel } from '@core/shared/task.constants'
 
 // Mots, états et extraits de la recherche, partagés avec le serveur MCP (outil search_tasks)
 export {
@@ -17,23 +18,26 @@ export {
 /**
  * Vrai si la tâche passe le filtre du board. Elle contient tous les mots
  * (titre, description ou points de la checklist), ET porte au moins un des
- * tags sélectionnés, ET est dans au moins un des états sélectionnés. Sans
- * mots, tags ni états, toute tâche passe.
+ * tags sélectionnés, ET est dans au moins un des états sélectionnés, ET a une
+ * des priorités sélectionnées. Sans mots, tags, états ni priorités, toute tâche passe.
  * @param task Tâche à tester
  * @param terms Mots normalisés (cf. `searchTerms`)
  * @param tagIds Ids des tags sélectionnés (OU logique)
  * @param statuses États sélectionnés (OU logique)
- * @param now Maintenant, pour les états liés à la date de début
+ * @param priorities Priorités sélectionnées (OU logique)
+ * @param now Maintenant, pour les états liés à la date de début et à l'échéance
  */
 export function taskMatchesFilter(
   task: Task,
   terms: string[],
   tagIds: readonly number[],
   statuses: readonly TaskStatus[] = [],
+  priorities: readonly PriorityLevel[] = [],
   now = new Date(),
 ): boolean {
   if (tagIds.length && !task.tags?.some((tag) => tagIds.includes(tag.id))) return false
   if (statuses.length && !statuses.some((status) => taskHasStatus(task, status, now))) return false
+  if (priorities.length && !(priorities as readonly Task['priority'][]).includes(task.priority)) return false
   if (!terms.length) return true
 
   const text = taskSearchText(task)

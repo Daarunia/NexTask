@@ -1,12 +1,13 @@
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client'
 import { ApiError, type Api, type WriteMethod } from '@core/server/mcp/api'
 import { createMcpServer } from '@core/server/mcp/server'
-import type { ApiBoard, ApiRecurrence, ApiStage, ApiTag, ApiTask } from '@core/server/mcp/types'
+import { mentionsNote } from '@core/shared/note.helper'
+import type { ApiBoard, ApiNote, ApiRecurrence, ApiStage, ApiTag, ApiTask } from '@core/server/mcp/types'
 
 /**
- * Fausse API pour les tests des outils MCP : tableaux, colonnes, tâches et
- * tags en mémoire, routes de lecture et d'écriture réduites à ce que les
- * outils appellent. Chaque écriture est notée dans `writes`.
+ * Fausse API pour les tests des outils MCP : tableaux, colonnes, tâches,
+ * tags et notes en mémoire, routes de lecture et d'écriture réduites à ce que
+ * les outils appellent. Chaque écriture est notée dans `writes`.
  */
 
 /** Écriture reçue par la fausse API. */
@@ -27,12 +28,14 @@ export function task(overrides: Partial<ApiTask> & Pick<ApiTask, 'id' | 'title'>
   return {
     description: '',
     version: '1.0',
+    priority: 'none',
     position: 0,
     isHistorized: false,
     historizationDate: null,
     stageId: 10,
     boardId: 1,
     startDate: null,
+    dueDate: null,
     createdAt: '2026-11-01T09:00:00.000Z',
     updatedAt: '2026-11-18T09:00:00.000Z',
     tags: [],
@@ -40,6 +43,21 @@ export function task(overrides: Partial<ApiTask> & Pick<ApiTask, 'id' | 'title'>
     recurrence: null,
     checklist: null,
     documents: [],
+    ...overrides,
+  }
+}
+
+/**
+ * Note de test.
+ * @param overrides Champs à remplacer
+ */
+export function note(overrides: Partial<ApiNote> & Pick<ApiNote, 'id' | 'title'>): ApiNote {
+  return {
+    content: '',
+    isPinned: false,
+    createdAt: '2026-11-01T09:00:00.000Z',
+    updatedAt: '2026-11-18T09:00:00.000Z',
+    mentionCount: 0,
     ...overrides,
   }
 }
@@ -53,6 +71,7 @@ export interface FakeData {
   recurrences?: ApiRecurrence[]
   templates?: { id: number; name: string; items: { text: string }[] }[]
   documents?: Record<number, Buffer>
+  notes?: ApiNote[] // dans l'ordre de l'API : épinglées, puis les plus récentes
 }
 
 /** Deux tableaux, dont deux colonnes « À faire » : de quoi tester les ambiguïtés. */
@@ -76,6 +95,7 @@ export class FakeApi implements Api {
   recurrences: ApiRecurrence[]
   templates: NonNullable<FakeData['templates']>
   documents: Record<number, Buffer>
+  notes: ApiNote[]
   writes: Write[] = []
   private nextId = 1000
 
@@ -87,6 +107,7 @@ export class FakeApi implements Api {
     this.recurrences = data.recurrences ?? []
     this.templates = data.templates ?? []
     this.documents = data.documents ?? {}
+    this.notes = data.notes ?? []
   }
 
   /**
@@ -96,6 +117,16 @@ export class FakeApi implements Api {
   private find(id: number): ApiTask {
     const found = this.tasks.find((item) => item.id === id)
     if (!found) throw new ApiError(404, 'Tâche non trouvée')
+    return found
+  }
+
+  /**
+   * Note par id, 404 sinon.
+   * @param id Id de la note
+   */
+  private findNote(id: number): ApiNote {
+    const found = this.notes.find((item) => item.id === id)
+    if (!found) throw new ApiError(404, 'Note non trouvée')
     return found
   }
 
@@ -120,6 +151,7 @@ export class FakeApi implements Api {
     if (path === '/tags') return this.tags as T
     if (path === '/recurrences') return this.recurrences as T
     if (path === '/checklist-templates') return this.templates as T
+    if (path === '/notes') return this.notes as T
     if (path === '/stages') {
       return this.stages.map((stage) => ({
         ...stage,
@@ -133,6 +165,14 @@ export class FakeApi implements Api {
     }
     const one = /^\/tasks\/(\d+)$/.exec(path)
     if (one) return this.find(Number(one[1])) as T
+    const backlinks = /^\/notes\/(\d+)\/backlinks$/.exec(path)
+    if (backlinks) {
+      const { id } = this.findNote(Number(backlinks[1]))
+      return {
+        tasks: this.tasks.filter((item) => mentionsNote(item.description, id)),
+        notes: this.notes.filter((item) => item.id !== id && mentionsNote(item.content, id)),
+      } as T
+    }
     throw new ApiError(404, `Route inconnue : ${url}`)
   }
 
@@ -157,6 +197,8 @@ export class FakeApi implements Api {
         stageId,
         boardId: this.stages.find((stage) => stage.id === stageId)?.boardId ?? null,
         startDate: (data.startDate as string) ?? null,
+        dueDate: (data.dueDate as string) ?? null,
+        priority: (data.priority as ApiTask['priority']) ?? 'none',
         tags: this.tagsNamed((data.tags as string[]) ?? []),
         checklist: data.checklistItems
           ? {
@@ -170,6 +212,14 @@ export class FakeApi implements Api {
       this.tasks.push(created)
       return created as T
     }
+
+    if (method === 'POST' && path === '/notes') {
+      const created = note({ id: this.nextId++, ...(data as Pick<ApiNote, 'title'>) })
+      this.notes.push(created)
+      return created as T
+    }
+    const oneNote = /^\/notes\/(\d+)$/.exec(path)
+    if (method === 'PATCH' && oneNote) return Object.assign(this.findNote(Number(oneNote[1])), data) as T
 
     const one = /^\/tasks\/(\d+)(\/\w+)?$/.exec(path)
     if (!one) throw new ApiError(404, `Route inconnue : ${url}`)

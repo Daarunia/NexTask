@@ -133,6 +133,22 @@ export class PlanningPage {
   }
 
   /**
+   * Repère de priorité d'une carte de la grille, absent sans priorité.
+   * @param title Titre
+   */
+  eventPriority(title: string): Locator {
+    return this.event(title).getByTestId('planning-card-priority')
+  }
+
+  /**
+   * Repère d'échéance d'une carte, de la grille ou du panneau, absent sans échéance.
+   * @param card Carte
+   */
+  cardDueDate(card: Locator): Locator {
+    return card.getByTestId('planning-card-due-date')
+  }
+
+  /**
    * Carte d'un jour par le titre de sa tâche.
    * @param date Jour
    * @param title Titre

@@ -1,4 +1,4 @@
-import { dayOffset } from '@core/shared/day.helper'
+import { DEFAULT_START_HOUR, dayOffset } from '@core/shared/day.helper'
 import { intlLocale } from '../i18n'
 import type { Task } from '../types/task.types'
 
@@ -19,6 +19,28 @@ function capitalize(text: string): string {
 }
 
 /**
+ * Jour seul d'une date, au format court des cartes : « Demain », « 22 oct. »,
+ * avec l'année si ce n'est pas l'année en cours.
+ * @param date Date affichée
+ * @param now Maintenant
+ */
+export function shortDayLabel(date: Date, now: Date): string {
+  const locale = intlLocale()
+  const offset = dayOffset(date, now)
+
+  if (Math.abs(offset) <= 1) {
+    return capitalize(new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(offset, 'day'))
+  }
+
+  const sameYear = date.getFullYear() === now.getFullYear()
+  return new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  }).format(date)
+}
+
+/**
  * Libellé court d'une date pour une carte. Hier, aujourd'hui et demain sont
  * écrits en toutes lettres avec l'heure, les autres dates en jour et mois
  * (« 22 oct., 09:00 »), avec l'année si ce n'est pas l'année en cours.
@@ -26,22 +48,9 @@ function capitalize(text: string): string {
  * @param now Maintenant
  */
 export function shortDateLabel(date: Date, now: Date): string {
-  const locale = intlLocale()
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(date)
-  const offset = dayOffset(date, now)
-
-  if (Math.abs(offset) <= 1) {
-    const day = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(offset, 'day')
-    return `${capitalize(day)}, ${time}`
-  }
-
-  const sameYear = date.getFullYear() === now.getFullYear()
-  const day = new Intl.DateTimeFormat(locale, {
-    day: 'numeric',
-    month: 'short',
-    ...(sameYear ? {} : { year: 'numeric' }),
-  }).format(date)
-  return sameYear ? `${day}, ${time}` : day
+  const day = shortDayLabel(date, now)
+  const isNear = Math.abs(dayOffset(date, now)) <= 1
+  return isNear || date.getFullYear() === now.getFullYear() ? `${day}, ${timeLabel(date)}` : day
 }
 
 /**
@@ -69,9 +78,6 @@ export function longDateLabel(date: Date): string {
 
 /** Jours proposés pour replanifier une tâche depuis sa carte. */
 export type QuickDay = 'today' | 'tomorrow' | 'nextMonday'
-
-// Heure donnée à une tâche qui n'en avait pas, comme dans le dialogue
-export const DEFAULT_START_HOUR = 9
 
 /**
  * Nouvelle date de début d'une tâche replanifiée sur un jour proposé : ce jour,

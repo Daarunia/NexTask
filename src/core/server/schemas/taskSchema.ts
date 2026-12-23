@@ -2,6 +2,17 @@ import { tagSchema } from './tagSchema.js'
 import { taskRecurrenceSchema } from './recurrenceSchema.js'
 import { taskChecklistSchema } from './checklistSchema.js'
 import { documentSchema } from './documentSchema.js'
+import { TASK_PRIORITIES } from '../../shared/task.constants.js'
+import { DUE_DATE_PATTERN } from '../../shared/dueDate.helper.js'
+
+/** Priorité reçue par l'API : à la création, à la modification et dans un export. */
+export const taskPrioritySchema = { type: 'string', enum: [...TASK_PRIORITIES] }
+
+/**
+ * Échéance reçue par l'API : jour `YYYY-MM-DD` réel (le format `date` refuse un
+ * 30 février), sans heure, ou null.
+ */
+export const taskDueDateSchema = { type: ['string', 'null'], format: 'date', pattern: DUE_DATE_PATTERN }
 
 export const taskSchema = {
   type: 'object',
@@ -10,6 +21,8 @@ export const taskSchema = {
     version: { type: 'string' },
     description: { type: 'string' },
     title: { type: 'string' },
+    // none | low | medium | high
+    priority: { type: 'string' },
     position: { type: 'integer' },
     isHistorized: { type: 'boolean' },
     historizationDate: { type: ['string', 'null'], format: 'date-time' },
@@ -20,7 +33,11 @@ export const taskSchema = {
     // déclarer ici, sinon Fastify le retire de toutes les réponses (GET /stages compris)
     boardId: { type: ['integer', 'null'] },
     startDate: { type: ['string', 'null'], format: 'date-time' },
+    // Échéance, jour local `YYYY-MM-DD` rendu tel quel
+    dueDate: { type: ['string', 'null'] },
     notifiedAt: { type: ['string', 'null'], format: 'date-time' },
+    // Rappel reporté depuis la notification, null sans report en attente
+    remindAt: { type: ['string', 'null'], format: 'date-time' },
     createdAt: { type: 'string', format: 'date-time' },
     updatedAt: { type: 'string', format: 'date-time' },
     // Tags portés par la tâche, triés par nom. À déclarer ici, sinon Fastify

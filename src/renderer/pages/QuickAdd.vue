@@ -16,6 +16,34 @@
       />
     </div>
 
+    <!-- Date, heure, répétition et tags reconnus dans la saisie. Un clic en écarte un, son texte reste dans le titre -->
+    <ul
+      v-if="chips.length"
+      data-testid="quick-add-chips"
+      :aria-label="t('quickAdd.detections')"
+      class="quick-add-chips"
+    >
+      <li v-for="chip in chips" :key="chip.key" class="max-w-full">
+        <button
+          type="button"
+          data-testid="quick-add-chip"
+          :data-kind="chip.kind"
+          class="quick-add-chip"
+          :aria-label="t('quickAdd.dismiss', { source: chip.source, label: chip.label })"
+          :title="t('quickAdd.dismiss', { source: chip.source, label: chip.label })"
+          :disabled="saving"
+          @click="dismiss(chip.key)"
+        >
+          <TagChip v-if="chip.kind === 'tag'" :tagId="chip.tagId" :name="chip.label" size="small" />
+          <template v-else>
+            <i :class="['pi text-xs', CHIP_ICONS[chip.kind]]" aria-hidden="true"></i>
+            <span class="truncate">{{ chip.label }}</span>
+          </template>
+          <i class="pi pi-times quick-add-chip-remove" aria-hidden="true"></i>
+        </button>
+      </li>
+    </ul>
+
     <!-- Tableau de la tâche, le dernier affiché par défaut. Ceux sans colonne ne sont pas proposés -->
     <SelectButton
       v-if="boards.length > 1"
@@ -68,7 +96,10 @@
     </div>
 
     <p v-if="error" data-testid="quick-add-error" class="quick-add-error text-sm">{{ error }}</p>
-    <p v-else class="quick-add-muted text-xs">{{ t('quickAdd.hint') }}</p>
+    <div v-else class="quick-add-muted text-xs">
+      <p v-if="!chips.length" data-testid="quick-add-smart-hint">{{ t('quickAdd.smartHint') }}</p>
+      <p>{{ t('quickAdd.hint') }}</p>
+    </div>
   </form>
 </template>
 
@@ -77,15 +108,27 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import InputText from 'primevue/inputtext'
 import SelectButton from 'primevue/selectbutton'
 import BoardDot from '../components/BoardDot.vue'
+import TagChip from '../components/TagChip.vue'
 import { useStageStore } from '../stores/Stage'
 import { useBoardStore } from '../stores/Board'
 import { useSettingsStore } from '../stores/Settings'
+import { useTagStore } from '../stores/Tag'
 import { useTaskStore } from '../stores/Task'
 import { useChecklistTemplateStore } from '../stores/ChecklistTemplate'
 import type { Board } from '../types/board.types'
 import type { ChecklistTemplate } from '../types/checklistTemplate.types'
+import { currentLocale } from '../i18n'
 import { httpStatus } from '../utils/api.helper'
+import { shortDateLabel, shortDayLabel, timeLabel } from '../utils/date.helper'
 import { getLogger } from '../utils/logger'
+import {
+  type QuickAddFragment,
+  type QuickAddKind,
+  parseQuickAdd,
+  uniqueFragments,
+} from '../utils/quickAddParser.helper'
+import { describeRecurrenceInput } from '../utils/recurrence.helper'
+import { sameTagName } from '../utils/tag.helper'
 import { LABEL_MAX_LENGTH } from '@core/shared/validation.constants'
 import { useI18n } from 'vue-i18n'
 
@@ -93,6 +136,7 @@ const logger = getLogger()
 const stageStore = useStageStore()
 const boardStore = useBoardStore()
 const taskStore = useTaskStore()
+const tagStore = useTagStore()
 const templateStore = useChecklistTemplateStore()
 const settings = useSettingsStore()
 const { t } = useI18n()
@@ -110,6 +154,78 @@ const templates = ref<ChecklistTemplate[]>([])
 const templateId = ref<number | null>(null)
 const saving = ref(false)
 const error = ref('')
+
+// Icône des éléments reconnus, les tags ayant leur propre chip
+const CHIP_ICONS: Record<Exclude<QuickAddKind, 'tag'>, string> = {
+  date: 'pi-calendar',
+  time: 'pi-clock',
+  recurrence: 'pi-sync',
+}
+
+// Éléments reconnus à tort, laissés dans le titre
+const dismissed = ref<ReadonlySet<string>>(new Set())
+
+/**
+ * Lit la saisie : titre, date, tags et répétition
+ * @param now Maintenant
+ */
+function readEntry(now: Date) {
+  return parseQuickAdd(title.value, {
+    locale: currentLocale(),
+    now,
+    tagNames: tagStore.getAllTags.map((tag) => tag.name),
+    dismissed: dismissed.value,
+  })
+}
+
+/** Élément reconnu, tel qu'affiché sous le champ. */
+interface Chip extends Pick<QuickAddFragment, 'kind' | 'key' | 'source'> {
+  label: string
+  tagId?: number
+}
+
+/** Éléments reconnus dans la saisie, relus à chaque frappe, un tag répété n'étant affiché qu'une fois */
+const chips = computed<Chip[]>(() => {
+  const now = new Date()
+  const { fragments, startDate, recurrence } = readEntry(now)
+  const has = (kind: QuickAddKind) => fragments.some((fragment) => fragment.kind === kind)
+
+  /** Valeur retenue pour un élément. Le jour et l'heure ne sont pas répétés s'ils ont chacun leur chip */
+  function labelOf({ kind, source, tag }: QuickAddFragment): string {
+    if (kind === 'tag') return tag ?? source
+    if (!startDate) return source
+    if (kind === 'date') return has('time') ? shortDayLabel(startDate, now) : shortDateLabel(startDate, now)
+    if (kind === 'time') return has('date') || recurrence ? timeLabel(startDate) : shortDateLabel(startDate, now)
+    if (!recurrence) return source
+    const rule = describeRecurrenceInput(recurrence, startDate)
+    return has('date') ? rule : `${rule} · ${shortDayLabel(startDate, now)}`
+  }
+
+  return uniqueFragments(fragments).map((fragment) => ({
+    kind: fragment.kind,
+    key: fragment.key,
+    source: fragment.source,
+    label: labelOf(fragment),
+    tagId: tagStore.getAllTags.find((tag) => sameTagName(tag.name, fragment.tag ?? ''))?.id,
+  }))
+})
+
+/**
+ * Écarte un élément reconnu à tort : son texte reste dans le titre
+ * @param key Clé de l'élément
+ */
+function dismiss(key: string) {
+  dismissed.value = new Set([...dismissed.value, key])
+  error.value = ''
+  // Le bouton cliqué disparaît, le focus revient à la saisie
+  focusTitle()
+}
+
+// Une saisie vidée repart de zéro, et un message d'erreur ne survit pas à une correction
+watch(title, (value) => {
+  if (!value.trim()) dismissed.value = new Set()
+  error.value = ''
+})
 
 /** Place le curseur dans le champ du titre. */
 function focusTitle() {
@@ -197,19 +313,38 @@ async function loadTemplates() {
   }
 }
 
+/** Tags existants, pour les rapprocher de la saisie. Sans eux, le serveur rapproche encore les noms. */
+async function loadTags() {
+  try {
+    await tagStore.loadAllTags()
+  } catch (err) {
+    logger.error('Ajout rapide : tags non chargés, ceux de la saisie sont affichés sans leur couleur', err)
+  }
+}
+
 /**
  * Crée la tâche, prévient la fenêtre principale (qui l'affiche sans recharger)
  * puis ferme la fenêtre. En cas d'échec, la saisie est gardée pour réessayer.
+ * Une saisie sans titre une fois la date et les tags retirés n'est pas envoyée.
  */
 async function submit() {
-  const value = title.value.trim()
-  if (!value || saving.value) return
+  if (!title.value.trim() || saving.value) return
+
+  const { title: taskTitle, startDate, tags, recurrence } = readEntry(new Date())
+  if (!taskTitle) {
+    error.value = t('quickAdd.titleMissing')
+    return
+  }
 
   saving.value = true
   error.value = ''
 
   try {
-    const task = await taskStore.quickAddTask(value, stageId.value ?? undefined, templateId.value ?? undefined)
+    const task = await taskStore.quickAddTask(taskTitle, stageId.value ?? undefined, templateId.value ?? undefined, {
+      startDate: startDate ?? undefined,
+      tags,
+      recurrence: recurrence ?? undefined,
+    })
     globalThis.quickAdd.notifyCreated(task)
     close()
   } catch (err) {
@@ -230,6 +365,7 @@ onMounted(() => {
   focusTitle()
   void loadPlaces()
   void loadTemplates()
+  void loadTags()
   // Chargés par la coquille dans la fenêtre principale (cf. AppShell), absente ici
   void settings.load()
 })
@@ -257,6 +393,27 @@ onBeforeUnmount(() => {
 .quick-add-icon {
   @apply text-xl;
   color: var(--p-primary-color);
+}
+
+/* Éléments reconnus dans la saisie, alignés sur le champ */
+.quick-add-chips {
+  @apply flex flex-wrap gap-1.5 pl-8;
+}
+
+.quick-add-chip {
+  @apply inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-md text-sm cursor-pointer;
+  border: 1px solid var(--p-content-border-color);
+  background-color: var(--p-content-background);
+}
+
+.quick-add-chip:hover,
+.quick-add-chip:focus-visible {
+  border-color: var(--p-primary-color);
+}
+
+.quick-add-chip-remove {
+  font-size: 0.7rem;
+  color: var(--p-text-muted-color);
 }
 
 /* Pastille et nom d'un tableau, dans son bouton */

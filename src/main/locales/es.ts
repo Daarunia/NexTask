@@ -14,6 +14,7 @@ export const es: MainMessages = {
     title: { one: 'Tarea por empezar ({count})', other: 'Tareas por empezar ({count})' },
     more: { one: '… y {count} más', other: '… y {count} más' },
     dismiss: 'Cerrar',
+    snooze: { tenMinutes: '+10 min', oneHour: '+1 h', tomorrow: 'Mañana' },
   },
   startup: {
     errorTitle: 'NexTask no puede iniciarse',
@@ -119,6 +120,7 @@ export const es: MainMessages = {
       'Plantilla «{name}» reducida a {maxItems} elementos de {maxLength} caracteres como máximo',
     templateNameTruncated: 'Nombre de plantilla acortado a {maxLength} caracteres («{name}»)',
     duplicateTemplateName: 'Varias plantillas se llaman «{name}», solo se importa la primera',
+    duplicateSavedFilterName: 'Varios filtros guardados se llaman «{name}», solo se importa el primero',
     documentFileMissing: 'El documento «{name}» de la tarea {id} falta en el archivo y no se importó',
   },
 }

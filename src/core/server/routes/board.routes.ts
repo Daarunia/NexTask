@@ -399,7 +399,10 @@ export default async function boardRoutes(fastify) {
         // Tâches de ses colonnes, et tâches actives qui le désignent (filet de la règle d'or)
         const where = { OR: [{ stage: { boardId: id } }, { boardId: id, isHistorized: false }] }
         const tasks = await tx.task.findMany({ where, select: { id: true, recurrenceId: true, isHistorized: true } })
-        await tx.task.updateMany({ where, data: { isHistorized: true, historizationDate: now, stageId: null } })
+        await tx.task.updateMany({
+          where,
+          data: { isHistorized: true, historizationDate: now, stageId: null, remindAt: null },
+        })
 
         // Occurrences archivées avec leur tableau, séries « après archivage » libérées
         await onArchiveStatesChanged(

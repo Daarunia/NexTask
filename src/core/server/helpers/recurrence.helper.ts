@@ -10,6 +10,7 @@ import {
   toRecurrenceRule,
   type RecurrenceRule,
 } from '../../shared/recurrence.helper.js'
+import { dueOffsetDays, occurrenceDueDate } from '../../shared/dueDate.helper.js'
 import { settingsStore } from '../../../main/stores/settings.js'
 import { isChecklistTexts, sameChecklistTexts, taskChecklistTexts } from './checklist.helper.js'
 import Logger from '../../logger.js'
@@ -333,8 +334,9 @@ async function restartState(
 
 /**
  * Crée une série depuis sa tâche d'origine, première occurrence : le modèle
- * des occurrences reprend son contenu, sa colonne et son tableau, ses tags et
- * les textes des points de sa checklist, sans leur état coché. La checklist
+ * des occurrences reprend son contenu, sa colonne et son tableau, ses tags,
+ * l'écart entre son début et son échéance, et les textes des points de sa
+ * checklist, sans leur état coché. La checklist
  * est lue en base, elle y est donc écrite avant l'appel. En mode
  * « après archivage », la série attend l'archivage de cette tâche.
  *
@@ -364,6 +366,8 @@ export async function createSeries(
       title: task.title,
       description: task.description,
       version: task.version,
+      priority: task.priority,
+      dueOffsetDays: dueOffsetDays(startDate, task.dueDate),
       stageId: task.stageId,
       boardId: task.boardId,
       checklistItems,
@@ -442,7 +446,8 @@ export async function updateSeriesRule(
  * déplacement de carte ne passant pas par ici, et le tableau la suit. Les
  * points de la checklist ne le sont que si leurs textes ont changé (point
  * ajouté, retiré, renommé ou déplacé), cocher ou décocher ne touchant jamais
- * au modèle.
+ * au modèle. Une échéance changée y donne son écart avec le début de cette
+ * occurrence, sauf si elle n'a plus de date de début.
  *
  * @param tx Client Prisma de la transaction en cours
  * @param seriesId Id de la série
@@ -460,6 +465,7 @@ async function applyToSeriesTemplate(
   const stageChanged = task.stageId !== null && task.stageId !== changed.previousStageId
   // Checklist déjà enregistrée, ses textes sont relus tels qu'écrits (nettoyés, sans les points vides)
   const checklistItems = changed.checklistItems ? await taskChecklistTexts(tx, task.id) : undefined
+  const dueChanged = changed.dueDate && (task.startDate !== null || task.dueDate === null)
 
   await tx.recurrence.update({
     where: { id: seriesId },
@@ -467,6 +473,8 @@ async function applyToSeriesTemplate(
       ...(changed.title && { title: task.title }),
       ...(changed.description && { description: task.description }),
       ...(changed.version && { version: task.version }),
+      ...(changed.priority && { priority: task.priority }),
+      ...(dueChanged && { dueOffsetDays: dueOffsetDays(task.startDate, task.dueDate) }),
       ...(stageChanged && { stageId: task.stageId, boardId: task.boardId }),
       ...(checklistItems && { checklistItems }),
       ...(tagIds && { tags: { set: tagIds.map((id) => ({ id })) } }),
@@ -482,8 +490,16 @@ export interface TaskSeriesChange {
   startDate: Date | null // date de début une fois la modification appliquée
   applyToSeries: boolean // contenu reporté sur le modèle des prochaines occurrences
   // Champs de contenu envoyés. Pour la checklist, vrai seulement si les textes de ses points ont changé,
-  // comparés avant son enregistrement (une coche seule ne part pas dans le modèle)
-  sent: { title: boolean; description: boolean; version: boolean; checklistItems: boolean }
+  // comparés avant son enregistrement (une coche seule ne part pas dans le modèle). Pour l'échéance,
+  // seulement si elle a changé (déplacer le début d'une occurrence ne change pas l'écart de la série)
+  sent: {
+    title: boolean
+    description: boolean
+    version: boolean
+    priority: boolean
+    dueDate: boolean
+    checklistItems: boolean
+  }
   tagIds: number[] | undefined // ids des tags envoyés
 }
 
@@ -672,7 +688,7 @@ function sameTagIds(a: { id: number }[], b: { id: number }[]): boolean {
 
 /**
  * Vrai si une occurrence générée n'a pas été modifiée depuis sa création :
- * toujours au tableau, avec le contenu, la version, la date, les tags et les
+ * toujours au tableau, avec le contenu, la version, la priorité, les dates, les tags et les
  * textes des points du modèle de sa série, aucun point coché, et dans la
  * colonne du modèle. Une occurrence créée en avance et déjà entamée n'est
  * donc jamais retirée. `updatedAt` ne suffit
@@ -689,8 +705,10 @@ function isUntouchedOccurrence(task: OccurrenceContent, series: Recurrence & { t
     task.title === series.title &&
     task.description === series.description &&
     task.version === occurrenceVersion(series.version) &&
+    task.priority === series.priority &&
     (series.stageId === null || task.stageId === series.stageId) &&
     task.startDate?.getTime() === task.occurrenceDate?.getTime() &&
+    task.dueDate === (task.startDate ? occurrenceDueDate(task.startDate, series.dueOffsetDays) : null) &&
     sameTagIds(task.tags, series.tags) &&
     items.every((item) => !item.isChecked) &&
     task.documents.length === 0 &&

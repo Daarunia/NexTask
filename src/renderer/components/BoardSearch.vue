@@ -19,6 +19,27 @@
         </button>
       </span>
 
+      <!-- Priorités du filtre (OU logique) -->
+      <span
+        v-for="priority in boardFilter.priorities"
+        :key="priority"
+        data-testid="search-priority-chip"
+        class="status-chip"
+      >
+        <i :class="PRIORITY_ICONS[priority]" aria-hidden="true"></i>
+        <span class="truncate">{{ priorityLabel(priority) }}</span>
+        <button
+          type="button"
+          data-testid="search-priority-chip-remove"
+          class="status-chip-remove"
+          :aria-label="t('board.statusRemove', { name: priorityLabel(priority) })"
+          @mousedown.prevent
+          @click="boardFilter.removePriority(priority)"
+        >
+          <i class="pi pi-times"></i>
+        </button>
+      </span>
+
       <!-- Tags du filtre (OU logique) -->
       <TagChip
         v-for="tagId in boardFilter.tagIds"
@@ -43,7 +64,8 @@
         :aria-expanded="listOpen && items.length > 0"
         aria-controls="board-search-list"
         :aria-activedescendant="listOpen && activeItem ? optionId(activeItem) : undefined"
-        :placeholder="boardFilter.tagIds.length || boardFilter.statuses.length ? '' : t('board.searchPlaceholder')"
+        :placeholder="hasChips ? '' : t('board.searchPlaceholder')"
+        @focus="nameForm = null"
         @click="listDismissed = false"
         @keydown="onKeydown"
       />
@@ -61,6 +83,21 @@
         :aria-label="t('board.filterDndHint')"
       ></i>
 
+      <!-- Filtre actif pas encore enregistré, à garder sous un nom -->
+      <button
+        v-if="canSave"
+        v-tooltip.bottom="infoTooltip(t('board.savedFilters.save'))"
+        type="button"
+        data-testid="search-save-filter"
+        class="search-clear"
+        :aria-label="t('board.savedFilters.save')"
+        :aria-expanded="nameForm !== null && nameForm.filter === null"
+        @mousedown.prevent
+        @click="toggleSaveForm"
+      >
+        <i class="pi pi-bookmark"></i>
+      </button>
+
       <button
         v-if="boardFilter.isActive || text"
         type="button"
@@ -74,8 +111,13 @@
       </button>
     </div>
 
-    <!-- Suggestions : recherche texte, tags et tâches correspondants -->
-    <div v-if="listOpen" class="search-panel" @mousedown.prevent>
+    <!-- Nom d'un filtre à enregistrer ou à renommer, à la place des suggestions -->
+    <div v-if="nameForm" class="search-panel" @mousedown="keepFocus">
+      <SavedFilterForm :key="nameForm.filter?.id ?? 'new'" :filter="nameForm.filter" @close="closeNameForm" />
+    </div>
+
+    <!-- Suggestions : recherche texte, filtres enregistrés, tags et tâches correspondants -->
+    <div v-else-if="listOpen" class="search-panel" @mousedown.prevent>
       <!-- Portée, le tableau affiché ou tous les tableaux, s'il y en a plusieurs -->
       <div
         v-if="multiBoard"
@@ -118,8 +160,69 @@
           <li v-if="groupIndex > 0" class="search-separator" role="presentation"></li>
           <li v-if="group.label" class="search-group" role="presentation">{{ group.label }}</li>
 
+          <!-- Filtre enregistré, ses actions à côté de l'option et non dedans : au survol, ou par
+               Tab depuis l'option active. Vidé par la suppression de ses tags, il ne s'applique plus. -->
+          <template v-if="group.kind === 'saved'">
+            <li
+              v-for="item in savedItems"
+              :key="optionId(item)"
+              role="presentation"
+              data-testid="saved-filter-row"
+              :class="['saved-row', { 'is-active': item === activeItem }]"
+              @mouseenter="activeIndex = items.indexOf(item)"
+              @keydown.esc.prevent.stop="backToInput"
+            >
+              <div
+                :id="optionId(item)"
+                data-testid="search-option-saved"
+                :class="['saved-option', { 'is-empty': item.empty }]"
+                role="option"
+                :aria-selected="item === activeItem"
+                :aria-disabled="item.empty || undefined"
+                :aria-current="item.applied || undefined"
+                :aria-label="item.label"
+                :title="item.empty ? t('board.savedFilters.emptyHint') : undefined"
+                @click="choose(item)"
+              >
+                <i :class="['pi option-icon', item.applied ? 'pi-check' : 'pi-bookmark']" aria-hidden="true"></i>
+                <span class="truncate" @mouseenter="titleIfTruncated">{{ item.label }}</span>
+                <span v-if="item.empty" class="option-meta">{{ t('board.savedFilters.empty') }}</span>
+              </div>
+              <span class="saved-actions">
+                <button
+                  v-if="canSave"
+                  type="button"
+                  data-testid="saved-filter-update"
+                  :aria-label="t('board.savedFilters.update', { name: item.label })"
+                  :title="t('board.savedFilters.update', { name: item.label })"
+                  @click="updateSaved(item.filter)"
+                >
+                  <i class="pi pi-sync" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  data-testid="saved-filter-rename"
+                  :aria-label="t('board.savedFilters.rename', { name: item.label })"
+                  :title="t('board.savedFilters.rename', { name: item.label })"
+                  @click="startRename(item.filter)"
+                >
+                  <i class="pi pi-pencil" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  data-testid="saved-filter-delete"
+                  :aria-label="t('board.savedFilters.delete', { name: item.label })"
+                  :title="t('board.savedFilters.delete', { name: item.label })"
+                  @click="deleteSaved(item.filter)"
+                >
+                  <i class="pi pi-trash" aria-hidden="true"></i>
+                </button>
+              </span>
+            </li>
+          </template>
+
           <li
-            v-for="item in group.items"
+            v-for="item in group.kind === 'saved' ? [] : group.items"
             :id="optionId(item)"
             :key="optionId(item)"
             :data-testid="`search-option-${item.kind}`"
@@ -142,12 +245,18 @@
               <span class="option-meta">{{ item.count }}</span>
             </template>
 
+            <template v-else-if="item.kind === 'priority'">
+              <i :class="[PRIORITY_ICONS[item.priority], 'option-icon']" aria-hidden="true"></i>
+              <span class="truncate">{{ item.label }}</span>
+              <span class="option-meta">{{ item.count }}</span>
+            </template>
+
             <template v-else-if="item.kind === 'tag'">
               <i class="pi pi-tag option-icon" aria-hidden="true"></i>
               <TagChip :tagId="item.id" size="small" />
             </template>
 
-            <template v-else>
+            <template v-else-if="item.kind === 'task'">
               <i class="pi pi-file option-icon" aria-hidden="true"></i>
               <span class="option-task">
                 <span class="truncate">
@@ -178,18 +287,20 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TagChip from './TagChip.vue'
 import BoardDot from './BoardDot.vue'
+import SavedFilterForm from './SavedFilterForm.vue'
 import { useBoardFilterStore } from '../stores/BoardFilter'
+import { useSavedFilterStore } from '../stores/SavedFilter'
 import { useTaskStore } from '../stores/Task'
 import { useBoardStore } from '../stores/Board'
 import { useTagStore } from '../stores/Tag'
 import { useStageStore } from '../stores/Stage'
 import { useSettingsStore } from '../stores/Settings'
 import { boardIdOf } from '../utils/planning.helper'
-import { useErrorToast } from '../utils/toast.helper'
+import { useErrorToast, useSuccessToast, useUndoToast } from '../utils/toast.helper'
 import { compareTagNames } from '../utils/tag.helper'
 import { infoTooltip, titleIfTruncated } from '../utils/tooltip.helper'
 import {
@@ -203,6 +314,10 @@ import {
   type TaskStatus,
 } from '../utils/search.helper'
 import { useSearchShortcut } from '../utils/searchShortcut.helper'
+import { PRIORITY_ICONS } from '../constants/priority.constants'
+import { PRIORITY_LEVELS, type PriorityLevel } from '@core/shared/task.constants'
+import { hasCriteria, sameCriteria } from '@core/shared/savedFilter.helper'
+import type { SavedFilter } from '../types/savedFilter.types'
 import type { Tag } from '../types/tag.types'
 import type { Board } from '../types/board.types'
 
@@ -215,9 +330,13 @@ import type { Board } from '../types/board.types'
  * et les tâches trouvées (ouvertes au clic). Avec `#`, seuls les tags sont
  * proposés et le board n'est pas filtré sur ce texte.
  *
- * Les filtres rapides (en retard, aujourd'hui, checklist à terminer) sont
+ * Les filtres rapides (en retard, aujourd'hui, checklist à terminer, priorités) sont
  * proposés dès le focus, puis tant que la saisie correspond à leur nom. Ils
  * s'affichent en chips devant celles des tags.
+ *
+ * Le filtre actif s'enregistre sous un nom (signet de la barre). Les filtres
+ * enregistrés sont proposés en tête, puis tant que la saisie correspond à leur
+ * nom. En choisir un remplace tout le filtre courant.
  *
  * Avec plusieurs tableaux, deux puces en tête de la liste choisissent la
  * portée des tâches proposées et des compteurs des filtres rapides, le
@@ -226,9 +345,21 @@ import type { Board } from '../types/board.types'
  * le filtre du board ne dépendent pas de la portée.
  */
 
+/** Filtre enregistré proposé. */
+interface SavedItem {
+  kind: 'saved'
+  id: number
+  label: string
+  filter: SavedFilter
+  empty: boolean // plus aucun critère, ses tags ont été supprimés
+  applied: boolean // mêmes critères que le filtre courant
+}
+
 type SearchItem =
   | { kind: 'text'; label: string }
+  | SavedItem
   | { kind: 'status'; status: TaskStatus; label: string; count: number }
+  | { kind: 'priority'; priority: PriorityLevel; label: string; count: number }
   | { kind: 'tag'; id: number; label: string }
   | { kind: 'task'; id: number; label: string; excerpt: string; stage: string; board: Board | null }
 
@@ -247,12 +378,15 @@ const STATUS_ICONS: Record<TaskStatus, string> = {
 
 const { t } = useI18n()
 const boardFilter = useBoardFilterStore()
+const savedFilterStore = useSavedFilterStore()
 const taskStore = useTaskStore()
 const boardStore = useBoardStore()
 const tagStore = useTagStore()
 const stageStore = useStageStore()
 const settings = useSettingsStore()
 const showError = useErrorToast()
+const showSuccess = useSuccessToast()
+const showUndo = useUndoToast()
 
 const root = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
@@ -260,6 +394,8 @@ const text = ref(boardFilter.query)
 const focused = ref(false)
 const listDismissed = ref(false) // liste fermée par Échap ou un choix, rouverte à la frappe ou au clic
 const activeIndex = ref(0)
+// Saisie du nom d'un filtre, `filter` null pour enregistrer le filtre courant, fermée si null
+const nameForm = ref<{ filter: SavedFilter | null } | null>(null)
 // Portée des tâches proposées, remise au tableau affiché à chaque ouverture
 const scope = ref<'board' | 'all'>('board')
 
@@ -272,6 +408,11 @@ const terms = computed(() => (tagMode.value ? [] : searchTerms(text.value)))
 
 // Le Planning montre tous les tableaux : le tableau courant n'y est pas affiché, la recherche les couvre tous
 const inPlanning = computed(() => settings.boardView === 'planning')
+
+// Au moins une chip dans la barre, le texte d'aide du champ est alors masqué
+const hasChips = computed(
+  () => boardFilter.tagIds.length > 0 || boardFilter.statuses.length > 0 || boardFilter.priorities.length > 0,
+)
 
 // Portée proposée seulement s'il y a plusieurs tableaux, et hors du Planning
 const multiBoard = computed(() => boardStore.getAllBoards.length > 1 && !inPlanning.value)
@@ -293,6 +434,29 @@ function setScope(value: 'board' | 'all') {
   scope.value = value
   activeIndex.value = 0
 }
+
+/**
+ * Filtres enregistrés proposés, tous sur une saisie vide, sinon ceux dont le
+ * nom contient la saisie. Celui qui est appliqué reste proposé, coché.
+ */
+const savedItems = computed<SavedItem[]>(() => {
+  if (tagMode.value) return []
+
+  return savedFilterStore.getAllSavedFilters
+    .filter((filter) => normalizeSearchText(filter.name).includes(needle.value))
+    .map((filter) => {
+      const empty = !hasCriteria(filter.criteria)
+      const applied = !empty && sameCriteria(filter.criteria, boardFilter.criteria)
+      return { kind: 'saved', id: filter.id, label: filter.name, filter, empty, applied }
+    })
+})
+
+// Filtre actif différent de tous les filtres enregistrés
+const canSave = computed(
+  () =>
+    boardFilter.isActive &&
+    !savedFilterStore.getAllSavedFilters.some((filter) => sameCriteria(filter.criteria, boardFilter.criteria)),
+)
 
 /**
  * Tags proposés : portés par au moins une tâche active, pas encore
@@ -339,6 +503,28 @@ const statusItems = computed<SearchItem[]>(() => {
 })
 
 /**
+ * Nom d'une priorité filtrée dans la langue active (« Priorité haute »).
+ * @param priority Priorité
+ */
+function priorityLabel(priority: PriorityLevel): string {
+  return t(`task.priority.level.${priority}`)
+}
+
+/**
+ * Priorités proposées avec les filtres rapides, selon les mêmes règles.
+ */
+const priorityItems = computed<SearchItem[]>(() => {
+  if (tagMode.value) return []
+
+  return PRIORITY_LEVELS.filter((priority) => !boardFilter.priorities.includes(priority)).flatMap((priority) => {
+    const label = priorityLabel(priority)
+    if (!normalizeSearchText(label).includes(needle.value)) return []
+    const count = scopedTasks.value.filter((task) => task.priority === priority).length
+    return count ? [{ kind: 'priority' as const, priority, label, count }] : []
+  })
+})
+
+/**
  * Tâches proposées : celles qui passent le filtre (tags et filtres rapides
  * compris) et contiennent les mots saisis, avec un extrait si la
  * correspondance est dans la description ou dans un point de la checklist.
@@ -349,7 +535,9 @@ const taskItems = computed<SearchItem[]>(() => {
   // Au Planning avec plusieurs tableaux, aucun n'est affiché seul : chaque tâche dit le sien
   const currentId = inPlanning.value && boardStore.getAllBoards.length > 1 ? null : boardStore.current?.id
   return scopedTasks.value
-    .filter((task) => taskMatchesFilter(task, terms.value, boardFilter.tagIds, boardFilter.statuses))
+    .filter((task) =>
+      taskMatchesFilter(task, terms.value, boardFilter.tagIds, boardFilter.statuses, boardFilter.priorities),
+    )
     .slice(0, MAX_TASK_SUGGESTIONS)
     .map((task) => {
       const inTitle = terms.value.every((term) => normalizeSearchText(task.title).includes(term))
@@ -372,8 +560,12 @@ const groups = computed(() => {
   if (!tagMode.value && terms.value.length) {
     result.push({ kind: 'text', label: '', items: [{ kind: 'text', label: text.value.trim() }] })
   }
-  if (statusItems.value.length) {
-    result.push({ kind: 'status', label: t('board.quickFilters'), items: statusItems.value })
+  if (savedItems.value.length) {
+    result.push({ kind: 'saved', label: t('board.savedFilters.title'), items: savedItems.value })
+  }
+  const quickFilters = [...statusItems.value, ...priorityItems.value]
+  if (quickFilters.length) {
+    result.push({ kind: 'status', label: t('board.quickFilters'), items: quickFilters })
   }
   if (tagItems.value.length && (tagMode.value || needle.value)) {
     result.push({ kind: 'tag', label: t('board.searchTags'), items: tagItems.value })
@@ -391,7 +583,9 @@ const groups = computed(() => {
 const items = computed(() => groups.value.flatMap((group) => group.items))
 const activeItem = computed(() => items.value[activeIndex.value])
 // Avec plusieurs tableaux, la liste s'ouvre même sans option, pour garder les puces de portée
-const listOpen = computed(() => focused.value && !listDismissed.value && (items.value.length > 0 || multiBoard.value))
+const listOpen = computed(
+  () => focused.value && !listDismissed.value && !nameForm.value && (items.value.length > 0 || multiBoard.value),
+)
 
 /**
  * Id DOM d'une option, pour `aria-activedescendant`.
@@ -399,7 +593,9 @@ const listOpen = computed(() => focused.value && !listDismissed.value && (items.
  */
 function optionId(item: SearchItem): string {
   if (item.kind === 'text') return 'search-option-text'
-  return `search-option-${item.kind}-${item.kind === 'status' ? item.status : item.id}`
+  if (item.kind === 'status') return `search-option-status-${item.status}`
+  if (item.kind === 'priority') return `search-option-priority-${item.priority}`
+  return `search-option-${item.kind}-${item.id}`
 }
 
 // Filtre texte du board, appliqué après un court délai (pas en mode `#`)
@@ -440,11 +636,18 @@ function saveFilter(save: Promise<void>) {
  * @param item Option de la liste
  */
 function choose(item: SearchItem) {
+  if (item.kind === 'saved') {
+    applySaved(item)
+    return
+  }
   if (item.kind === 'tag') {
     saveFilter(boardFilter.addTag(item.id))
     setText('')
   } else if (item.kind === 'status') {
     boardFilter.addStatus(item.status)
+    setText('')
+  } else if (item.kind === 'priority') {
+    boardFilter.addPriority(item.priority)
     setText('')
   } else if (item.kind === 'task') {
     // Tâche d'un autre tableau, ce tableau est d'abord affiché
@@ -452,6 +655,142 @@ function choose(item: SearchItem) {
     input.value?.blur()
   }
   listDismissed.value = true
+}
+
+/**
+ * Remplace le filtre courant par un filtre enregistré. Sans critère, il
+ * montrerait toutes les tâches : il n'est pas appliqué.
+ * @param item Filtre choisi
+ */
+function applySaved({ filter, empty }: SavedItem) {
+  if (empty) return
+  // Saisie remplacée avec le filtre, une recherche en attente ne doit pas l'écraser
+  clearTimeout(debounce)
+  text.value = filter.criteria.query
+  saveFilter(boardFilter.apply(filter.criteria))
+  // Après l'observateur de la saisie, qui rouvre la liste
+  void nextTick(() => {
+    listDismissed.value = true
+  })
+}
+
+/**
+ * Ouvre ou ferme la saisie du nom du filtre courant, le texte saisi étant
+ * d'abord appliqué.
+ */
+function toggleSaveForm() {
+  if (nameForm.value) {
+    closeNameForm(false)
+    return
+  }
+  clearTimeout(debounce)
+  applyQuery(text.value)
+  nameForm.value = { filter: null }
+}
+
+/**
+ * Ouvre la saisie du nouveau nom d'un filtre enregistré. Le focus quitte
+ * d'abord son bouton, retiré avec la liste, ce qui refermerait tout.
+ * @param filter Filtre enregistré
+ */
+function startRename(filter: SavedFilter) {
+  input.value?.focus()
+  nameForm.value = { filter }
+}
+
+/**
+ * Referme la saisie d'un nom et rend le focus au champ. La liste revient
+ * après un renommage, pas après l'enregistrement du filtre courant.
+ * @param saved Vrai si le nom a été enregistré
+ */
+function closeNameForm(saved: boolean) {
+  const renaming = !!nameForm.value?.filter
+  nameForm.value = null
+  // Focus parti ailleurs pendant l'enregistrement, il y reste
+  if (saved && !focused.value) return
+  input.value?.focus()
+  listDismissed.value = !renaming
+}
+
+/**
+ * Garde le focus dans la saisie du nom au clic à côté de son champ.
+ * @param event Appui de la souris dans le panneau
+ */
+function keepFocus(event: MouseEvent) {
+  if (!(event.target instanceof HTMLInputElement)) event.preventDefault()
+}
+
+/**
+ * Remplace les critères d'un filtre enregistré par ceux du filtre courant,
+ * annulable tant que l'ancien filtre avait des critères.
+ * @param filter Filtre enregistré
+ */
+async function updateSaved(filter: SavedFilter) {
+  // L'action disparaît une fois le filtre à jour, le focus revient au champ
+  input.value?.focus()
+  clearTimeout(debounce)
+  applyQuery(text.value)
+
+  try {
+    await savedFilterStore.updateSavedFilter(filter.id, { criteria: boardFilter.criteria })
+  } catch {
+    showError(t('board.savedFilters.saveFailed'))
+    return
+  }
+
+  if (hasCriteria(filter.criteria)) {
+    showUndo(t('board.savedFilters.updated'), { detail: filter.name, undo: () => restoreCriteria(filter) })
+  } else {
+    showSuccess(t('board.savedFilters.updated'), filter.name)
+  }
+}
+
+/**
+ * Annule le remplacement des critères d'un filtre.
+ * @param filter Filtre avant son remplacement
+ */
+async function restoreCriteria(filter: SavedFilter) {
+  try {
+    await savedFilterStore.updateSavedFilter(filter.id, { criteria: filter.criteria })
+  } catch {
+    showError(t('board.savedFilters.saveFailed'), t('board.savedFilters.restoreFailed'))
+  }
+}
+
+/**
+ * Supprime un filtre enregistré, annulable. Le filtre du tableau ne change pas.
+ * @param filter Filtre enregistré
+ */
+async function deleteSaved(filter: SavedFilter) {
+  // La ligne disparaît avec son bouton, le focus revient au champ
+  input.value?.focus()
+  activeIndex.value = 0
+
+  try {
+    await savedFilterStore.deleteSavedFilter(filter.id)
+  } catch {
+    showError(t('board.savedFilters.deleteFailed'))
+    return
+  }
+
+  // Un filtre vide ne se recrée pas, il n'y a rien à rétablir
+  if (hasCriteria(filter.criteria)) {
+    showUndo(t('board.savedFilters.deleted'), { detail: filter.name, undo: () => restoreSaved(filter) })
+  } else {
+    showSuccess(t('board.savedFilters.deleted'), filter.name)
+  }
+}
+
+/**
+ * Annule la suppression d'un filtre, recréé à sa place.
+ * @param filter Filtre supprimé
+ */
+async function restoreSaved(filter: SavedFilter) {
+  try {
+    await savedFilterStore.createSavedFilter(filter.name, filter.criteria, filter.position)
+  } catch {
+    showError(t('board.savedFilters.saveFailed'), t('board.savedFilters.restoreFailed'))
+  }
 }
 
 /**
@@ -482,12 +821,14 @@ function clearAll() {
 
 /**
  * Retour arrière sur une saisie vide, retire la dernière chip affichée, un
- * tag, sinon un filtre rapide.
+ * tag, sinon une priorité, sinon un filtre rapide.
  */
 function removeLastChip() {
   const lastTag = boardFilter.tagIds.at(-1)
+  const lastPriority = boardFilter.priorities.at(-1)
   const lastStatus = boardFilter.statuses.at(-1)
   if (lastTag !== undefined) removeTag(lastTag)
+  else if (lastPriority) boardFilter.removePriority(lastPriority)
   else if (lastStatus) boardFilter.removeStatus(lastStatus)
 }
 
@@ -542,10 +883,11 @@ function onFocusIn() {
 function onFocusOut(event: FocusEvent) {
   if (event.relatedTarget instanceof Node && root.value?.contains(event.relatedTarget)) return
   focused.value = false
+  nameForm.value = null
 }
 
 /**
- * Échap sur une puce de portée, rend le focus au champ en fermant la liste.
+ * Échap sur une puce de portée ou une action d'un filtre enregistré, rend le focus au champ en fermant la liste.
  */
 function backToInput() {
   input.value?.focus()
@@ -554,6 +896,9 @@ function backToInput() {
 
 // Ctrl+F / Cmd+F : focus dans la barre depuis n'importe où sur le board
 useSearchShortcut(input)
+
+// Sans eux la recherche marche quand même, l'échec est logué par le store
+onMounted(() => void savedFilterStore.loadAllSavedFilters().catch(() => undefined))
 
 onBeforeUnmount(() => clearTimeout(debounce))
 
@@ -706,6 +1051,69 @@ defineExpose({ focus: () => input.value?.focus() })
 
 .search-option.is-active {
   background: var(--p-content-hover-background);
+}
+
+/* Filtre enregistré, l'option et ses actions côte à côte */
+.saved-row {
+  display: flex;
+  align-items: center;
+  border-radius: var(--p-border-radius-sm);
+}
+
+.saved-row.is-active {
+  background: var(--p-content-hover-background);
+}
+
+.saved-option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.375rem 0.5rem;
+  color: var(--p-text-color);
+  cursor: pointer;
+}
+
+.saved-option.is-empty {
+  color: var(--p-text-muted-color);
+  cursor: default;
+}
+
+/* Masquées par `visibility`, donc hors de la tabulation, sauf sur l'option active */
+.saved-actions {
+  display: flex;
+  flex: none;
+  gap: 0.125rem;
+  padding-right: 0.25rem;
+  visibility: hidden;
+}
+
+.saved-row.is-active .saved-actions,
+.saved-row:focus-within .saved-actions {
+  visibility: visible;
+}
+
+.saved-actions button {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--p-border-radius-sm);
+  color: var(--p-text-muted-color);
+  cursor: pointer;
+}
+
+.saved-actions button:hover {
+  color: var(--p-text-color);
+}
+
+.saved-actions button:focus-visible {
+  outline: 2px solid var(--p-primary-color);
+}
+
+.saved-actions .pi {
+  font-size: 0.8rem;
 }
 
 .option-task {

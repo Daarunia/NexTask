@@ -1,10 +1,10 @@
 import type { Board } from '../types/board.types'
 import type { Stage } from '../types/stage.types'
 import type { Task } from '../types/task.types'
-import { DEFAULT_START_HOUR, dayOffset } from './date.helper'
+import { isOverdue, lateAfter } from '@core/shared/dueDate.helper'
 
-// Clés de jour et occurrences projetées, partagées avec le serveur MCP (agenda)
-export { dayKey } from '@core/shared/day.helper'
+// Clés de jour et occurrences projetées, partagées avec le serveur MCP (agenda), et heure par défaut d'une tâche datée
+export { dayKey, dayStartDate, parseDayKey } from '@core/shared/day.helper'
 export { projectOccurrences, type ProjectedOccurrence } from '@core/shared/occurrence.helper'
 
 /**
@@ -13,9 +13,6 @@ export { projectOccurrences, type ProjectedOccurrence } from '@core/shared/occur
  * des séries. L'heure courante est toujours passée en paramètre.
  */
 
-// Dernière heure proposée à une tâche créée le jour même, pour rester dans la journée
-const LAST_START_HOUR = 23
-
 // Écart de rang entre deux colonnes, supérieur à toute position de carte
 const STAGE_RANK_STEP = 1_000_000
 
@@ -23,15 +20,6 @@ const STAGE_RANK_STEP = 1_000_000
 export interface PositionChange {
   id: number
   position: number
-}
-
-/**
- * Jour d'une clé locale, à minuit heure locale.
- * @param key Clé `YYYY-MM-DD`
- */
-export function parseDayKey(key: string): Date {
-  const [year, month, day] = key.split('-').map(Number)
-  return new Date(year, month - 1, day)
 }
 
 /**
@@ -54,20 +42,6 @@ export function shiftDays(date: Date, days: number): Date {
 export function movedStartDate(current: Date, day: Date): Date {
   const date = new Date(day)
   date.setHours(current.getHours(), current.getMinutes(), current.getSeconds(), current.getMilliseconds())
-  return date
-}
-
-/**
- * Date donnée à une tâche qui n'avait pas d'heure, créée ou déposée sur un jour :
- * 09:00, ou le jour même si 09:00 est passé, l'heure pleine suivante (23:00 au
- * plus), pour ne pas déclencher un rappel aussitôt.
- * @param day Jour choisi
- * @param now Maintenant
- */
-export function dayStartDate(day: Date, now: Date): Date {
-  const date = new Date(day)
-  const isTodayAfterStart = dayOffset(day, now) === 0 && now.getHours() >= DEFAULT_START_HOUR
-  date.setHours(isTodayAfterStart ? Math.min(now.getHours() + 1, LAST_START_HOUR) : DEFAULT_START_HOUR, 0, 0, 0)
   return date
 }
 
@@ -143,24 +117,21 @@ export function unscheduledTasks<T extends Pick<Task, 'startDate' | 'stageId' | 
 }
 
 /**
- * Tâches en retard que la période affichée ne montre pas, la plus ancienne en
- * premier : leur jour est passé et antérieur au premier jour affiché.
+ * Tâches en retard (cf. `isOverdue`) que la période affichée ne montre pas, le plus
+ * ancien retard en premier : leur date de début est antérieure au premier jour
+ * affiché. Une tâche en retard sans date de début est dans « Sans date ».
  * @param tasks Tâches retenues
  * @param rangeStart Premier jour affiché
  * @param now Maintenant
  */
-export function overdueBeforeRange<T extends Pick<Task, 'startDate'>>(
+export function overdueBeforeRange<T extends Pick<Task, 'startDate' | 'dueDate'>>(
   tasks: readonly T[],
   rangeStart: Date,
   now: Date,
 ): T[] {
-  const time = (task: T) => new Date(task.startDate as Date).getTime()
+  const time = (task: T) => (lateAfter(task) as Date).getTime()
   return tasks
-    .filter((task) => {
-      if (!task.startDate) return false
-      const date = new Date(task.startDate)
-      return dayOffset(date, now) < 0 && date < rangeStart
-    })
+    .filter((task) => !!task.startDate && new Date(task.startDate) < rangeStart && isOverdue(task, now))
     .sort((a, b) => time(a) - time(b))
 }
 

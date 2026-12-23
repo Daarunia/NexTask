@@ -6,6 +6,7 @@ import { setupDatabase } from '../core/database/setupDatabase.js'
 import { applySeeds } from '../core/database/seedDatabase.js'
 import {
   onNotificationClicked,
+  setupNotificationActions,
   startNotificationScheduler,
   stopNotificationScheduler,
 } from './scheduler/notificationScheduler.js'
@@ -444,6 +445,9 @@ async function onReady() {
 
   // Clic sur une notification de rappel
   onNotificationClicked(openNotifiedTasks)
+
+  // Boutons de report des rappels, la base étant prête
+  setupNotificationActions()
 
   // Lancement « réduit » à l'ouverture de session : pas de fenêtre avant qu'on la demande
   const launchMode = launchWindowMode(wasLaunchedHidden(), shouldHideOnClose(), windowRequested)

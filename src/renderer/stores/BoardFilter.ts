@@ -4,11 +4,13 @@ import { useSettingsStore } from './Settings'
 import { useTagStore } from './Tag'
 import { searchTerms, taskMatchesFilter, type TaskStatus } from '../utils/search.helper'
 import { getLogger } from '../utils/logger'
+import type { PriorityLevel } from '@core/shared/task.constants'
+import type { FilterCriteria } from '@core/shared/savedFilter.helper'
 
 /**
  * Filtre du board, partagé entre la barre de recherche (en-tête) et le
- * Kanban : texte libre (titre et description), tags sélectionnés (OU) et
- * filtres rapides sur l'état des tâches (OU), combinés en ET.
+ * Kanban : texte libre (titre et description), tags sélectionnés (OU),
+ * filtres rapides sur l'état des tâches (OU) et sur leur priorité (OU), combinés en ET.
  *
  * Seuls les tags sont mémorisés (paramètre « mémoriser le filtre de tags »),
  * le texte et les filtres rapides sont vidés au redémarrage. Les actions qui changent les tags sont
@@ -20,13 +22,26 @@ export const useBoardFilterStore = defineStore('boardFilter', {
     query: '',
     tagIds: [] as number[],
     statuses: [] as TaskStatus[],
+    priorities: [] as PriorityLevel[],
   }),
 
   getters: {
     // Mots recherchés, normalisés
     terms: (state) => searchTerms(state.query),
     isActive(): boolean {
-      return this.terms.length > 0 || this.tagIds.length > 0 || this.statuses.length > 0
+      return this.terms.length > 0 || this.tagIds.length > 0 || this.statuses.length > 0 || this.priorities.length > 0
+    },
+
+    /**
+     * Critères courants, copiés, tels qu'un filtre enregistré les garde
+     */
+    criteria(): FilterCriteria {
+      return {
+        query: this.query.trim(),
+        tagIds: [...this.tagIds],
+        statuses: [...this.statuses],
+        priorities: [...this.priorities],
+      }
     },
   },
 
@@ -36,7 +51,7 @@ export const useBoardFilterStore = defineStore('boardFilter', {
      * @param task Tâche à tester
      */
     matches(task: Task): boolean {
-      return taskMatchesFilter(task, this.terms, this.tagIds, this.statuses)
+      return taskMatchesFilter(task, this.terms, this.tagIds, this.statuses, this.priorities)
     },
 
     /**
@@ -53,6 +68,22 @@ export const useBoardFilterStore = defineStore('boardFilter', {
      */
     removeStatus(status: TaskStatus) {
       this.statuses = this.statuses.filter((s) => s !== status)
+    },
+
+    /**
+     * Ajoute une priorité au filtre (sans doublon).
+     * @param priority Priorité des tâches à garder
+     */
+    addPriority(priority: PriorityLevel) {
+      if (!this.priorities.includes(priority)) this.priorities = [...this.priorities, priority]
+    },
+
+    /**
+     * Retire une priorité du filtre.
+     * @param priority Priorité retirée
+     */
+    removePriority(priority: PriorityLevel) {
+      this.priorities = this.priorities.filter((p) => p !== priority)
     },
 
     /**
@@ -81,11 +112,24 @@ export const useBoardFilterStore = defineStore('boardFilter', {
     },
 
     /**
-     * Vide le texte, les filtres rapides et les tags.
+     * Remplace tout le filtre par les critères d'un filtre enregistré. Les
+     * tags passent par `setTags`, donc mémorisés si le paramètre est activé.
+     * @param criteria Nouveaux critères
+     */
+    async apply(criteria: FilterCriteria) {
+      this.query = criteria.query
+      this.statuses = [...criteria.statuses]
+      this.priorities = [...criteria.priorities]
+      await this.setTags([...criteria.tagIds])
+    },
+
+    /**
+     * Vide le texte, les filtres rapides, priorités comprises, et les tags.
      */
     async clear() {
       this.query = ''
       this.statuses = []
+      this.priorities = []
       await this.setTags([])
     },
 
