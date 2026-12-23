@@ -47,6 +47,7 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
 
 - `npm run dev` : app en développement (base `dev.db`)
 - `npm run typecheck` : TypeScript du main et vue-tsc du renderer
+- `npm run lint` : ESLint (`eslint.config.mjs`), dont les promesses oubliées grâce aux types
 - `npm run test:unit` : tests Vitest
 - `npm run test:e2e` : tests Playwright (compile le main et le renderer avant)
 - `npx playwright test tests/e2e/task/task-batch.spec.ts` : un seul fichier E2E
@@ -73,7 +74,8 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
   `vitest.config.ts`, `src/renderer/tsconfig.json` et `tests/tsconfig.json`). Le main et `core` restent
   en chemins relatifs : ils sont compilés par `tsc` sans bundler, qui ne réécrit pas les alias.
 - Le hook de pre-commit refuse les marqueurs de travail en suspens et les logs de console
-  (cf. `scripts/pre-commit-checks.js`), formate avec Prettier puis lance le typecheck. Les logs passent
+  (cf. `scripts/pre-commit-checks.js`), passe ESLint et Prettier sur les fichiers
+  indexés, puis lance le typecheck. Les logs passent
   par `electron-log` ou `src/renderer/utils/logger.ts`.
 
 ## À chaque fonctionnalité ou correctif
@@ -84,7 +86,7 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
    - Comportement visible dans l'app : test E2E dans le dossier du domaine sous `tests/e2e`, en passant
      par les page objects de `tests/components` (en ajouter si besoin) plutôt que par des sélecteurs
      bruts dans le test.
-   - Lancer les tests concernés, puis `npm run typecheck`.
+   - Lancer les tests concernés, puis `npm run typecheck` et `npm run lint`.
 2. **Vérifier SonarQube après le développement.** Le serveur tourne sur `http://localhost:9000` et le
    scanner lit `SONAR_TOKEN`. Lancer `npm run sonar`, attendre la fin du traitement, puis lire :
    - le quality gate : `curl -s -u "$SONAR_TOKEN:" "http://localhost:9000/api/qualitygates/project_status?projectKey=nextask"`

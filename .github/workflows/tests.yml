@@ -99,6 +99,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Après prisma generate : les règles sur les promesses lisent les types du client
+      - name: Lint
+        run: npm run lint
+
       # Tests unitaires d'abord : rapides, ils échouent avant le lancement de l'app
       - name: Run unit tests
         run: npm run test:unit

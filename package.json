@@ -34,6 +34,7 @@
     "build:linux": "node scripts/build.js && electron-builder --linux",
     "sonar": "sonar-scanner",
     "typecheck": "tsc -p src/main/tsconfig.json --noEmit && vue-tsc -p src/renderer/tsconfig.json --noEmit",
+    "lint": "eslint . --concurrency=auto",
     "release": "node scripts/bump-version.js",
     "release:tag": "node scripts/tag-release.js",
     "test": "npm run test:unit && npm run test:e2e",
@@ -54,6 +55,7 @@
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.4",
+    "@eslint/js": "^10.0.1",
     "@fastify/swagger": "^9.10.0",
     "@fastify/swagger-ui": "^6.1.5",
     "@fullcalendar/vue3": "^7.2.0",
@@ -76,6 +78,10 @@
     "dotenv": "^18.0.10",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-vue": "^10.14.0",
+    "globals": "^17.15.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "md-editor-v3": "^7.2.0",
@@ -89,6 +95,7 @@
     "tailwindcss": "^4.3.5",
     "temporal-polyfill": "^1.0.9",
     "typescript": "6.0.3",
+    "typescript-eslint": "^8.77.0",
     "unplugin-vue-components": "^32.1.0",
     "vite": "^8.4.5",
     "vitest": "^5.1.2",
@@ -129,7 +136,11 @@
     "semver@7": "^7.8.6"
   },
   "lint-staged": {
-    "*.{js,ts,vue,json,md,css}": "prettier --write"
+    "*.{js,mjs,ts,vue}": [
+      "eslint --fix --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{json,md,css}": "prettier --write"
   },
   "allowScripts": {
     "@prisma/engines": true,
