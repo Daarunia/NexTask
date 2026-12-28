@@ -12,7 +12,6 @@
     "forceConsistentCasingInFileNames": true,
     "rootDir": "..",
     "outDir": "../../build",
-    "noImplicitAny": false,
     "types": ["node", "electron"]
   },
   "include": ["**/*.ts", "../core/**/*.ts"],
