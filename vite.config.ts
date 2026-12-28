@@ -22,8 +22,8 @@ export default defineConfig({
   envDir: path.join(__dirname, ''), // Ensure Vite loads the .env file correctly when root is not the project root (I lost one hour on this 😭)
   server: {
     port: 8080,
+    open: false,
   },
-  open: false,
   // Options de compilation de vue-i18n : API Composition seule, sans outils de dev en prod
   define: {
     __VUE_I18N_FULL_INSTALL__: true,
@@ -61,10 +61,11 @@ export default defineConfig({
       resolvers: [PrimeVueResolver()],
     }),
     // Rapport de bundle seulement via `npm run analyze`
-    process.env.ANALYZE &&
-      visualizer({
-        filename: './dist/bundle-analysis.html',
-        open: true,
-      }),
+    process.env.ANALYZE
+      ? visualizer({
+          filename: './dist/bundle-analysis.html',
+          open: true,
+        })
+      : null,
   ],
 })

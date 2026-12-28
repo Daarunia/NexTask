@@ -77,7 +77,7 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
 - Modifier le schéma de la base = une nouvelle migration Prisma dans `src/core/prisma/migrations`.
 - core n'importe ni `electron` ni `src/main` : ce qu'il attend de l'hôte passe par `src/core/runtime.ts`
   (`coreRuntime()`, `appSettings`, `t()`), branché au démarrage par `src/main/coreRuntime.ts`.
-- Le renderer et les tests importent `src/core` par l'alias `@core/…` (déclaré dans `vite.config.mjs`,
+- Le renderer et les tests importent `src/core` par l'alias `@core/…` (déclaré dans `vite.config.ts`,
   `vitest.config.ts`, `src/renderer/tsconfig.json` et `tests/tsconfig.json`). Le main et `core` restent
   en chemins relatifs : ils sont compilés par `tsc` sans bundler, qui ne réécrit pas les alias.
 - Le hook de pre-commit refuse les marqueurs de travail en suspens et les logs de console

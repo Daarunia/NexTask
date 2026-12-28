@@ -9,7 +9,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url))
  * Tests unitaires (Vitest) : fonctions et modules testés sans lancer l'app,
  * à côté des tests E2E de Playwright (tests/e2e, cf. playwright.config.ts).
  *
- * Config séparée de vite.config.mjs, propre au renderer (racine src/renderer,
+ * Config séparée de vite.config.ts, propre au renderer (racine src/renderer,
  * plugins de build).
  */
 export default defineConfig({

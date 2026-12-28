@@ -23,14 +23,14 @@ export function electronArgs(rendererPort, extraArgs = []) {
 /**
  * Démarrage du front
  *
- * @param {import('vite').ServerOptions} [server] Options du serveur, par-dessus celles de vite.config.mjs
+ * @param {import('vite').ServerOptions} [server] Options du serveur, par-dessus celles de vite.config.ts
  */
 export async function startRenderer(server = {}) {
   // Import à la demande : les fixtures des tests importent ce module sans démarrer
   // Vite, chaque worker chargerait sinon Vite et rolldown pour rien
   const { createServer } = await import('vite')
   let viteServer = await createServer({
-    configFile: path.join(ROOT, 'vite.config.mjs'),
+    configFile: path.join(ROOT, 'vite.config.ts'),
     mode: 'development',
     server,
   })
