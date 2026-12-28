@@ -66,6 +66,7 @@ export const IMPORT_PROBLEM_CODES = [
   'templateChecklistClamped',
   'templateNameTruncated',
   'duplicateTemplateName',
+  'duplicateSavedFilterName',
   'documentFileMissing',
 ] as const
 

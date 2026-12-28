@@ -1,0 +1,73 @@
+/* Couleurs de NexTask (violet de l'app) sur le thème par défaut de VitePress */
+:root {
+  --vp-c-brand-1: #6d28d9;
+  --vp-c-brand-2: #7c3aed;
+  --vp-c-brand-3: #7c3aed;
+  --vp-c-brand-soft: rgb(124 58 237 / 0.12);
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+}
+
+.dark {
+  --vp-c-brand-1: #b9a3fc;
+  --vp-c-brand-2: #a78bfa;
+  --vp-c-brand-3: #7c3aed;
+  --vp-c-brand-soft: rgb(139 92 246 / 0.2);
+}
+
+/* Captures : celle du thème affiché */
+.screenshot {
+  margin: 24px 0;
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  box-shadow: var(--vp-shadow-3);
+}
+
+.screenshot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dark .only-light,
+html:not(.dark) .only-dark {
+  display: none;
+}
+
+/* Accueil */
+.home-screenshot {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px 40px;
+}
+
+.download-note {
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+
+/* Éditeur de tâche, capture en hauteur */
+.shot-tall {
+  max-width: 380px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+kbd {
+  padding: 2px 6px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.85em;
+  white-space: nowrap;
+  border: 1px solid var(--vp-c-divider);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--vp-c-bg-soft);
+}
+
+/* Notes de version : rubriques (Nouveau, Corrigé…) plus discrètes que les titres de version */
+.changelog .vp-doc h3:not([id^='v']) {
+  margin-top: 20px;
+  font-size: 15px;
+  color: var(--vp-c-brand-1);
+}

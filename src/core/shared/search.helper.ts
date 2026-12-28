@@ -1,5 +1,5 @@
-import { dayOffset, dayState } from './day.helper.js'
 import { descriptionExcerpt } from './description.helper.js'
+import { isDatedWithin, isOverdue } from './dueDate.helper.js'
 
 /**
  * Recherche dans les tâches, partagée entre le renderer (barre de recherche,
@@ -21,6 +21,7 @@ export interface SearchableTask {
   title: string
   description: string
   startDate?: Date | string | null
+  dueDate?: string | null // jour `YYYY-MM-DD`
   checklist?: { items: SearchableChecklistItem[] } | null
 }
 
@@ -61,16 +62,16 @@ export const UPCOMING_DAYS = 7
 export type TaskStatus = (typeof TASK_STATUSES)[number]
 
 /**
- * Vrai si la tâche est dans l'état demandé, soit une date de début passée
- * depuis la veille ou plus (`overdue`), une date de début aujourd'hui
- * (`today`) ou dans les `UPCOMING_DAYS` jours suivants (`upcoming`), ou une
- * checklist avec au moins un point à cocher (`checklist`).
+ * Vrai si la tâche est dans l'état demandé, soit en retard (`overdue`, cf.
+ * `isOverdue`), un début ou une échéance aujourd'hui (`today`) ou dans les
+ * `UPCOMING_DAYS` jours suivants (`upcoming`), ou une checklist avec au moins un
+ * point à cocher (`checklist`).
  * @param task Tâche à tester
  * @param status État recherché
  * @param now Maintenant
  */
 export function taskHasStatus(
-  task: Pick<SearchableTask, 'startDate' | 'checklist'>,
+  task: Pick<SearchableTask, 'startDate' | 'dueDate' | 'checklist'>,
   status: TaskStatus,
   now: Date,
 ): boolean {
@@ -79,13 +80,8 @@ export function taskHasStatus(
     return items.some((item) => !item.isChecked)
   }
 
-  if (!task.startDate) return false
-  const date = new Date(task.startDate)
-  if (status === 'upcoming') {
-    const offset = dayOffset(date, now)
-    return offset >= 1 && offset <= UPCOMING_DAYS
-  }
-  return dayState(date, now) === (status === 'overdue' ? 'past' : 'today')
+  if (status === 'overdue') return isOverdue(task, now)
+  return status === 'today' ? isDatedWithin(task, 0, 0, now) : isDatedWithin(task, 1, UPCOMING_DAYS, now)
 }
 
 /**

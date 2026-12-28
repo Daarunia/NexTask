@@ -1,6 +1,7 @@
 import axios, { AxiosRequestConfig } from 'axios'
-// URL du serveur Fastify, transmise par le main via le preload
+// URL du serveur Fastify et jeton exigé par l'API, transmis par le main via le preload
 const baseUrl = globalThis.server.url
+const authorization = `Bearer ${globalThis.server.token}`
 
 /**
  * Erreur HTTP renvoyée par l'API, avec son code de statut et le corps de la
@@ -37,7 +38,7 @@ export function apiErrorCode(error: unknown): string | undefined {
 
 const axiosInstance = axios.create({
   baseURL: baseUrl,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', Authorization: authorization },
 })
 
 // Écritures en cours, y compris l'envoi d'un document dont le dialogue est refermé
@@ -60,9 +61,9 @@ async function request<T>(method: string, url: string, data?: unknown, options?:
       ...options,
     })
     return response.data
-  } catch (err: any) {
+  } catch (err) {
     // Axios error handling
-    if (err.response) {
+    if (axios.isAxiosError(err) && err.response) {
       throw new ApiError(
         err.response.status,
         `HTTP ${err.response.status} - ${err.response.statusText} - ${JSON.stringify(err.response.data)}`,
@@ -88,7 +89,7 @@ async function request<T>(method: string, url: string, data?: unknown, options?:
 function patchOnUnload(url: string, data: unknown): void {
   fetch(`${baseUrl}${url}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', Authorization: authorization },
     body: JSON.stringify(data),
     keepalive: true,
   }).catch(() => undefined)

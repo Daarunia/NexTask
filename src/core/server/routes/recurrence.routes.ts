@@ -1,6 +1,7 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
-import { idParam, errorResponse } from '../schemas/common.js'
+import { idParam, errorResponse, type IdParams } from '../schemas/common.js'
 import { recurrenceListItemSchema, recurrenceStatusBody, recurrenceSummarySchema } from '../schemas/recurrenceSchema.js'
 import { recurrenceSummarySelect } from '../helpers/task.helper.js'
 import { setSeriesStatus } from '../helpers/recurrence.helper.js'
@@ -14,9 +15,9 @@ import type { RecurrenceStatus } from '../../shared/recurrence.constants.js'
  * - GET   /recurrences     → Liste toutes les séries (page Paramètres)
  * - PATCH /recurrences/:id → Change l'état d'une série (active, en pause, terminée)
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function recurrenceRoutes(fastify) {
+export default async function recurrenceRoutes(fastify: FastifyInstance) {
   /**
    * GET /recurrences
    *
@@ -70,7 +71,7 @@ export default async function recurrenceRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Résumé de la série, 404 si elle n'existe pas
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/recurrences/:id',
     {
       schema: {

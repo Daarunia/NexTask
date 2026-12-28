@@ -56,7 +56,13 @@ function hasEditedField(): boolean {
 function hasSessionFilter(): boolean {
   const filter = useBoardFilterStore()
   const forgottenTags = filter.tagIds.length > 0 && !useSettingsStore().rememberTagFilter
-  return filter.query !== '' || filter.statuses.length > 0 || forgottenTags || usePlanningStore().boardIds.length > 0
+  return (
+    filter.query !== '' ||
+    filter.statuses.length > 0 ||
+    filter.priorities.length > 0 ||
+    forgottenTags ||
+    usePlanningStore().boardIds.length > 0
+  )
 }
 
 /**

@@ -48,7 +48,7 @@ jobs:
             exit 1
           fi
 
-  # Formatage, build et E2E sur le commit tagué, avant toute publication. Sans tag (lancement
+  # Formatage, lint, build et E2E sur le commit tagué, avant toute publication. Sans tag (lancement
   # manuel), check-tag est sauté et les tests partent quand même.
   tests:
     needs: check-tag
@@ -102,7 +102,7 @@ jobs:
         env:
           # Le nom du tag donne aussi le lien de comparaison, hors tag on part du commit
           NOTES_REF: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
-        run: node scripts/release-notes.js "$NOTES_REF" > release-notes.md
+        run: node scripts/release-notes.ts "$NOTES_REF" > release-notes.md
 
       # gh est préinstallé sur les runners GitHub. latest.yml et le .blockmap
       # servent à la mise à jour automatique de l'app (electron-updater)

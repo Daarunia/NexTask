@@ -424,7 +424,7 @@ onMounted(load)
 watch(() => taskStore.externalRevision, load)
 
 function goSettings() {
-  router.push({ name: 'Settings' })
+  void router.push({ name: 'Settings' })
 }
 
 /**

@@ -8,6 +8,9 @@ import type { ImportProblem } from '../../shared/data.constants.js'
 import { TAG_COLORS, type TagColor } from '../../shared/tag.constants.js'
 import { boardKey } from '../../shared/board.helper.js'
 import { NOTE_CONTENT_MAX_LENGTH, NOTE_TITLE_MAX_LENGTH } from '../../shared/note.constants.js'
+import { SAVED_FILTER_QUERY_MAX_LENGTH } from '../../shared/savedFilter.constants.js'
+import { savedFilterKey } from '../../shared/savedFilter.helper.js'
+import { knownPriorities, knownStatuses } from './savedFilter.helper.js'
 import { sanitizeDocumentName, uniqueDocumentName } from '../../shared/document.helper.js'
 
 /**
@@ -431,4 +434,70 @@ export function importedNotes(notes: readonly ExportedNote[] | undefined): Impor
     createdAt: note.createdAt,
     updatedAt: note.updatedAt,
   }))
+}
+
+/** Filtre enregistré, tel qu'exporté. */
+export interface ExportedSavedFilter {
+  name: string
+  position?: number
+  criteria: { query?: string; tagIds?: number[]; statuses?: string[]; priorities?: string[] }
+}
+
+/** Filtre enregistré prêt à écrire, états et priorités au format de la base. */
+export interface ImportedSavedFilter {
+  name: string
+  nameKey: string
+  position: number
+  query: string
+  statuses: string
+  priorities: string
+  tagIds: number[]
+}
+
+/**
+ * Filtres enregistrés à écrire, à partir de ceux du fichier. Ils gardent
+ * l'ordre de leur `position` et sont renumérotés à partir de 0. Un critère
+ * inconnu (tag absent du fichier, état ou priorité d'une autre version) est
+ * retiré sans refuser le fichier. Un filtre dont le nom, casse mise à part,
+ * est déjà pris par un filtre précédent n'est pas recréé, et signalé.
+ *
+ * @param filters Filtres lus dans le fichier, absents d'un export antérieur à ces filtres
+ * @param knownTagIds Ids des tags du fichier, conservés par l'import
+ * @returns Les filtres à écrire et les anomalies corrigées
+ */
+export function planSavedFilterImport(
+  filters: readonly ExportedSavedFilter[] | undefined,
+  knownTagIds: readonly number[],
+): { filters: ImportedSavedFilter[]; problems: ImportProblem[] } {
+  const tagIds = new Set(knownTagIds)
+  // Tri stable, l'ordre du fichier départage deux positions égales
+  const ordered = [...(filters ?? [])].sort(
+    (a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER),
+  )
+
+  const planned: ImportedSavedFilter[] = []
+  const problems: ImportProblem[] = []
+  const takenKeys = new Set<string>()
+
+  for (const { name: rawName, criteria } of ordered) {
+    const name = rawName.trim()
+    const nameKey = savedFilterKey(name)
+    if (takenKeys.has(nameKey)) {
+      problems.push({ code: 'duplicateSavedFilterName', params: { name } })
+      continue
+    }
+    takenKeys.add(nameKey)
+
+    planned.push({
+      name,
+      nameKey,
+      position: planned.length,
+      query: truncateText((criteria.query ?? '').trim(), SAVED_FILTER_QUERY_MAX_LENGTH),
+      statuses: knownStatuses(criteria.statuses ?? []).join(','),
+      priorities: knownPriorities(criteria.priorities ?? []).join(','),
+      tagIds: [...new Set(criteria.tagIds ?? [])].filter((id) => tagIds.has(id)),
+    })
+  }
+
+  return { filters: planned, problems }
 }

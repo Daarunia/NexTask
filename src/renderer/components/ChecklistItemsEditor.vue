@@ -272,7 +272,7 @@ function onItemKeydown(event: KeyboardEvent, index: number) {
     const items = [...props.modelValue]
     items.splice(index + 1, 0, next)
     emit('update:modelValue', items)
-    focusItem(next.key)
+    void focusItem(next.key)
   } else if (event.key === 'Backspace' && item.text === '') {
     event.preventDefault()
     event.stopPropagation()
@@ -280,8 +280,8 @@ function onItemKeydown(event: KeyboardEvent, index: number) {
     const before = props.modelValue.slice(0, index).findLast(isVisible)
     const neighbor = before ?? props.modelValue.slice(index + 1).find(isVisible)
     removeItem(index)
-    if (neighbor) focusItem(neighbor.key)
-    else focusNew()
+    if (neighbor) void focusItem(neighbor.key)
+    else void focusNew()
   } else if (event.key === 'Escape') {
     // Annule la saisie sans fermer le dialogue qui contient l'éditeur
     event.preventDefault()

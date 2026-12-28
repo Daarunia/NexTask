@@ -1,0 +1,57 @@
+# Suppression des branches Dependabot dont la PR est fermée (fusionnée ou non).
+#
+# dependabot-auto-merge.yml active l'auto-merge avec GITHUB_TOKEN : la fusion est donc faite par
+# github-actions[bot]. Dependabot supprime parfois la branche dans les secondes qui suivent, mais
+# pas toujours, et `gh pr merge --delete-branch` est ignoré quand gh ne fait qu'activer
+# l'auto-merge. Un déclencheur `pull_request: closed` ne marcherait pas non plus : les événements
+# produits par GITHUB_TOKEN ne lancent aucun workflow. D'où un passage planifié, que ces limites
+# ne touchent pas.
+name: Dependabot branch cleanup
+
+on:
+  schedule:
+    # Chaque soir à 20 h 23 UTC, après les fusions du matin comme de l'après-midi. Hors de l'heure
+    # pile, où GitHub retarde ou abandonne le plus souvent les exécutions planifiées.
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: dependabot-cleanup
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      # Une branche n'est supprimée que si aucune PR ouverte ne l'utilise et que son commit de tête
+      # est celui d'une PR fermée : une branche que Dependabot vient de pousser, sans PR encore
+      # ouverte, ou réutilisée pour une nouvelle PR, est laissée en place
+      - name: Delete branches of closed Dependabot pull requests
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh api --paginate "repos/$REPO/git/matching-refs/heads/dependabot/" \
+            --jq '.[] | "\(.ref | ltrimstr("refs/heads/")) \(.object.sha)"' |
+          while read -r branch sha; do
+            open=$(gh api "repos/$REPO/pulls?state=open&head=$OWNER:$branch" --jq 'length')
+            if [ "$open" != "0" ]; then
+              echo "Kept $branch: pull request still open"
+              continue
+            fi
+            closed=$(gh api "repos/$REPO/pulls?state=closed&head=$OWNER:$branch" \
+              --jq "[.[] | select(.head.sha == \"$sha\")] | length")
+            if [ "$closed" = "0" ]; then
+              echo "Kept $branch: no closed pull request on $sha"
+              continue
+            fi
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$branch"
+            echo "Deleted $branch"
+          done

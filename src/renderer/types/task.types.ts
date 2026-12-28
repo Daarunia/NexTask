@@ -3,6 +3,7 @@ import type { TaskChecklist } from './checklist.types'
 import type { TaskDocument } from './document.types'
 import type { RecurrenceInput, RecurrenceSummary } from '@core/shared/recurrence.constants'
 import type { ChecklistItemInput } from '@core/shared/checklist.constants'
+import type { TaskPriority } from '@core/shared/task.constants'
 
 /**
  * Entité 'Tâches'
@@ -13,6 +14,7 @@ export interface Task {
   description: string
   position: number
   title: string
+  priority?: TaskPriority // absente d'un cache antérieur aux priorités, soit `none`
   isHistorized: boolean
   historizationDate?: Date
   stageId: number
@@ -21,7 +23,9 @@ export interface Task {
   // d'un cache antérieur aux tableaux.
   boardId?: number | null
   startDate?: Date | null // date de début de la tâche (null = effacée, envoyée telle quelle au serveur)
-  notifiedAt?: Date // date d'envoi du rappel (évite de re-notifier en boucle)
+  dueDate?: string | null // échéance, jour `YYYY-MM-DD` sans heure (absente d'un cache antérieur aux échéances)
+  notifiedAt?: Date | null // date d'envoi du rappel (évite de re-notifier en boucle)
+  remindAt?: Date | null // rappel reporté depuis la notification, écrit par le serveur (null sans report)
   createdAt?: Date // géré par le serveur (@default(now()))
   updatedAt?: Date // géré par le serveur (@updatedAt)
   // Tags portés, triés par nom (absent d'un cache antérieur aux tags).
@@ -37,6 +41,12 @@ export interface Task {
   // Documents joints, dans l'ordre d'ajout (absents d'un cache antérieur). Ajoutés
   // et supprimés par leurs propres routes, jamais envoyés avec la tâche.
   documents?: TaskDocument[]
+}
+
+/** État du rappel d'une tâche, rendu tel quel par l'annulation d'un changement de date. */
+export interface TaskReminder {
+  notifiedAt: Date | null
+  remindAt: Date | null
 }
 
 /**

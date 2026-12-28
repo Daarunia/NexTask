@@ -1,5 +1,7 @@
 import { test, expect } from '../../fixtures/test'
 import { API } from '../../helpers/api.helper'
+import { createTaskViaApi } from '../../helpers/tag.helper'
+import { createNoteViaApi, getNote, mentionOf, setTaskDescription } from '../../helpers/note.helper'
 import { callTool, enableMcp, MCP_URL, mcpRequest, mcpToken } from '../../helpers/mcp.helper'
 
 /**
@@ -99,6 +101,73 @@ test.describe('Serveur MCP', () => {
     expect(stored).toMatchObject({ title: 'Créée par MCP', version: '1.5.0', position: 0 })
     expect(stored.tags.map((tag: { name: string }) => tag.name)).toEqual(['Assistant'])
     expect(stored.checklist.items.map((item: { text: string }) => item.text)).toEqual(['Étape 1'])
+  })
+})
+
+test.describe('Notes', () => {
+  test('les outils cherchent, lisent, créent et complètent les notes de l’app', async ({ page }) => {
+    await enableMcp(page)
+    const token = await mcpToken(page)
+
+    const created = await callTool(page.request, token, 'create_note', {
+      title: 'Recette release',
+      content: '1. Tester\n2. Publier',
+      pinned: true,
+    })
+    expect(await getNote(page.request, created.id)).toMatchObject({
+      title: 'Recette release',
+      content: '1. Tester\n2. Publier',
+      isPinned: true,
+    })
+
+    await callTool(page.request, token, 'update_note', { id: created.id, appendToContent: '3. Annoncer' })
+    const content = '1. Tester\n2. Publier\n\n3. Annoncer'
+    expect((await getNote(page.request, created.id))?.content).toBe(content)
+
+    const task = await createTaskViaApi(page.request, 'Préparer la release')
+    await setTaskDescription(page.request, task.id, `Suivre ${mentionOf(created)}`)
+
+    const found = await callTool(page.request, token, 'search_notes', { query: 'annoncer' })
+    expect(found).toMatchObject({ total: 1, notes: [{ id: created.id, pinned: true, mentionedByTasks: 1 }] })
+
+    const read = await callTool(page.request, token, 'get_note', { id: created.id })
+    expect(read.content).toBe(content)
+    expect(read.mentionedByTasks).toEqual([expect.objectContaining({ id: task.id, title: 'Préparer la release' })])
+  })
+
+  test('une note créée par un assistant apparaît dans la page Notes sans recharger', async ({ page, notesPage }) => {
+    await enableMcp(page)
+    const token = await mcpToken(page)
+    await createNoteViaApi(page.request, 'Déjà là')
+    await notesPage.open()
+    await expect(notesPage.row('Déjà là')).toBeVisible()
+
+    await callTool(page.request, token, 'create_note', { title: 'Note d’assistant' })
+
+    await expect(notesPage.row('Note d’assistant')).toBeVisible()
+  })
+
+  test('la note ouverte reprend l’ajout d’un assistant, et la saisie suivante le garde', async ({
+    page,
+    notesPage,
+  }) => {
+    await enableMcp(page)
+    const token = await mcpToken(page)
+    const note = await createNoteViaApi(page.request, 'Journal', { content: 'Lundi : rien.' })
+    await notesPage.open(note.id)
+    await expect(notesPage.contentPreview).toContainText('Lundi : rien.')
+
+    await callTool(page.request, token, 'update_note', { id: note.id, appendToContent: 'Mardi : 10 km.' })
+    await expect(notesPage.contentPreview).toContainText('Mardi : 10 km.')
+
+    await notesPage.contentEditButton.click()
+    await notesPage.contentInput.click()
+    await page.keyboard.press('Control+End')
+    await page.keyboard.type(' Fin.')
+
+    await expect
+      .poll(async () => (await getNote(page.request, note.id))?.content)
+      .toBe('Lundi : rien.\n\nMardi : 10 km. Fin.')
   })
 })
 

@@ -56,12 +56,12 @@ export function createWindowRelease(host: WindowReleaseHost): WindowRelease {
     if (current !== generation || !host.isReleasable()) return
 
     if (idle) host.release()
-    else timer = setTimeout(attempt, RELEASE_RETRY_MS)
+    else timer = setTimeout(() => void attempt(), RELEASE_RETRY_MS)
   }
 
   const schedule = () => {
     cancel()
-    timer = setTimeout(attempt, RELEASE_DELAY_MS)
+    timer = setTimeout(() => void attempt(), RELEASE_DELAY_MS)
   }
 
   return { schedule, cancel }

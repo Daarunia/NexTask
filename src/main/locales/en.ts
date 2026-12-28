@@ -14,6 +14,7 @@ export const en: MainMessages = {
     title: { one: 'Task to start ({count})', other: 'Tasks to start ({count})' },
     more: { one: '… and {count} more', other: '… and {count} more' },
     dismiss: 'Close',
+    snooze: { tenMinutes: '+10 min', oneHour: '+1 h', tomorrow: 'Tomorrow' },
   },
   startup: {
     errorTitle: 'NexTask cannot start',
@@ -116,6 +117,7 @@ export const en: MainMessages = {
     templateChecklistClamped: 'Template “{name}” reduced to {maxItems} items of at most {maxLength} characters',
     templateNameTruncated: 'Template name shortened to {maxLength} characters (“{name}”)',
     duplicateTemplateName: 'Several templates are named “{name}”, only the first one is imported',
+    duplicateSavedFilterName: 'Several saved filters are named “{name}”, only the first one is imported',
     documentFileMissing: 'Document “{name}” of task {id} is missing from the file and was not imported',
   },
 }

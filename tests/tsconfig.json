@@ -9,6 +9,9 @@
     "skipLibCheck": true,
     "esModuleInterop": true,
     "types": ["node"],
+    // Imports des scripts (scripts/*.ts), exécutés tels quels par Node : extension .ts obligatoire
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "paths": {
       "@core/*": ["../src/core/*"]
     }

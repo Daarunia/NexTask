@@ -22,13 +22,16 @@ import type { Stage } from '../../types/stage.types'
 import type { Tag } from '../../types/tag.types'
 import { compareTagNames } from '../../utils/tag.helper'
 import { quickStartDate, type QuickDay } from '../../utils/date.helper'
+import { quickDueDate } from '../../utils/dueDate.helper'
 import { getTagColorStyle } from '../../constants/tag.constants'
+import { PRIORITY_ICONS } from '../../constants/priority.constants'
+import { DEFAULT_TASK_PRIORITY, PRIORITY_LEVELS, type TaskPriority } from '@core/shared/task.constants'
 
 /**
  * Menu contextuel des cartes du tableau (clic droit, ou touche Menu sur le
  * titre), une seule instance pour tout le tableau. Il propose les actions de
  * la carte et les remonte au Kanban, qui les fait : ouvrir, dupliquer, tags,
- * date de début, déplacement (dans le tableau ou vers un autre) et archivage.
+ * priorité, date de début, échéance, déplacement (dans le tableau ou vers un autre) et archivage.
  */
 
 /** Place de la carte dans sa colonne à l'ouverture du menu. */
@@ -51,14 +54,19 @@ const emit = defineEmits<{
   open: [taskId: number]
   duplicate: [task: Task]
   'toggle-tag': [task: Task, tagId: number]
+  priority: [task: Task, priority: TaskPriority]
   'start-date': [task: Task, startDate: Date | null]
+  'due-date': [task: Task, dueDate: string | null]
   move: [taskId: number, stageId: number, place: 'top' | 'bottom']
   'move-board': [taskId: number, boardId: number]
   archive: [task: Task, card: HTMLElement | null]
 }>()
 
-// Jours proposés dans le sous-menu « Date de début »
+// Jours proposés dans les sous-menus « Date de début » et « Échéance »
 const QUICK_DAYS: QuickDay[] = ['today', 'tomorrow', 'nextMonday']
+
+// Priorités proposées, de la plus forte à aucune
+const MENU_PRIORITIES: TaskPriority[] = [...PRIORITY_LEVELS, 'none']
 
 // Nombre de tags proposés, en plus de ceux que la carte porte
 const MENU_TAG_COUNT = 12
@@ -173,6 +181,16 @@ const items = computed<MenuItem[]>(() => {
       })),
     },
     {
+      label: t('task.priority.label'),
+      icon: 'pi pi-flag',
+      items: MENU_PRIORITIES.map((priority) => ({
+        label: t(`task.priority.${priority}`),
+        icon: PRIORITY_ICONS[priority],
+        class: { 'menu-option-current': (current.priority ?? DEFAULT_TASK_PRIORITY) === priority },
+        command: () => emit('priority', current, priority),
+      })),
+    },
+    {
       label: t('board.cardMenu.startDate'),
       icon: 'pi pi-calendar',
       items: [
@@ -184,6 +202,21 @@ const items = computed<MenuItem[]>(() => {
           label: t('board.cardMenu.clearDate'),
           disabled: !startDate,
           command: () => emit('start-date', current, null),
+        },
+      ],
+    },
+    {
+      label: t('task.dueDate.label'),
+      icon: 'pi pi-hourglass',
+      items: [
+        ...QUICK_DAYS.map((day) => ({
+          label: t(`board.cardMenu.${day}`),
+          command: () => emit('due-date', current, quickDueDate(day, new Date())),
+        })),
+        {
+          label: t('board.cardMenu.clearDueDate'),
+          disabled: !current.dueDate,
+          command: () => emit('due-date', current, null),
         },
       ],
     },

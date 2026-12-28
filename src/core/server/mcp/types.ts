@@ -1,4 +1,5 @@
 import type { RecurrenceListItem, RecurrenceSummary } from '../../shared/recurrence.constants.js'
+import type { TaskPriority } from '../../shared/task.constants.js'
 
 /**
  * Réponses de l'API lues par les outils MCP, telles que les routes les
@@ -30,12 +31,14 @@ export interface ApiTask {
   title: string
   description: string
   version: string
+  priority: TaskPriority
   position: number
   isHistorized: boolean
   historizationDate: string | null
   stageId: number | null
   boardId: number | null
   startDate: string | null
+  dueDate: string | null // jour `YYYY-MM-DD`
   createdAt: string
   updatedAt: string
   tags?: ApiTag[]
@@ -64,6 +67,22 @@ export interface ApiBoard {
 export interface ApiChecklistTemplate {
   id: number
   name: string
+}
+
+export interface ApiNote {
+  id: number
+  title: string
+  content: string
+  isPinned: boolean
+  createdAt: string
+  updatedAt: string
+  mentionCount: number // tâches qui mentionnent la note, archivées comprises
+}
+
+/** Tâches et notes qui mentionnent une note. */
+export interface ApiNoteBacklinks {
+  tasks: { id: number; title: string; isHistorized: boolean; boardId: number | null; stageId: number | null }[]
+  notes: { id: number; title: string }[]
 }
 
 export type ApiRecurrence = RecurrenceListItem

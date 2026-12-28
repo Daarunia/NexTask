@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { existsSync, readFileSync } from 'node:fs'
 import { app } from 'electron'
-import { DEV_API_PORT, testApiPort } from '../core/shared/api.constants.js'
+import { API_TOKEN_ENV, DEV_API_PORT, testApiPort } from '../core/shared/api.constants.js'
 import { TEST_INDEX_ARG, TEST_SLOTS_ARG, testFileSuffix } from '../core/shared/test.constants.js'
 
 // Identifiant applicatif Windows : conditionne le regroupement dans la barre
@@ -100,6 +100,11 @@ if (IS_TEST) {
   SERVER_PORT = DEV_API_PORT
 }
 export const API_PORT = SERVER_PORT
+
+// Jeton de l'API imposé par les tests E2E (cf. API_TOKEN_ENV), qui l'envoient
+// dans leurs appels directs. Jamais lu hors du mode test ni dans l'app packagée :
+// l'app installée tire toujours un jeton neuf (cf. core/server/index.ts)
+export const TEST_API_TOKEN = (IS_TEST && !app.isPackaged && process.env[API_TOKEN_ENV]) || undefined
 
 // Renderer chargé depuis un serveur en dev (Vite) et en test (serveur statique des
 // tests), sur le port passé par le script de lancement. Null en prod, le renderer

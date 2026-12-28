@@ -1,4 +1,4 @@
-node ./scripts/pre-commit-checks.js
+node ./scripts/pre-commit-checks.ts
 npx lint-staged
 
 # Typecheck

@@ -32,12 +32,14 @@
             {{ element.title }}
           </button>
 
-          <!-- Pied de carte : tags à gauche, date de début, avancement de la checklist
+          <!-- Pied de carte : tags à gauche, priorité, date de début, échéance, avancement de la checklist
                puis icônes de description et de récurrence calés à droite -->
           <div
             v-if="
               cardTags.get(element.id)?.length ||
               cardDates.get(element.id) ||
+              element.dueDate ||
+              hasPriority(element) ||
               element.checklist?.items.length ||
               cardRecurrences.get(element.id) ||
               hasDescription(element.description) ||
@@ -61,6 +63,13 @@
               />
             </div>
 
+            <!-- Priorité : une icône par niveau, absente sans priorité -->
+            <PriorityBadge
+              data-testid="task-card-priority"
+              :priority="element.priority"
+              :tooltipDisabled="isDragging"
+            />
+
             <!-- Date de début (« Demain, 09:00 »), teintée le jour même et passée la date,
                  date complète au survol et en aria-label -->
             <time
@@ -74,6 +83,9 @@
             >
               <i class="pi pi-calendar" aria-hidden="true"></i>{{ cardDates.get(element.id)!.label }}
             </time>
+
+            <!-- Échéance : sablier et jour, absente sans échéance -->
+            <DueDateBadge data-testid="task-card-due-date" :dueDate="element.dueDate" :tooltipDisabled="isDragging" />
 
             <!-- Avancement de la checklist (« 2/6 »), vert quand tout est coché, absent sans point.
                  Un clic ouvre la bulle où cocher les points sans passer par le dialogue -->
@@ -168,15 +180,19 @@ import TagChip from '../TagChip.vue'
 import KanbanCardChecklist from './KanbanCardChecklist.vue'
 import DocumentsBadge from '../DocumentsBadge.vue'
 import NotesBadge from '../NotesBadge.vue'
+import PriorityBadge from '../PriorityBadge.vue'
+import DueDateBadge from '../DueDateBadge.vue'
 import { Task } from '../../types/task.types'
 import { Tag } from '../../types/tag.types'
 import { useTagStore } from '../../stores/Tag'
 import { useSettingsStore } from '../../stores/Settings'
 import { compareTagNames } from '../../utils/tag.helper'
+import { hasPriority } from '../../utils/priority.helper'
 import { recurrenceTooltip } from '../../utils/recurrence.helper'
 import { descriptionExcerpt, hasDescription } from '../../utils/description.helper'
 import { infoTooltip } from '../../utils/tooltip.helper'
-import { dayState, longDateLabel, shortDateLabel, type DayState } from '../../utils/date.helper'
+import { longDateLabel, shortDateLabel } from '../../utils/date.helper'
+import { startState, type StartState } from '@core/shared/dueDate.helper'
 import { useNow } from '../../utils/now.helper'
 import { useTaskStore } from '../../stores/Task'
 import type { RecurrenceSummary } from '@core/shared/recurrence.constants'
@@ -272,18 +288,19 @@ const cardRecurrences = computed(() => {
 
 /**
  * Date de début de chaque carte qui en a une, libellé court relatif au jour
- * courant, place par rapport à aujourd'hui et date complète. Recalculé chaque
+ * courant, place par rapport à aujourd'hui (cf. startState, passée sans retard
+ * quand une échéance prend le relais) et date complète. Recalculé chaque
  * minute (cf. useNow), « Demain » devient ainsi « Aujourd'hui » passé minuit.
  */
 const cardDates = computed(() => {
-  const map = new Map<number, { label: string; state: DayState; tooltip: string; datetime: string }>()
+  const map = new Map<number, { label: string; state: StartState | null; tooltip: string; datetime: string }>()
 
   for (const task of props.tasks) {
     if (!task.startDate) continue
     const date = new Date(task.startDate)
     map.set(task.id, {
       label: shortDateLabel(date, now.value),
-      state: dayState(date, now.value),
+      state: startState(task, now.value),
       tooltip: t('board.startDateTooltip', { date: longDateLabel(date) }),
       datetime: date.toISOString(),
     })
@@ -409,7 +426,7 @@ const cardTags = computed(() => {
   outline-offset: 1px;
 }
 
-/* Pied au-dessus de la zone de clic : chips, date, badge et icônes gardent leur
+/* Pied au-dessus de la zone de clic : chips, date, badges et icônes gardent leur
    clic et leur infobulle, l'espace libre entre eux ouvre la carte */
 .card-footer {
   @apply relative z-[1];
@@ -494,7 +511,7 @@ const cardTags = computed(() => {
   color: var(--p-primary-color);
 }
 
-/* Date passée, la tâche attend depuis la veille ou plus */
+/* Date passée d'une tâche sans échéance, elle attend depuis la veille ou plus */
 .card-date.past {
   @apply font-semibold;
   background-color: var(--p-orange-100);

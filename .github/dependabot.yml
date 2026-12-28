@@ -8,8 +8,11 @@ updates:
       time: '08:00'
       timezone: Europe/Paris
     open-pull-requests-limit: 5
+    # Délai de 7 jours avant de proposer une nouvelle version : les montées sont fusionnées
+    # automatiquement puis livrées aux utilisateurs, ce qui laisse le temps de détecter et de
+    # retirer de npm un paquet compromis. Les mises à jour de sécurité ne sont pas soumises au cooldown.
     cooldown:
-      default-days: 1
+      default-days: 7
     commit-message:
       prefix: chore(deps)
     ignore:

@@ -1,7 +1,8 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import { noteBacklinksSchema, noteContentSchema, noteSchema, noteTitleSchema } from '../schemas/noteSchema.js'
-import { idParam, errorResponse, messageResponse } from '../schemas/common.js'
+import { idParam, errorResponse, messageResponse, type IdParams } from '../schemas/common.js'
 import { noteBacklinks, taskMentionCounts } from '../helpers/note.helper.js'
 
 const NOT_FOUND = 'Note non trouvée'
@@ -26,9 +27,9 @@ interface NoteBody {
  * - PATCH  /notes/:id            → Modifie le titre, le contenu ou l'épinglage d'une note
  * - DELETE /notes/:id            → Supprime une note, ses mentions restent dans les textes
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function noteRoutes(fastify) {
+export default async function noteRoutes(fastify: FastifyInstance) {
   /**
    * GET /notes
    *
@@ -67,7 +68,7 @@ export default async function noteRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Tâches et notes, 404 si la note n'existe pas
    */
-  fastify.get(
+  fastify.get<{ Params: IdParams }>(
     '/notes/:id/backlinks',
     {
       schema: {
@@ -138,7 +139,7 @@ export default async function noteRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Note mise à jour, 404 si elle n'existe pas
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/notes/:id',
     {
       bodyLimit: NOTE_BODY_LIMIT,
@@ -188,7 +189,7 @@ export default async function noteRoutes(fastify) {
    * @returns {Promise<{message: string}|{error: string}>} Message de succès, 404 si
    *   la note n'existe pas
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/notes/:id',
     {
       schema: {

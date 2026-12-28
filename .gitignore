@@ -17,3 +17,5 @@ backups
 backups-test*
 coverage
 specs
+docs/.vitepress/cache
+docs/.vitepress/dist

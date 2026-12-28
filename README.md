@@ -9,8 +9,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.png">
-    <img alt="NexTask Kanban board with tasks, colored tags, checklist progress and recurring tasks" src="docs/screenshots/board-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/screenshots/board-dark.png">
+    <img alt="NexTask Kanban board with tasks, colored tags, checklist progress and recurring tasks" src="docs/public/screenshots/board-light.png">
   </picture>
 </p>
 
@@ -22,16 +22,18 @@ macOS and Linux builds can be produced from source (see [Build](#build)).
 
 ## Features
 
-<img align="right" width="300" alt="Task editor with a checklist and a weekly recurrence rule" src="docs/screenshots/task-dialog.png">
+<img align="right" width="300" alt="Task editor with a checklist and a weekly recurrence rule" src="docs/public/screenshots/task-dialog.png">
 
-- **Kanban board** with customizable columns (stages) and drag-and-drop to reorder tasks and columns. A click anywhere on a card opens it, `N` creates a task, the arrow keys move between cards (`Alt`+arrows move the card itself, `Del` archives it), and a right click (or `Shift+F10`) gives the card actions: duplicate it with its tags and checklist, toggle its tags, move it to another column (even while filtering), to the top or bottom of its column, reschedule it to today, tomorrow or next Monday, or archive it. A column can be renamed, colored, sorted by start date, archived in one go or collapsed into a narrow strip. The task dialog can save and start the next task (`Ctrl+Shift+Enter`), and asks before dropping unsaved changes. Every shortcut is listed in the settings.
+- **Kanban board** with customizable columns (stages) and drag-and-drop to reorder tasks and columns. A click anywhere on a card opens it, `N` creates a task, the arrow keys move between cards (`Alt`+arrows move the card itself, `Del` archives it), and a right click (or `Shift+F10`) gives the card actions: duplicate it with its tags and checklist, toggle its tags, set its priority, move it to another column (even while filtering), to the top or bottom of its column, reschedule it to today, tomorrow or next Monday, or archive it. A column can be renamed, colored, sorted by start date, deadline or priority, archived in one go or collapsed into a narrow strip. The task dialog can save and start the next task (`Ctrl+Shift+Enter`), and asks before dropping unsaved changes. Every shortcut is listed in the settings.
 - **Planning view** next to the Kanban board: a month or week calendar of the tasks of all your boards, or only the ones you pick. Drag a card to another day to reschedule it (its time, column and position stay), click a day to create a task on it, and schedule undated or overdue tasks from a side panel. The upcoming dates of recurring tasks appear as read-only previews. `Alt`+arrows move a card by a day or a week.
 - **Multiple boards** to keep work, personal projects or anything else apart, each with its own columns and tasks. Switch boards from the picker next to the logo or with `Ctrl+1` to `Ctrl+9`, create one with the default columns, a copy of another board's columns or none, then rename, recolor, reorder or delete it (its tasks go to the archives). A task can be sent to another board from its card menu, its recurring series follows it. Tags, checklist templates and settings are shared by all boards.
 - **Checklists** to split a task into steps, with progress shown on its card where items can be ticked without opening the task, and reusable templates managed from their own page.
-- **Quick add from anywhere** with a global shortcut (`Ctrl+Alt+N` / `Cmd+Alt+N`), even when the window is hidden, optionally filled from a checklist template.
+- **Quick add from anywhere** with a global shortcut (`Ctrl+Alt+N` / `Cmd+Alt+N`), even when the window is hidden, optionally filled from a checklist template. Type `Call the garage tomorrow 2pm #home` or `Water the plants every monday`: the date, repeat and tags are picked out of the text, in the app's language.
 - **Recurring tasks** (daily, weekly, monthly, yearly) with flexible rules: specific weekdays, nth weekday of the month, end date or occurrence count, pause and resume.
-- **Reminders** through native desktop notifications based on each task's start date, also shown on its card and highlighted on the day and once overdue.
-- **Global search** from the header (`Ctrl+F`): filter the board by text (title, description and checklist items), by tags and by quick filters (overdue, today, next 7 days, unfinished checklist), or jump straight to a task, on the current board or across all boards.
+- **Reminders** through native desktop notifications based on each task's start date, with snooze buttons (10 minutes, 1 hour, tomorrow), also shown on its card and highlighted on the day and once overdue.
+- **Global search** from the header (`Ctrl+F`): filter the board by text (title, description and checklist items), by tags and by quick filters (overdue, today, next 7 days, unfinished checklist, priority), or jump straight to a task, on the current board or across all boards. Name a filter you use often ("Overdue + work") to reapply it in one click.
+- **Deadlines** apart from the start date, marked on the cards: a task with a deadline is only overdue once that day is over, and recurring tasks keep the gap between both dates.
+- **Priorities** (low, medium, high) shown on the cards, carried over by recurring tasks.
 - **Tags** with a color palette to categorize and filter tasks.
 - **Task versions** to group tasks by release or milestone.
 - **Archives** for completed tasks, searchable, filterable by board and expandable to read a task again, with optional automatic purge after 30, 90 or 365 days.
@@ -41,16 +43,80 @@ macOS and Linux builds can be produced from source (see [Build](#build)).
 - **Light, dark or system theme**, custom accent color and adjustable interface scale.
 - **Available in English, French, Spanish, Portuguese and Simplified Chinese**, following the system language or chosen in the settings.
 - **System integration**: minimize to tray, launch at startup, remembers window size and position.
+- **AI assistant access (MCP)**, optional and off by default: let Claude Code or another MCP client search your boards and notes and capture tasks, through a local, token-protected server (see [AI assistants (MCP)](#ai-assistants-mcp)).
 - **100% offline and private**: your data never leaves your computer.
 
 <br clear="right">
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/checklists-dark.png">
-    <img width="760" alt="Checklist templates page with a Release template and its six items" src="docs/screenshots/checklists-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/screenshots/checklists-dark.png">
+    <img width="760" alt="Checklist templates page with a Release template and its six items" src="docs/public/screenshots/checklists-light.png">
   </picture>
 </p>
+
+## AI assistants (MCP)
+
+NexTask can act as a second brain for an AI assistant such as Claude Code, through the [Model Context Protocol](https://modelcontextprotocol.io). The access is **off by default**; once enabled, the assistant can read and add to your boards and notes. It cannot delete tasks, notes or documents.
+
+### What the assistant can do
+
+Tools, as exposed by the server:
+
+| Area      | Tools                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| Read      | `overview` (boards, columns, tags, counts), `search_tasks`, `get_task`, `agenda` (overdue and upcoming)  |
+| Write     | `capture`, `create_task`, `update_task`, `move_task`, `archive_task`, `restore_task`, `update_checklist` |
+| Notes     | `search_notes`, `get_note`, `create_note`, `update_note`                                                 |
+| Documents | `read_document` (a document attached to a task), `attach_note` (attach a Markdown note to a task)        |
+
+Review prompts, which you launch from your assistant (in Claude Code, `/mcp__nextask__daily-review`). They only ask for proposals, numbered, and wait for your answer before writing anything:
+
+- `daily-review`: overdue tasks and today's agenda, with a new date, an archive or keeping each overdue task.
+- `weekly-review`: what you finished this week, what is overdue or coming up, and active tasks that have not moved for 30 days.
+- `process-inbox` (argument: board name): sorts the tasks of the board's first column (title, tags, column, date, checklist).
+
+### Enable it
+
+1. Open **Settings** → **AI assistants** and turn on **Enable MCP access**.
+2. The status line shows the URL the server listens on, `http://127.0.0.1:47800/mcp` by default. The port can be changed there (after a change, set up the assistant again).
+3. **Access token**: use **Show** to read it, or **Regenerate** to replace it (assistants already set up then have to be configured again).
+4. **Set up the assistant** copies a ready-made configuration, token included, to the clipboard: the Claude Code command, or a JSON configuration.
+
+### Configure a client
+
+The server speaks Streamable HTTP and expects the token in an `Authorization: Bearer` header. With Claude Code:
+
+```bash
+claude mcp add --transport http nextask http://127.0.0.1:47800/mcp --header "Authorization: Bearer <your-token>"
+```
+
+For a client that only supports stdio (Claude Desktop…), the JSON configuration copied from the settings relays the endpoint through [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
+
+```json
+{
+  "mcpServers": {
+    "nextask": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://127.0.0.1:47800/mcp",
+        "--allow-http",
+        "--header",
+        "Authorization:Bearer <your-token>"
+      ]
+    }
+  }
+}
+```
+
+### Security
+
+- The server listens on `127.0.0.1` only, on a port of its own (separate from the app's local API), and only runs while the setting is on.
+- Every request needs the token (256 random bits, compared in constant time). Browser requests (with an `Origin` header) and requests with a foreign `Host` header are refused, and requests are rate limited.
+- The token is encrypted with the system keychain through Electron's `safeStorage` (DPAPI on Windows, Keychain on macOS, libsecret on Linux). If no keychain is available, it is stored unencrypted and a warning is logged.
+- The tools go through the app's API, never straight to the database, so the same validation applies as in the interface.
 
 ## Tech stack
 

@@ -1,6 +1,6 @@
 import { test as setup } from '@playwright/test'
 import pc from 'picocolors'
-import { compileMain } from '../scripts/server-utils.js'
+import { compileMain } from '../scripts/server-utils.ts'
 
 // jcp --ignore-checks le fichier doit être ignoré par le pre-commit
 

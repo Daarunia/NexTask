@@ -1,11 +1,12 @@
 import { app, BrowserWindow, dialog, ipcMain, screen, session, type WebPreferences } from 'electron'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getApiUrl, isServerStarted, startServer } from '../core/server/index.js'
+import { getApiToken, getApiUrl, isServerStarted, startServer } from '../core/server/index.js'
 import { setupDatabase } from '../core/database/setupDatabase.js'
 import { applySeeds } from '../core/database/seedDatabase.js'
 import {
   onNotificationClicked,
+  setupNotificationActions,
   startNotificationScheduler,
   stopNotificationScheduler,
 } from './scheduler/notificationScheduler.js'
@@ -60,11 +61,17 @@ import {
 } from './constants.js'
 import Logger from 'electron-log'
 import { setLogger } from '../core/logger.js'
+import { setupCoreRuntime } from './coreRuntime.js'
+import { desktopTestHost } from './system/testHost.js'
 import { TEST_WORKER_PID_ARG } from '../core/shared/test.constants.js'
 
 // Journaux de core (serveur, base, schedulers) dans electron-log, avant tout
 // appel à core : sans ce branchement, ses messages seraient ignorés
 setLogger(Logger)
+
+// Environnement de core (chemins, paramètres, textes), avant tout appel à core :
+// core ne lit rien d'Electron ni du main par lui-même
+setupCoreRuntime()
 
 // Accélération matérielle selon le paramètre : Electron n'accepte de la couper
 // qu'avant `ready`, donc au chargement du module
@@ -404,7 +411,8 @@ async function onReady() {
   setupOpenedDocumentCleanup()
 
   try {
-    await startServer()
+    // Routes de test de l'app desktop, à la suite de celles de core
+    await startServer({ testHost: IS_TEST ? desktopTestHost : undefined })
   } catch (err) {
     // Sans serveur, la fenêtre n'aurait aucune donnée (ou celles du logiciel
     // qui occupe le port) : on n'ouvre pas l'app
@@ -444,6 +452,9 @@ async function onReady() {
 
   // Clic sur une notification de rappel
   onNotificationClicked(openNotifiedTasks)
+
+  // Boutons de report des rappels, la base étant prête
+  setupNotificationActions()
 
   // Lancement « réduit » à l'ouverture de session : pas de fenêtre avant qu'on la demande
   const launchMode = launchWindowMode(wasLaunchedHidden(), shouldHideOnClose(), windowRequested)
@@ -491,6 +502,13 @@ ipcMain.handle('tasks:takePending', (event): number | null => {
   const taskId = pendingTaskId
   pendingTaskId = null
   return taskId
+})
+
+// Jeton de l'API, lu par le preload avant le chargement de la page (appel
+// synchrone, une fois par fenêtre) : jamais en argument de la fenêtre, qu'un
+// autre processus lirait dans sa ligne de commande
+ipcMain.on('server:token', (event) => {
+  event.returnValue = getApiToken()
 })
 
 ipcMain.on('message', (event, message) => {

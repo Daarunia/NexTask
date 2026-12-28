@@ -5,7 +5,7 @@ import type { Readable } from 'node:stream'
 import Database from 'better-sqlite3'
 import Logger from '../logger.js'
 import { prisma } from '../server/prismaClient.js'
-import { DB_PATH } from '../../main/database/location.js'
+import { coreRuntime } from '../runtime.js'
 import { SHA256_PATTERN } from '../shared/document.constants.js'
 import { documentsDirFor } from './databaseFile.js'
 
@@ -22,10 +22,14 @@ import { documentsDirFor } from './databaseFile.js'
  */
 
 /** Dossier des documents de la base ouverte. */
-export const DOCUMENTS_PATH = documentsDirFor(DB_PATH)
+export function documentsPath(): string {
+  return documentsDirFor(coreRuntime().paths.database)
+}
 
 /** Envois en cours, renommés une fois leur empreinte connue. */
-export const DOCUMENT_UPLOADS_PATH = path.join(DOCUMENTS_PATH, 'tmp')
+export function documentUploadsPath(): string {
+  return path.join(documentsPath(), 'tmp')
+}
 
 // Âge à partir duquel un fichier temporaire est un envoi qui n'a pas abouti
 const STALE_UPLOAD_MS = 24 * 60 * 60 * 1000
@@ -61,7 +65,7 @@ interface ReceivedContent {
  * @param sha256 Empreinte du contenu
  * @param directory Dossier des documents, celui de la base ouverte par défaut
  */
-function documentFilePath(sha256: string, directory = DOCUMENTS_PATH): string | null {
+function documentFilePath(sha256: string, directory = documentsPath()): string | null {
   if (!SHA256.test(sha256)) return null
   // Le format suffit à rester dans le dossier. Le chemin résolu est vérifié en
   // plus, seule garantie que l'analyse de code (CodeQL) sait reconnaître.
@@ -136,12 +140,12 @@ export async function writeDocumentFile(
   source: Readable,
   options: { maxBytes: number; expectedSha256?: string },
 ): Promise<StoredDocumentFile> {
-  const temporary = path.join(DOCUMENT_UPLOADS_PATH, randomUUID())
+  const temporary = path.join(documentUploadsPath(), randomUUID())
   let handle: FileHandle | null = null
   let openFailure: unknown = null
 
   try {
-    await fs.mkdir(DOCUMENT_UPLOADS_PATH, { recursive: true })
+    await fs.mkdir(documentUploadsPath(), { recursive: true })
     handle = await fs.open(temporary, 'wx')
   } catch (error) {
     openFailure = error
@@ -332,14 +336,14 @@ export async function releaseDocumentFiles(hashes: Iterable<string>): Promise<vo
 export async function clearStaleDocumentUploads(now: Date = new Date()): Promise<number> {
   let names: string[]
   try {
-    names = await fs.readdir(DOCUMENT_UPLOADS_PATH)
+    names = await fs.readdir(documentUploadsPath())
   } catch {
     return 0
   }
 
   let removed = 0
   for (const name of names) {
-    const file = path.join(DOCUMENT_UPLOADS_PATH, name)
+    const file = path.join(documentUploadsPath(), name)
     try {
       const { mtimeMs } = await fs.stat(file)
       if (now.getTime() - mtimeMs < STALE_UPLOAD_MS) continue
@@ -356,5 +360,5 @@ export async function clearStaleDocumentUploads(now: Date = new Date()): Promise
  * Vide le dossier des documents (reset des tests).
  */
 export async function clearDocumentFiles(): Promise<void> {
-  await fs.rm(DOCUMENTS_PATH, { recursive: true, force: true })
+  await fs.rm(documentsPath(), { recursive: true, force: true })
 }

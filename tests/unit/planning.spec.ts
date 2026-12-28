@@ -178,6 +178,16 @@ describe('overdueBeforeRange', () => {
     expect(ids).toEqual([2, 1, 3])
   })
 
+  test('une échéance à venir retire la tâche, une échéance dépassée la range à son jour', () => {
+    const due = [
+      { id: 1, startDate: local(2026, 9, 1), dueDate: '2026-10-20' }, // commencée, pas en retard
+      { id: 2, startDate: local(2026, 8, 1), dueDate: '2026-10-10' },
+      { id: 3, startDate: local(2026, 9, 5), dueDate: null },
+      { id: 4, startDate: null, dueDate: '2026-10-01' }, // dans « Sans date »
+    ]
+    expect(overdueBeforeRange(due, local(2026, 9, 28, 0), NOW).map((task) => task.id)).toEqual([3, 2])
+  })
+
   test('période passée : seules les tâches antérieures restent', () => {
     expect(overdueBeforeRange(tasks, local(2026, 8, 15, 0), NOW).map((task) => task.id)).toEqual([2])
   })

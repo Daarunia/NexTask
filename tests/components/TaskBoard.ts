@@ -23,7 +23,10 @@ export class TaskBoard {
   readonly descriptionPreviewButton: Locator
   readonly versionSelect: Locator
   readonly versionInput: Locator
+  readonly prioritySelect: Locator
   readonly startDateInput: Locator
+  readonly dueDateInput: Locator
+  readonly dueDateError: Locator
   readonly saveButton: Locator
   readonly cancelButton: Locator
 
@@ -63,8 +66,11 @@ export class TaskBoard {
     this.versionSelect = page.getByTestId('task-version-select')
     // Select éditable : la version se lit et se saisit dans son <input>
     this.versionInput = this.versionSelect.locator('input')
+    this.prioritySelect = page.getByTestId('task-priority-select')
     // La DatePicker PrimeVue expose un <input> interne sous le data-testid
     this.startDateInput = page.getByTestId('task-startdate-input').locator('input')
+    this.dueDateInput = page.getByTestId('task-duedate-input').locator('input')
+    this.dueDateError = page.getByTestId('task-duedate-error')
     this.saveButton = page.getByTestId('task-save-btn')
     this.cancelButton = page.getByTestId('task-cancel-btn')
 
@@ -352,6 +358,88 @@ export class TaskBoard {
   async fillDescription(text: string) {
     await this.descriptionEditButton.click()
     await this.descriptionInput.fill(text)
+  }
+
+  /**
+   * Choisit une priorité dans le dialogue de tâche.
+   * @param label Libellé de la priorité (ex : "Haute")
+   */
+  async selectPriority(label: string) {
+    await this.prioritySelect.click()
+    await this.page.getByRole('option', { name: label, exact: true }).click()
+    await expect(this.prioritySelect).toContainText(label)
+  }
+
+  /**
+   * Saisit l'échéance au clavier, validée en quittant le champ.
+   * @param day Jour `YYYY-MM-DD`
+   */
+  async fillDueDate(day: string) {
+    const [year, month, date] = day.split('-')
+    const displayed = `${date}/${month}/${year}`
+    await this.dueDateInput.fill(displayed)
+    await this.titleInput.click()
+    await expect(this.dueDateInput).toHaveValue(displayed)
+  }
+
+  /** Efface l'échéance via le bouton « Effacer » de son calendrier. */
+  async clearDueDate() {
+    await this.dueDateInput.click()
+    const panel = this.page.locator('.p-datepicker-panel')
+    await expect(panel).toBeVisible()
+
+    await panel.getByRole('button', { name: 'Effacer', exact: true }).click()
+    await expect(panel).toBeHidden()
+    await expect(this.dueDateInput).toHaveValue('')
+  }
+
+  /**
+   * Repère d'échéance d'une carte, absent sans échéance.
+   * @param title Titre exact de la tâche
+   */
+  cardDueDate(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-due-date')
+  }
+
+  /**
+   * Date de début d'une carte, absente sans date.
+   * @param title Titre exact de la tâche
+   */
+  cardStartDate(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-date')
+  }
+
+  /**
+   * Choisit une entrée d'un sous-menu de dates du menu contextuel d'une carte.
+   * @param title Titre exact de la tâche
+   * @param menu Sous-menu
+   * @param label Libellé de l'entrée (ex : "Demain")
+   */
+  async setCardDate(title: string, menu: 'Date de début' | 'Échéance', label: string) {
+    await this.openCardMenu(title)
+    await this.cardMenuItem(menu).hover()
+    await this.cardMenuItem(label).click()
+    await expect(this.cardMenu).toBeHidden()
+  }
+
+  /**
+   * Repère de priorité d'une carte, absent sans priorité.
+   * @param title Titre exact de la tâche
+   */
+  cardPriority(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-priority')
+  }
+
+  /**
+   * Change la priorité d'une carte par son menu contextuel.
+   * @param title Titre exact de la tâche
+   * @param label Libellé de la priorité (ex : "Haute")
+   */
+  async setCardPriority(title: string, label: string) {
+    await this.openCardMenu(title)
+    await this.cardMenuItem('Priorité').hover()
+    await this.cardMenuItem(label).click()
+    await expect(this.cardMenu).toBeHidden()
   }
 
   /**

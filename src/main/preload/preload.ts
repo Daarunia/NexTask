@@ -1,19 +1,21 @@
-const { contextBridge, ipcRenderer } = require('electron')
+import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('electronAPI', {
   sendMessage: (message: string) => ipcRenderer.send('message', message),
 })
 
 // URL du serveur Fastify local, passée par le main en argument de la fenêtre
-// (`additionalArguments`, port choisi au démarrage en prod)
+// (`additionalArguments`, port choisi au démarrage en prod), et jeton exigé
+// par l'API, demandé au main (jamais en argument, lisible par les autres processus)
 const API_URL_ARG = '--api-url='
 contextBridge.exposeInMainWorld('server', {
   url: process.argv.find((arg: string) => arg.startsWith(API_URL_ARG))?.slice(API_URL_ARG.length),
+  token: ipcRenderer.sendSync('server:token'),
 })
 
 contextBridge.exposeInMainWorld('settings', {
   getAll: () => ipcRenderer.invoke('settings:getAll'),
-  set: (key: string, value: any) => ipcRenderer.invoke('settings:set', key, value),
+  set: (key: string, value: unknown) => ipcRenderer.invoke('settings:set', key, value),
   reset: () => ipcRenderer.invoke('settings:reset'),
 })
 

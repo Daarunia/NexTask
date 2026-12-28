@@ -351,7 +351,7 @@ function onRowClick(event: MouseEvent, board: Board) {
  */
 function choose(id: number) {
   popover.value?.hide()
-  boardStore.select(id)
+  void boardStore.select(id)
   button.value?.focus()
 }
 
@@ -426,14 +426,14 @@ const rowMenuItems = computed<MenuItem[]>(() => {
           label: t('board.noColor'),
           icon: 'pi pi-ban',
           class: board.color ? undefined : 'menu-option-current',
-          command: () => setColor(board, null),
+          command: () => void setColor(board, null),
         },
         ...TAG_COLOR_STYLES.map((color) => ({
           label: t(`tagColors.${color.name}`),
           icon: 'pi pi-circle-fill',
           class: ['menu-swatch-option', { 'menu-option-current': board.color === color.name }],
           style: { '--swatch': color.swatch },
-          command: () => setColor(board, color.name),
+          command: () => void setColor(board, color.name),
         })),
       ],
     },
@@ -651,7 +651,7 @@ function onGlobalKeydown(event: KeyboardEvent) {
 
   event.preventDefault()
   const board = boards.value[Number(digit) - 1]
-  if (board && board.id !== current.value?.id) boardStore.select(board.id)
+  if (board && board.id !== current.value?.id) void boardStore.select(board.id)
 }
 
 // Écouteur posé tant que le sélecteur est affiché, donc sur la page du tableau seulement

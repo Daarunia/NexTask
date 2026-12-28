@@ -58,7 +58,8 @@ import PlanningCard from './PlanningCard.vue'
 import type { Task } from '../../types/task.types'
 
 /**
- * Panneau « À planifier » du Planning : tâches sans date, et tâches en retard
+ * Panneau « À planifier » du Planning : tâches sans date de début, dont celles qui
+ * n'ont qu'une échéance (repérée sur leur carte), et tâches en retard
  * que la période affichée ne montre pas. Ses cartes se glissent sur un jour
  * (cf. Draggable dans Planning.vue), et une carte de la grille déposée sur
  * « Sans date » perd sa date.
