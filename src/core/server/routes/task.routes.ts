@@ -1,8 +1,9 @@
+import type { FastifyInstance } from 'fastify'
 import { prisma } from '../prismaClient.js'
 import { Prisma, type Task as PrismaTask } from '../../prisma/generated/prisma/client.js'
 import { taskDueDateSchema, taskPrioritySchema, taskSchema } from '../schemas/taskSchema.js'
 import { tagNameSchema } from '../schemas/tagSchema.js'
-import { idParam, errorResponse, messageResponse, requiredLabel } from '../schemas/common.js'
+import { idParam, errorResponse, messageResponse, requiredLabel, type IdParams } from '../schemas/common.js'
 import { nullableRecurrenceInputSchema, recurrenceInputSchema } from '../schemas/recurrenceSchema.js'
 import { taskChecklistItemsSchema } from '../schemas/checklistSchema.js'
 import { resolveTagIds } from '../helpers/tag.helper.js'
@@ -199,9 +200,9 @@ async function updateTaskBatch(
  * - POST   /tasks/quick-add   → Crée une tâche depuis l'ajout rapide
  * - POST   /tasks/:id/move    → Déplace une tâche vers une colonne, d'un autre tableau au besoin, avec sa série
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function taskRoutes(fastify) {
+export default async function taskRoutes(fastify: FastifyInstance) {
   /**
    * GET /tasks
    *
@@ -262,7 +263,7 @@ export default async function taskRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Objet Task ou erreur
    */
-  fastify.get(
+  fastify.get<{ Params: IdParams }>(
     '/tasks/:id',
     {
       schema: {
@@ -462,7 +463,7 @@ export default async function taskRoutes(fastify) {
    *   début ou si un point est invalide, 404 si la tâche ou la colonne n'existe pas,
    *   500 pour toute autre erreur
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/tasks/:id',
     {
       schema: {
@@ -675,7 +676,7 @@ export default async function taskRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<{message: string}|{error: string}>} Message de succès ou erreur
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/tasks/:id',
     {
       schema: {
@@ -722,7 +723,7 @@ export default async function taskRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<{message: string}|{error: string}>} Message de succès ou erreur (404 si la tâche n'existe pas)
    */
-  fastify.put(
+  fastify.put<{ Params: IdParams }>(
     '/tasks/:id',
     {
       schema: {
@@ -792,7 +793,7 @@ export default async function taskRoutes(fastify) {
    *   `removedOccurrenceId`), 404 si la tâche n'existe pas, 409 si elle n'est pas
    *   archivée ou si aucun de ces tableaux n'a de colonne
    */
-  fastify.post(
+  fastify.post<{ Params: IdParams }>(
     '/tasks/:id/restore',
     {
       schema: {
@@ -1014,7 +1015,7 @@ export default async function taskRoutes(fastify) {
    * @returns {Promise<Object|{error: string}>} Objet Task créé, 404 si la tâche
    *   n'existe pas, 409 si elle est archivée
    */
-  fastify.post(
+  fastify.post<{ Params: IdParams }>(
     '/tasks/:id/duplicate',
     {
       schema: {
@@ -1113,7 +1114,7 @@ export default async function taskRoutes(fastify) {
    * @returns {Promise<Object|{error: string}>} Objet Task déplacé, avec sa série à jour
    *   (et `previousSeries`), 404 si la tâche ou la colonne n'existe pas, 409 si la tâche est archivée
    */
-  fastify.post(
+  fastify.post<{ Params: IdParams }>(
     '/tasks/:id/move',
     {
       schema: {
@@ -1230,7 +1231,7 @@ export default async function taskRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Array<Object>|{error: string}>} Tableau des tâches complètes mises à jour ou message d'erreur
    */
-  fastify.patch(
+  fastify.patch<{ Body: Array<Partial<PrismaTask> & { id: number }> }>(
     '/tasks/batch',
     {
       schema: {
@@ -1274,7 +1275,7 @@ export default async function taskRoutes(fastify) {
       },
     },
     async (req, reply) => {
-      const tasks = req.body as Array<Partial<PrismaTask> & { id: number }>
+      const tasks = req.body
 
       if (!tasks.length) {
         return reply.status(400).send({ error: 'Le tableau de tâches est vide' })
