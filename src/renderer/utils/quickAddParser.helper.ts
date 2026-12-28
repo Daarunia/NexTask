@@ -69,6 +69,18 @@ const NEW_TAG = /^[^\s#,;:!?()[\]{}"，。、；：！？（）]+/u
 const GAP = /^[\s,]*$/
 
 /**
+ * Retire les caractères donnés en fin de texte. Parcours linéaire, là où une
+ * expression `[…]+$` revient en arrière sur chaque suite qui ne finit pas le texte.
+ * @param text Texte à nettoyer
+ * @param chars Caractères à retirer
+ */
+function trimEndChars(text: string, chars: string): string {
+  let end = text.length
+  while (end > 0 && chars.includes(text[end - 1])) end--
+  return text.slice(0, end)
+}
+
+/**
  * Texte comparable, un caractère pour un : minuscules, sans accents, chiffres
  * et ponctuation chinois en demi-chasse. Un caractère qui changerait de
  * longueur est gardé tel quel, les places restent celles de la saisie.
@@ -134,7 +146,7 @@ function readTag(scan: Scan, start: number): { name: string; end: number } | nul
   }
   if (best !== null) return { name: best, end: start + best.normalize('NFC').length }
 
-  const word = NEW_TAG.exec(typed)?.[0].replace(/['’.]+$/, '') ?? ''
+  const word = trimEndChars(NEW_TAG.exec(typed)?.[0] ?? '', "'’.")
   // Ni un numéro (« #123 »), ni des signes seuls
   if (!/[\p{L}\p{Extended_Pictographic}]/u.test(word) || word.length > TAG_NAME_MAX_LENGTH) return null
   return { name: word, end: start + word.length }
@@ -257,13 +269,13 @@ function titleWithout(source: string, fragments: QuickAddFragment[]): string {
   }
   title += source.slice(position)
 
-  return title
+  const cleaned = title
     .replaceAll(/\(\s*\)|\[\s*\]/g, '')
     .replaceAll(/\s+/g, ' ')
     .replaceAll(/ (?=[,.](?: |$))/g, '')
     .replace(/^[ ,;:，、；：]+/, '')
     .replace(/^[-–—] /, '')
-    .replace(/[ ,;:，、；：]+$/, '')
+  return trimEndChars(cleaned, ' ,;:，、；：')
     .replace(/ [-–—]$/, '')
     .trim()
 }

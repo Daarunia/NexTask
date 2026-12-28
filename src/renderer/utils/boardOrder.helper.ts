@@ -212,7 +212,7 @@ export function useTaskOrder(source: TaskOrderSource) {
 
     // La carte est recréée dans sa nouvelle place, le focus est à lui rendre
     if (keepFocus) {
-      nextTick(() =>
+      void nextTick(() =>
         document.querySelector<HTMLElement>(`[data-testid="task-card-open"][data-task-id="${taskId}"]`)?.focus(),
       )
     }
