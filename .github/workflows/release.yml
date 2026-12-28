@@ -48,7 +48,7 @@ jobs:
             exit 1
           fi
 
-  # Formatage, build et E2E sur le commit tagué, avant toute publication. Sans tag (lancement
+  # Formatage, lint, build et E2E sur le commit tagué, avant toute publication. Sans tag (lancement
   # manuel), check-tag est sauté et les tests partent quand même.
   tests:
     needs: check-tag
