@@ -62,6 +62,11 @@ export const OPENED_DOCUMENTS_PATH = path.join(
   IS_TEST ? `nextask-documents-test${TEST_SUFFIX}` : 'nextask-documents',
 )
 
+// Profil Chromium (cache, localStorage) d'une instance de test. Partagé, le cache
+// verrouillé par une première instance retarde de plusieurs secondes le
+// chargement des suivantes
+export const TEST_SESSION_PATH = path.join(app.getPath('userData'), `session-test${TEST_SUFFIX}`)
+
 // Nom du fichier de paramètres (electron-store, dans userData), isolé comme la
 // base en test et en dev pour ne jamais toucher aux paramètres réels
 let SETTINGS_NAME = 'config'

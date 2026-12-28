@@ -34,6 +34,11 @@ test.describe('Recherche des Paramètres', () => {
 
   test('signale une recherche sans résultat, puis rétablit toute la page', async ({ header, settingsPage }) => {
     await header.goSettings()
+    // Nombre de sections propre à chaque édition (pas de section MCP dans NexTask Client)
+    await expect(settingsPage.colorRow).toBeVisible()
+    const sections = await settingsPage.nav.getByRole('button').count()
+    expect(sections).toBeGreaterThan(1)
+
     await settingsPage.search.fill('introuvable')
 
     await expect(settingsPage.searchEmpty).toHaveText('Aucun réglage ne correspond à la recherche.')
@@ -42,7 +47,7 @@ test.describe('Recherche des Paramètres', () => {
 
     await settingsPage.search.fill('')
     await expect(settingsPage.searchEmpty).toBeHidden()
-    await expect(settingsPage.nav.getByRole('button')).toHaveCount(10)
+    await expect(settingsPage.nav.getByRole('button')).toHaveCount(sections)
     await expect(settingsPage.colorRow).toBeVisible()
   })
 

@@ -43,6 +43,7 @@ import {
   DEV_RENDERER_URL,
   IS_DEV,
   IS_TEST,
+  TEST_SESSION_PATH,
   TEST_INDEX,
   TEST_SLOTS,
   staticAsset,
@@ -71,7 +72,10 @@ setBackend(editionBackend)
 Logger.info(`[édition] ${EDITION}`)
 
 // Pont de test du main, appelé par les tests via electronApp.evaluate()
-if (IS_TEST) installTestBridge(editionBackend.testHooks)
+if (IS_TEST) {
+  app.setPath('sessionData', TEST_SESSION_PATH)
+  installTestBridge(editionBackend.testHooks)
+}
 
 // Vrai une fois le backend prêt (base et API locales, ou connexion vérifiée)
 let backendReady = false
