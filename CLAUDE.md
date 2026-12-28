@@ -79,7 +79,7 @@ tests/
                        l'API et jeton ; desktop.helper.ts : pont de test, resetApp, setSetting ; remote.helper.ts
 scripts/               Dev server, build, release, couverture E2E, contrôles de pre-commit, bundle du client
                        (TypeScript exécuté tel quel par Node, cf. scripts/tsconfig.json)
-compose.yaml           Serveur prêt à lancer (docker compose up), données dans un volume
+compose.yaml           Serveur prêt à lancer (docker compose up) : image publiée sur GHCR, données dans un volume
 Dockerfile             Image du serveur autonome (données dans le volume /data) ; cible `test` : routes de test
                        et NEXTASK_TEST=1, pour les tests E2E de NexTask Client
 electron-builder.client.json  Build de NexTask Client : sans core (hors catalogues), base, Prisma ni Fastify
@@ -111,7 +111,8 @@ docs/                  Site GitHub Pages en VitePress (anglais à la racine, fra
 - `npm run release <major|minor|patch>` : depuis develop, à jour de main, commite et pousse la nouvelle
   version, sans tag
 - `npm run release:tag` : une fois la PR fusionnée dans main (commit de merge), pose le tag sur main ;
-  release.yml relance alors toute la CI sur ce commit avant de publier
+  release.yml relance alors toute la CI sur ce commit avant de publier les installateurs et l'image du
+  serveur (`ghcr.io/daarunia/nextask-server`)
 
 ## Flux git
 

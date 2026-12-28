@@ -2,12 +2,12 @@
 #
 #   NEXTASK_TOKEN=<32 caractères au moins> docker compose up -d
 #
-# Le jeton peut aussi venir d'un fichier .env placé à côté de celui-ci.
+# Le jeton peut aussi venir d'un fichier .env placé à côté de celui-ci. Ce fichier suffit : l'image vient
+# du registre de GitHub, à la dernière version ou à celle de NEXTASK_VERSION (ex. 1.18.0).
+# Mise à jour : docker compose pull, puis docker compose up -d.
 services:
   nextask:
-    build:
-      context: .
-    image: nextask-server
+    image: ghcr.io/daarunia/nextask-server:${NEXTASK_VERSION:-latest}
     restart: unless-stopped
     ports:
       - '${NEXTASK_PORT:-3000}:3000'

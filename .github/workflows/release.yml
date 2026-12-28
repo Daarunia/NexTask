@@ -1,4 +1,5 @@
-# Release : build de l'installateur Windows et publication d'une GitHub Release à chaque tag vX.Y.Z.
+# Release : build des installateurs Windows, publication d'une GitHub Release et de l'image Docker du
+# serveur (GHCR) à chaque tag vX.Y.Z.
 # Le tag se pose sur main (npm run release:tag, ou la release hebdomadaire), et la publication
 # attend que la CI complète (tests.yml) passe sur le commit tagué : l'app se met à jour seule,
 # une version publiée part chez les utilisateurs.
@@ -128,3 +129,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "test-$GITHUB_RUN_ID" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.zip dist/client/*.exe dist/client/*.exe.blockmap dist/client/client.yml dist/client/*.zip --draft --target "$GITHUB_SHA" --title "Test release $GITHUB_RUN_ID" --notes-file release-notes.md
+
+  # Image du serveur autonome, cible publiée du Dockerfile (sans les routes de test), sous le numéro de
+  # version et `latest`. Sur un tag seulement : un lancement manuel ne publie rien.
+  server-image:
+    needs: [check-tag, tests]
+    if: ${{ !failure() && !cancelled() && github.ref_type == 'tag' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Écriture nécessaire pour pousser l'image dans le registre de GitHub
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # Le label rattache l'image au dépôt, qui affiche alors le paquet
+      - name: Publish server image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ghcr.io/daarunia/nextask-server
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=${GITHUB_REF_NAME#v}" \
+            --tag "$IMAGE:${GITHUB_REF_NAME#v}" \
+            --tag "$IMAGE:latest" \
+            .
+          docker push --all-tags "$IMAGE"

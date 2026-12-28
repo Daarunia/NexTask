@@ -171,18 +171,24 @@ several computers. Two pieces:
   that server instead of a local database. It does not embed the API, SQLite or Prisma, and installs next to
   NexTask without sharing its settings.
 
-Start the server, then open NexTask Client and enter its address and token:
+Download [`compose.yaml`](compose.yaml), start the server next to it, then open NexTask Client and enter its address
+and token:
 
 ```bash
 NEXTASK_TOKEN=<at least 32 characters> docker compose up -d
 ```
 
-The [`compose.yaml`](compose.yaml) file builds the image and keeps the data in a volume. Without Compose:
+The image, `ghcr.io/daarunia/nextask-server` (amd64), is published with each release, and the data stays in a volume.
+`NEXTASK_VERSION` picks a version instead of the latest one. To update: `docker compose pull`, then
+`docker compose up -d`. Update NexTask Client too when the API version changes.
+
+Without Compose:
 
 ```bash
-docker build -t nextask-server .
-docker run -d -p 3000:3000 -v nextask-data:/data -e NEXTASK_TOKEN=<at least 32 characters> nextask-server
+docker run -d -p 3000:3000 -v nextask-data:/data -e NEXTASK_TOKEN=<at least 32 characters> ghcr.io/daarunia/nextask-server
 ```
+
+To build the image from source: `docker build -t nextask-server .`
 
 The token travels with every request: put the server behind an HTTPS reverse proxy when it is reachable from
 outside your network (NexTask Client warns about a plain `http://` address that is not local). One token per
