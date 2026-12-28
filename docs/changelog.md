@@ -11,7 +11,9 @@ What each version of NexTask brings, and why. NexTask updates itself, so you onl
 
 Versions that only update dependencies are not listed here: you will find them [on GitHub](https://github.com/Daarunia/NexTask/releases).
 
-## Next version · Smart quick add, priorities and deadlines {#next}
+## 1.17 · Smart quick add, priorities and deadlines {#v1.17.0}
+
+_December 28, 2026_
 
 Write a task the way you would say it: NexTask picks the date, the repeat and the tags out of your sentence. Tasks can also carry a priority and a deadline, so that what matters stands out when the board fills up.
 

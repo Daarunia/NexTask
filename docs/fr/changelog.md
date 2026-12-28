@@ -11,7 +11,9 @@ Ce que chaque version de NexTask apporte, et pourquoi. NexTask se met à jour se
 
 Les versions qui ne font que mettre à jour des dépendances ne sont pas listées ici : elles se trouvent [sur GitHub](https://github.com/Daarunia/NexTask/releases).
 
-## Prochaine version · Ajout rapide intelligent, priorités et échéances {#next}
+## 1.17 · Ajout rapide intelligent, priorités et échéances {#v1.17.0}
+
+_28 décembre 2026_
 
 Écrivez une tâche comme vous la diriez : NexTask repère la date, la répétition et les tags dans votre phrase. Les tâches peuvent aussi porter une priorité et une échéance, pour que l'essentiel ressorte quand le tableau se remplit.
 
