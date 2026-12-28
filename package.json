@@ -1,6 +1,6 @@
 {
   "name": "nextask",
-  "version": "1.16.0",
+  "version": "1.16.2",
   "description": "NexTask — a fast, offline Kanban todo list and task manager for the desktop, built with Electron, Vue 3, Prisma and SQLite.",
   "main": "main/main.js",
   "type": "module",
@@ -54,7 +54,7 @@
   "devDependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.4",
+    "@codemirror/view": "^6.44.5",
     "@eslint/js": "^10.0.1",
     "@fastify/swagger": "^9.10.0",
     "@fastify/swagger-ui": "^6.1.5",
@@ -97,12 +97,12 @@
     "typescript": "6.0.3",
     "typescript-eslint": "^8.77.0",
     "unplugin-vue-components": "^32.1.0",
-    "vite": "^8.4.5",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2",
     "vue": "^3.5.48",
-    "vue-i18n": "^11.5.3",
-    "vue-router": "^5.7.6",
-    "vue-tsc": "^3.4.4",
+    "vue-i18n": "^11.7.0",
+    "vue-router": "^5.7.7",
+    "vue-tsc": "^3.4.5",
     "vuedraggable": "4.1.0"
   },
   "dependencies": {
@@ -111,7 +111,7 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@prisma/adapter-better-sqlite3": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "croner": "^11.2.0",
+    "croner": "^11.2.1",
     "electron-log": "^5.4.4",
     "electron-store": "^12.0.0",
     "electron-updater": "^6.8.12",
