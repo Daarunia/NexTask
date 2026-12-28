@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import pc from 'picocolors'
-import { ROOT } from './private/paths.js'
+import { ROOT } from './private/paths.ts'
 
 // jcp --ignore-checks le fichier doit être ignoré par le pre-commit
 
@@ -23,7 +23,7 @@ const RENDERER_DIR = path.join(ROOT, 'build', 'renderer')
 // Adresse de disponibilité attendue par Playwright (`webServer.url`), servie même avant le build
 const READY_PATH = '/__ready'
 
-const CONTENT_TYPES = {
+const CONTENT_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',

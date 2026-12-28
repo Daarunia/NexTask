@@ -60,7 +60,7 @@ jobs:
 
       - name: Check unreleased commits
         id: commits
-        run: node scripts/weekly-release-check.js
+        run: node scripts/weekly-release-check.ts
 
       # Pas de release d'un commit dont la CI (format, build de l'installateur, E2E) n'a pas réussi.
       # Un push sur main ne lance pas tests.yml : la CI du commit est celle de la PR dont il est
@@ -102,7 +102,7 @@ jobs:
 
       - name: Release patch
         if: steps.ci.outputs.passed == 'true' && !inputs.dry-run
-        run: node scripts/bump-version.js patch --tag --yes
+        run: node scripts/bump-version.ts patch --tag --yes
 
       - name: Dry run
         if: steps.ci.outputs.passed == 'true' && inputs.dry-run

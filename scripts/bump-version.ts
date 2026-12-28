@@ -8,23 +8,24 @@
 // Release hebdomadaire (--tag, en CI) : depuis main, commit et tag vX.Y.Z poussés ensemble.
 // Avec --yes, répond oui à chaque question.
 //
-// Usage — node scripts/bump-version.js <major|minor|patch> [--tag] [--yes]
+// Usage — node scripts/bump-version.ts <major|minor|patch> [--tag] [--yes]
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { askYesNo, git, run, tagExists } from './private/cli.js'
-import { ROOT } from './private/paths.js'
+import { askYesNo, git, run, tagExists } from './private/cli.ts'
+import { ROOT } from './private/paths.ts'
 
 // Constantes
 const PACKAGE_JSON_PATH = path.join(ROOT, 'package.json')
 const PACKAGE_LOCK_PATH = path.join(ROOT, 'package-lock.json')
-const BUMP_TYPES = ['major', 'minor', 'patch']
+const BUMP_TYPES = ['major', 'minor', 'patch'] as const
+type BumpType = (typeof BUMP_TYPES)[number]
 const MAIN_BRANCH = 'main'
 // Commit et tag poussés ensemble, réservé à main (release hebdomadaire)
 const WITH_TAG = process.argv.includes('--tag')
 
 // Calcule la version suivante (X.Y.Z) selon le type d'incrément.
-function nextVersion(current, type) {
+function nextVersion(current: string, type: BumpType): string {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(current)
   if (!match) throw new Error(`Version actuelle invalide dans package.json — "${current}"`)
 
@@ -47,7 +48,7 @@ function nextVersion(current, type) {
 // ---- Fichiers ----
 
 // Remplace une occurrence unique d'un motif dans un fichier, ou lève une erreur.
-function replaceOnce(filePath, pattern, replacement) {
+function replaceOnce(filePath: string, pattern: RegExp, replacement: string) {
   const content = readFileSync(filePath, 'utf8')
   const matches = content.match(new RegExp(pattern, 'g'))
 
@@ -61,7 +62,7 @@ function replaceOnce(filePath, pattern, replacement) {
 // Reporte la version dans package-lock.json (racine et paquet ""), comme le ferait
 // npm install, sans réinstaller les dépendances ni recompiler les modules natifs.
 // Même mise en forme que npm (indentation de 2, retour à la ligne final).
-function syncLockVersion(version) {
+function syncLockVersion(version: string) {
   const lock = JSON.parse(readFileSync(PACKAGE_LOCK_PATH, 'utf8'))
   if (!lock.packages?.['']) throw new Error(`Paquet racine introuvable dans ${PACKAGE_LOCK_PATH}`)
 
@@ -75,7 +76,7 @@ function syncLockVersion(version) {
 // Vérifie, avant de toucher aux fichiers, que la release partira d'une base à jour : main
 // entièrement contenue dans la branche (sans quoi une release hebdomadaire de main manquerait,
 // et sa version serait proposée une seconde fois) et, avec --tag, depuis main elle-même.
-function checkBranch(branch) {
+function checkBranch(branch: string) {
   if (!branch) throw new Error('HEAD détachée : se placer sur une branche avant la release.')
   if (WITH_TAG && branch !== MAIN_BRANCH) {
     throw new Error(`--tag pose le tag directement, réservé à ${MAIN_BRANCH} (branche actuelle — ${branch}).`)
@@ -95,11 +96,15 @@ function checkBranch(branch) {
   }
 }
 
+function isBumpType(value: string | undefined): value is BumpType {
+  return BUMP_TYPES.includes(value as BumpType)
+}
+
 // Bump la version, commite, puis pousse (et tague avec --tag).
 async function main() {
   const type = process.argv[2]
-  if (!BUMP_TYPES.includes(type)) {
-    console.error(`Usage — node scripts/bump-version.js <${BUMP_TYPES.join('|')}> [--tag] [--yes]`)
+  if (!isBumpType(type)) {
+    console.error(`Usage — node scripts/bump-version.ts <${BUMP_TYPES.join('|')}> [--tag] [--yes]`)
     process.exit(1)
   }
 
@@ -160,6 +165,6 @@ async function main() {
 try {
   await main()
 } catch (err) {
-  console.error(err.message)
+  console.error(err instanceof Error ? err.message : err)
   process.exit(1)
 }

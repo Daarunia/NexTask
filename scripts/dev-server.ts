@@ -1,18 +1,18 @@
 process.env.NODE_ENV = 'development'
 
 import dotenv from 'dotenv'
-import { spawn } from 'node:child_process'
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import path from 'node:path'
 import pc from 'picocolors'
 import chokidar from 'chokidar'
 import electron from 'electron'
 import fs from 'node:fs'
 import { EOL } from 'node:os'
-import { startRenderer, compileMain, electronArgs } from './server-utils.js'
-import { ROOT } from './private/paths.js'
+import { startRenderer, compileMain, electronArgs } from './server-utils.ts'
+import { ROOT } from './private/paths.ts'
 
 // jcp --ignore-checks le fichier doit être ignoré par le pre-commit
-let electronProcess = null
+let electronProcess: ChildProcessWithoutNullStreams | null = null
 let electronProcessLocker = false
 let rendererPort = 0
 
@@ -29,15 +29,18 @@ async function startElectron() {
     return
   }
 
-  electronProcess = spawn(electron, electronArgs(rendererPort))
+  // Hors d'Electron, le module electron exporte le chemin de son exécutable
+  electronProcess = spawn(electron as unknown as string, electronArgs(rendererPort))
   electronProcessLocker = false
 
-  electronProcess.stdout.on('data', (data) => {
+  electronProcess.stdout.on('data', (data: Buffer) => {
     if (data.toString() === EOL) return
     process.stdout.write(pc.blue('[electron] ') + pc.white(data.toString()))
   })
 
-  electronProcess.stderr.on('data', (data) => process.stderr.write(pc.red('[electron] ') + pc.white(data.toString())))
+  electronProcess.stderr.on('data', (data: Buffer) =>
+    process.stderr.write(pc.red('[electron] ') + pc.white(data.toString())),
+  )
 
   electronProcess.on('exit', () => stop())
 }
@@ -54,7 +57,7 @@ function restartElectron() {
 
   if (!electronProcessLocker) {
     electronProcessLocker = true
-    startElectron()
+    void startElectron()
   }
 }
 
@@ -66,14 +69,14 @@ function copyStaticFiles() {
  * The working dir of Electron is build/main instead of src/main because of TS.
  * tsc does not copy static files, so copy them over manually for dev server.
  */
-function copy(relativePath) {
+function copy(relativePath: string) {
   fs.cpSync(path.join(ROOT, 'src', 'main', relativePath), path.join(ROOT, 'build', 'main', relativePath), {
     recursive: true,
   })
 }
 
 function stop() {
-  devServer.close()
+  void devServer.close()
   process.exit()
 }
 

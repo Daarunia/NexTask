@@ -75,6 +75,7 @@ export default defineConfig(
   { files: ['src/main/preload/**/*.ts'], ...typed('src/main/preload/tsconfig.json') },
   { files: ['src/renderer/**/*.{ts,vue}'], ...typed('src/renderer/tsconfig.json') },
   { files: ['tests/**/*.ts'], ...typed('tests/tsconfig.json') },
+  { files: ['scripts/**/*.ts'], ...typed('scripts/tsconfig.json') },
 
   {
     files: ['tests/**/*.ts'],

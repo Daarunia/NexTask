@@ -1,13 +1,14 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
-import compile from './private/tsc.js'
-import { ROOT } from './private/paths.js'
+import type { ServerOptions, ViteDevServer } from 'vite'
+import compile from './private/tsc.ts'
+import { ROOT } from './private/paths.ts'
 
 /**
  * Compilation du main
  */
 export async function compileMain() {
-  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build.js')], {
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'build.ts')], {
     stdio: 'inherit',
   })
   await compile(path.join(ROOT, 'src', 'main'))
@@ -16,20 +17,20 @@ export async function compileMain() {
 /**
  * Arguments d'exécution d'Electron
  */
-export function electronArgs(rendererPort, extraArgs = []) {
+export function electronArgs(rendererPort: number, extraArgs: string[] = []): string[] {
   return [path.join(ROOT, 'build', 'main', 'main.js'), String(rendererPort), ...extraArgs]
 }
 
 /**
  * Démarrage du front
  *
- * @param {import('vite').ServerOptions} [server] Options du serveur, par-dessus celles de vite.config.ts
+ * @param server Options du serveur, par-dessus celles de vite.config.ts
  */
-export async function startRenderer(server = {}) {
+export async function startRenderer(server: ServerOptions = {}): Promise<ViteDevServer> {
   // Import à la demande : les fixtures des tests importent ce module sans démarrer
   // Vite, chaque worker chargerait sinon Vite et rolldown pour rien
   const { createServer } = await import('vite')
-  let viteServer = await createServer({
+  const viteServer = await createServer({
     configFile: path.join(ROOT, 'vite.config.ts'),
     mode: 'development',
     server,

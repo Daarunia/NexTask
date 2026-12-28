@@ -44,7 +44,8 @@ tests/
   components/          Page objects Playwright (TaskBoard, Header, SettingsPage…)
   fixtures/test.ts     Lance une app par worker, base remise à zéro avant chaque test
   helpers/             Helpers E2E (appels API directs, dialogues, overlays…)
-scripts/               Dev server, build, release, couverture E2E, contrôles de pre-commit
+scripts/               Dev server, build, release, couverture E2E, contrôles de pre-commit (TypeScript
+                       exécuté tel quel par Node, cf. scripts/tsconfig.json)
 docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque push sur main
 ```
 
@@ -80,8 +81,11 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
 - Le renderer et les tests importent `src/core` par l'alias `@core/…` (déclaré dans `vite.config.ts`,
   `vitest.config.ts`, `src/renderer/tsconfig.json` et `tests/tsconfig.json`). Le main et `core` restent
   en chemins relatifs : ils sont compilés par `tsc` sans bundler, qui ne réécrit pas les alias.
+- Les scripts de `scripts/` sont en TypeScript, lancés par `node scripts/x.ts` sans compilation (type
+  stripping de Node 24) : imports relatifs en `.ts`, `import type` pour les types, ni `enum` ni
+  `namespace` (`erasableSyntaxOnly`). `npm run typecheck` les vérifie.
 - Le hook de pre-commit refuse les marqueurs de travail en suspens et les logs de console
-  (cf. `scripts/pre-commit-checks.js`), passe ESLint et Prettier sur les fichiers
+  (cf. `scripts/pre-commit-checks.ts`), passe ESLint et Prettier sur les fichiers
   indexés, puis lance le typecheck. Les logs passent
   par `electron-log` ou `src/renderer/utils/logger.ts`.
 

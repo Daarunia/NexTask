@@ -1,0 +1,19 @@
+{
+  // Scripts exécutés directement par Node (type stripping natif, Node 24), sans compilation :
+  // tsc ne fait que vérifier les types. erasableSyntaxOnly refuse ce que Node ne sait pas retirer
+  // (enum, namespace, propriétés de paramètres), d'où aussi les imports relatifs en .ts.
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../vite.config.ts"]
+}

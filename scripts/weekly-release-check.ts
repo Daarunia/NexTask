@@ -8,13 +8,13 @@
 // dernier commit « chore: release X.Y.Z », qui compte même si son tag a été supprimé ou n'est
 // pas encore posé. Deux lancements sur le même main ne publient donc jamais deux releases.
 //
-// Usage — node scripts/weekly-release-check.js [ref]  (HEAD par défaut)
+// Usage — node scripts/weekly-release-check.ts [ref]  (HEAD par défaut)
 
 import { appendFileSync } from 'node:fs'
-import { VERSION_TAG, git, weeklyReleaseDecision } from './private/releaseCommits.js'
+import { VERSION_TAG, git, weeklyReleaseDecision } from './private/releaseCommits.ts'
 
 // Liste les lignes non vides d'une sortie git.
-function lines(output) {
+function lines(output: string): string[] {
   return output ? output.split('\n') : []
 }
 
@@ -38,6 +38,6 @@ function main() {
 try {
   main()
 } catch (err) {
-  console.error(err.message)
+  console.error(err instanceof Error ? err.message : err)
   process.exit(1)
 }

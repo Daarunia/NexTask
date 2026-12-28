@@ -102,7 +102,7 @@ jobs:
         env:
           # Le nom du tag donne aussi le lien de comparaison, hors tag on part du commit
           NOTES_REF: ${{ github.ref_type == 'tag' && github.ref_name || github.sha }}
-        run: node scripts/release-notes.js "$NOTES_REF" > release-notes.md
+        run: node scripts/release-notes.ts "$NOTES_REF" > release-notes.md
 
       # gh est préinstallé sur les runners GitHub. latest.yml et le .blockmap
       # servent à la mise à jour automatique de l'app (electron-updater)

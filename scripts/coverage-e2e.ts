@@ -22,7 +22,15 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import pc from 'picocolors'
-import { ROOT } from './private/paths.js'
+import { ROOT } from './private/paths.ts'
+
+// Sortie brute de NODE_V8_COVERAGE, un fichier par process
+interface V8Coverage {
+  result: {
+    url: string
+    functions: { ranges: { startOffset: number; endOffset: number; count: number }[] }[]
+  }[]
+}
 
 const RAW_DIR = path.join(ROOT, 'coverage', 'e2e-v8')
 const REPORT_FILE = path.join(ROOT, 'coverage', 'e2e-main.txt')
@@ -54,11 +62,11 @@ if (!reportOnly) {
  * @returns Fichier → octets exécutés (1) ou non (0), et sources lues
  */
 function mergeCoverage() {
-  const executed = new Map()
-  const sources = new Map()
+  const executed = new Map<string, Uint8Array>()
+  const sources = new Map<string, string>()
 
   for (const name of fs.readdirSync(RAW_DIR)) {
-    const { result } = JSON.parse(fs.readFileSync(path.join(RAW_DIR, name), 'utf8'))
+    const { result } = JSON.parse(fs.readFileSync(path.join(RAW_DIR, name), 'utf8')) as V8Coverage
 
     for (const script of result) {
       if (!script.url.startsWith('file:')) continue
@@ -67,7 +75,7 @@ function mergeCoverage() {
       if (!MAIN_DIRS.some((dir) => normalized.includes(dir)) || normalized.includes('/generated/')) continue
 
       if (!sources.has(file)) sources.set(file, fs.readFileSync(file, 'utf8'))
-      const source = sources.get(file)
+      const source = sources.get(file) ?? ''
 
       // Plages imbriquées, les plus larges d'abord : la dernière qui couvre un octet donne son compte
       const counts = new Int32Array(source.length)
@@ -89,10 +97,10 @@ function mergeCoverage() {
  * Lignes de code d'un fichier (ni vides, ni commentaires, ni simples
  * fermetures) et celles qui n'ont jamais été exécutées.
  */
-function lineCoverage(source, bits) {
+function lineCoverage(source: string, bits: Uint8Array) {
   let offset = 0
   let total = 0
-  const missed = []
+  const missed: { line: number; text: string }[] = []
 
   for (const [index, line] of source.split('\n').entries()) {
     const text = line.trim()
@@ -118,11 +126,11 @@ if (!executed.size) {
 const rows = [...executed]
   .map(([file, bits]) => ({
     file: path.relative(path.join(ROOT, 'build'), file).replaceAll('\\', '/'),
-    ...lineCoverage(sources.get(file), bits),
+    ...lineCoverage(sources.get(file) ?? '', bits),
   }))
   .sort((a, b) => b.missed.length - a.missed.length || a.file.localeCompare(b.file))
 
-const percent = (covered, total) => (total ? (covered / total) * 100 : 100).toFixed(1)
+const percent = (covered: number, total: number) => (total ? (covered / total) * 100 : 100).toFixed(1)
 const total = rows.reduce((sum, row) => sum + row.total, 0)
 const missed = rows.reduce((sum, row) => sum + row.missed.length, 0)
 

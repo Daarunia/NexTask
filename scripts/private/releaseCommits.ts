@@ -1,10 +1,10 @@
 // Commits d'une release : ceux qui suivent le tag de version précédent, hors merges, hors
 // commits déjà publiés (revenus sous un autre hash) et hors commits de release, pour les notes
-// de version (release-notes.js). Décision de la release hebdomadaire (weekly-release-check.js),
+// de version (release-notes.ts). Décision de la release hebdomadaire (weekly-release-check.ts),
 // qui ne compte que les commits arrivés depuis la dernière release atteignable depuis HEAD.
 
 import { execFileSync } from 'node:child_process'
-import { ROOT } from './paths.js'
+import { ROOT } from './paths.ts'
 
 // Constantes
 export const VERSION_TAG = /^v\d+\.\d+\.\d+$/
@@ -12,14 +12,20 @@ export const RELEASE_COMMIT = /^chore: release \d+\.\d+\.\d+$/
 // Bumps Dependabot — préfixe chore(deps) pour npm, ci pour les actions GitHub.
 export const DEPENDENCY_COMMIT = /^(\w+\(deps\)|ci): bump /i
 
+export interface ReleaseCommit {
+  hash: string
+  key: string // date d'auteur + sujet, stable d'un rebase à l'autre
+  subject: string
+}
+
 // Exécute une commande git dans le repo et renvoie sa sortie.
-export function git(args) {
+export function git(args: string[]): string {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
 }
 
 // Liste les commits (hors merges) d'une plage, au format { hash, key, subject }.
 // La clé (date d'auteur + sujet) survit au rebase, contrairement au hash.
-function listCommits(range) {
+function listCommits(range: string): ReleaseCommit[] {
   const output = git(['log', '--no-merges', '--format=%H%x09%at%x09%s', range])
   if (!output) return []
 
@@ -31,7 +37,7 @@ function listCommits(range) {
 
 // Tag de version précédent, choisi par numéro de version et pas par atteignabilité : le tag
 // d'une release immuable ne peut plus être déplacé et peut rester sur un commit hors branche.
-export function previousTag(ref) {
+export function previousTag(ref: string): string | undefined {
   const current = git(['rev-parse', `${ref}^{commit}`])
   const tags = git(['tag', '--sort=-v:refname'])
     .split('\n')
@@ -43,7 +49,7 @@ export function previousTag(ref) {
 }
 
 // Commits de ref pas encore publiés, du plus récent au plus ancien, avec le tag précédent.
-export function unreleasedCommits(ref) {
+export function unreleasedCommits(ref: string): { prevTag: string | undefined; commits: ReleaseCommit[] } {
   const prevTag = previousTag(ref)
 
   // Sans tag précédent, toute l'histoire de ref fait partie de la release.
@@ -62,7 +68,7 @@ export function unreleasedCommits(ref) {
 // Décide d'une release patch automatique : seulement s'il y a des commits à publier et
 // qu'ils sont tous des montées de version de dépendances. Une feature ou un correctif
 // demande un choix de version (minor ou patch) et une release manuelle.
-export function dependencyReleaseDecision(subjects) {
+export function dependencyReleaseDecision(subjects: string[]): { release: boolean; reason: string } {
   if (!subjects.length) return { release: false, reason: 'Aucun commit depuis la dernière release.' }
 
   const others = subjects.filter((subject) => !DEPENDENCY_COMMIT.test(subject))
@@ -82,7 +88,15 @@ export function dependencyReleaseDecision(subjects) {
 // déjà une release : tag de version posé, ou commit de release dont le tag a été supprimé ou
 // n'est pas encore posé. Sinon, seuls comptent les commits arrivés après le dernier commit de
 // release, ceux d'avant étant déjà publiés.
-export function weeklyReleaseDecision({ subjects, headSubject, headTags }) {
+export function weeklyReleaseDecision({
+  subjects,
+  headSubject,
+  headTags,
+}: {
+  subjects: string[]
+  headSubject: string
+  headTags: string[]
+}): { release: boolean; reason: string } {
   const headTag = headTags.find((tag) => VERSION_TAG.test(tag))
   if (headTag) return { release: false, reason: `HEAD est déjà publié en ${headTag}.` }
   if (RELEASE_COMMIT.test(headSubject)) {

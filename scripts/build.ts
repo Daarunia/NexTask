@@ -2,8 +2,8 @@ import path from 'node:path'
 import pc from 'picocolors'
 import fs from 'node:fs'
 import { build } from 'vite'
-import compile from './private/tsc.js'
-import { ROOT } from './private/paths.js'
+import compile from './private/tsc.ts'
+import { ROOT } from './private/paths.ts'
 
 // `--analyze` active le rapport rollup-plugin-visualizer (voir vite.config.ts)
 if (process.argv.includes('--analyze')) process.env.ANALYZE = 'true'

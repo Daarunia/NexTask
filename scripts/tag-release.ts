@@ -2,9 +2,9 @@
 // qui porte le commit « chore: release X.Y.Z » (npm run release). Le push du tag lance
 // release.yml, qui teste ce commit puis publie l'installateur.
 //
-// Usage — node scripts/tag-release.js [--yes]
+// Usage — node scripts/tag-release.ts [--yes]
 
-import { askYesNo, git, run, tagExists } from './private/cli.js'
+import { askYesNo, git, run, tagExists } from './private/cli.ts'
 
 // Constantes
 const MAIN_REF = 'origin/main'
@@ -43,6 +43,6 @@ async function main() {
 try {
   await main()
 } catch (err) {
-  console.error(err.message)
+  console.error(err instanceof Error ? err.message : err)
   process.exit(1)
 }

@@ -7,7 +7,7 @@ import path from 'node:path'
 import { execSync } from 'node:child_process'
 
 // Function to get staged files using git diff
-const getStagedFiles = () => {
+const getStagedFiles = (): string[] => {
   const result = execSync('git diff --cached --name-status', {
     encoding: 'utf-8',
   })
@@ -20,11 +20,11 @@ const getStagedFiles = () => {
       if (status === 'D') return null // ignore deleted files
       return file
     })
-    .filter(Boolean)
+    .filter((file): file is string => Boolean(file))
 }
 
 // Function to check for TODO, FIXME, or console.log in a file
-const checkForKeywords = (filePath) => {
+const checkForKeywords = (filePath: string) => {
   if (!fs.existsSync(filePath)) {
     console.log(`Skipping missing file: ${filePath}`)
     return false

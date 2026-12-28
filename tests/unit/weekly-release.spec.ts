@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dependencyReleaseDecision, weeklyReleaseDecision } from '../../scripts/private/releaseCommits.js'
+import { dependencyReleaseDecision, weeklyReleaseDecision } from '../../scripts/private/releaseCommits.ts'
 
 /**
  * Tests unitaires de la décision de release hebdomadaire : une release patch
