@@ -9,7 +9,7 @@ import recurrenceRoutes from './routes/recurrence.routes.js'
 import dataRoutes from './routes/data.routes.js'
 import documentRoutes from './routes/document.routes.js'
 import noteRoutes from './routes/note.routes.js'
-import testRoutes from './routes/test.routes.js'
+import testRoutes, { type TestHost } from './routes/test.routes.js'
 import fastifyCors from '@fastify/cors'
 import { applyDatabasePragmas } from './prismaClient.js'
 import { registerRateLimit } from './helpers/rateLimit.helper.js'
@@ -17,15 +17,7 @@ import { registerApiAccess } from './helpers/apiAccess.helper.js'
 import { generateToken } from './helpers/auth.helper.js'
 import { clearStaleDocumentUploads } from '../database/documentStore.js'
 import type { AddressInfo } from 'node:net'
-import {
-  API_PORT,
-  APP_VERSION,
-  DEV_RENDERER_URL,
-  IS_DEV,
-  IS_TEST,
-  TEST_API_TOKEN,
-  staticAsset,
-} from '../../main/constants.js'
+import { coreRuntime } from '../runtime.js'
 import { API_HOST } from '../shared/api.constants.js'
 import Logger from '../logger.js'
 import { readFileSync } from 'node:fs'
@@ -38,7 +30,7 @@ import { readFileSync } from 'node:fs'
  * @returns Contenu du fichier, ou `null`
  */
 function readBrandAsset(name: string): Buffer | null {
-  const filePath = staticAsset(name)
+  const filePath = coreRuntime().server.staticAsset(name)
   return filePath ? readFileSync(filePath) : null
 }
 
@@ -61,7 +53,7 @@ async function registerApiDocs(fastify: FastifyInstance) {
       info: {
         title: 'NexTask API',
         description: 'API pour gérer les tâches',
-        version: APP_VERSION,
+        version: coreRuntime().appVersion,
       },
       components: {
         securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
@@ -174,13 +166,22 @@ export function getApiServer(): FastifyInstance {
   return apiServer
 }
 
+/** Options du démarrage du serveur, données par l'hôte. */
+export interface ServerOptions {
+  // Routes de test et remise à zéro propres à l'hôte, enregistrées avec les
+  // routes de test de core (mode test seulement)
+  testHost?: TestHost
+}
+
 /**
- * Démarre le serveur Fastify sur le port de l'environnement (cf. API_PORT).
+ * Démarre le serveur Fastify sur le port de l'environnement de core (cf. CoreServer).
  *
+ * @param options Extensions fournies par l'hôte
  * @throws Si le serveur n'a pas pu démarrer (port déjà pris en dev ou en test)
  */
-export async function startServer() {
-  const fastify = Fastify({ logger: IS_DEV ? true : { level: 'error' } })
+export async function startServer(options: ServerOptions = {}) {
+  const { isDev, isTest, server } = coreRuntime()
+  const fastify = Fastify({ logger: isDev ? true : { level: 'error' } })
 
   // Pragmas SQLite (WAL, etc.) avant de servir les premières requêtes.
   await applyDatabasePragmas()
@@ -193,7 +194,7 @@ export async function startServer() {
   // Origine restreinte au renderer de l'app (pas d'en-tête Origin en prod,
   // le renderer étant chargé en file://; serveur Vite en dev) afin qu'une page
   // web tierce ne puisse pas interroger l'API locale.
-  const allowedOrigins = new Set(DEV_RENDERER_URL ? [DEV_RENDERER_URL] : [])
+  const allowedOrigins = new Set(server.rendererOrigin ? [server.rendererOrigin] : [])
   fastify.register(fastifyCors, {
     origin: (origin, callback) => {
       callback(null, !origin || allowedOrigins.has(origin))
@@ -207,13 +208,13 @@ export async function startServer() {
   // Hôte et jeton contrôlés avant toute route (cf. apiAccess.helper.ts), après
   // CORS : un refus garde ses en-têtes CORS, lisible par le renderer en dev.
   // Jeton aléatoire à chaque lancement, imposé par les tests E2E qui appellent l'API
-  const token = TEST_API_TOKEN ?? generateToken()
-  const access = registerApiAccess(fastify, { token, publicPrefixes: IS_DEV ? [DOCS_PREFIX] : [] })
+  const token = server.apiToken ?? generateToken()
+  const access = registerApiAccess(fastify, { token, publicPrefixes: isDev ? [DOCS_PREFIX] : [] })
 
   // Documentation de l'API, en dev seulement : en prod le port est choisi par
   // le système, la page n'est donc pas joignable et ses dépendances ne sont pas
   // embarquées dans l'app
-  if (IS_DEV) {
+  if (isDev) {
     await registerApiDocs(fastify)
   }
 
@@ -229,21 +230,21 @@ export async function startServer() {
   await fastify.register(documentRoutes)
   await fastify.register(noteRoutes)
 
-  // Route de reset réservée aux tests E2E
-  if (IS_TEST) {
-    await fastify.register(testRoutes)
+  // Routes réservées aux tests E2E, celles de core puis celles de l'hôte
+  if (isTest) {
+    await fastify.register(testRoutes, { host: options.testHost })
   }
 
   try {
     // Machine seule : jamais joignable depuis le réseau
-    await fastify.listen({ port: API_PORT, host: API_HOST })
+    await fastify.listen({ port: server.port, host: API_HOST })
     const { port } = fastify.server.address() as AddressInfo
     access.setPort(port)
     apiUrl = `http://${API_HOST}:${port}`
     apiToken = token
     apiServer = fastify
     Logger.info(`Fastify API -> ${apiUrl}`)
-    if (IS_DEV) Logger.info(`Swagger UI -> ${apiUrl}${DOCS_PREFIX} (jeton : ${token})`)
+    if (isDev) Logger.info(`Swagger UI -> ${apiUrl}${DOCS_PREFIX} (jeton : ${token})`)
   } catch (err) {
     fastify.log.error(err)
     throw err

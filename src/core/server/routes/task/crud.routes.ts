@@ -9,7 +9,7 @@ import { replyWith, taskInclude, taskListOrder } from '../../helpers/task.helper
 import { createTask, taskCreationProblem, type TaskCreateBody } from '../../helpers/taskCreate.helper.js'
 import { deleteTask, updateTask, type TaskUpdateBody } from '../../helpers/taskUpdate.helper.js'
 import { releaseDocumentFiles } from '../../../database/documentStore.js'
-import { settingsStore } from '../../../../main/stores/settings.js'
+import { appSettings } from '../../../runtime.js'
 import { TASK_VERSION_MAX_LENGTH } from '../../../shared/settings.constants.js'
 import Logger from '../../../logger.js'
 
@@ -178,7 +178,7 @@ export default async function taskCrudRoutes(fastify: FastifyInstance) {
         return { error: problem }
       }
 
-      const { defaultTaskVersion, newTaskPosition } = settingsStore.store
+      const { defaultTaskVersion, newTaskPosition } = appSettings.all()
       const now = new Date()
       const result = await prisma.$transaction((tx) =>
         createTask(tx, body, { defaultTaskVersion, newTaskPosition }, now),

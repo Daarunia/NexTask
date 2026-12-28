@@ -11,7 +11,7 @@ import {
   type RecurrenceRule,
 } from '../../shared/recurrence.helper.js'
 import { dueOffsetDays, occurrenceDueDate } from '../../shared/dueDate.helper.js'
-import { settingsStore } from '../../../main/stores/settings.js'
+import { appSettings } from '../../runtime.js'
 import { isChecklistTexts, sameChecklistTexts, taskChecklistTexts } from './checklist.helper.js'
 import Logger from '../../logger.js'
 
@@ -189,7 +189,7 @@ function scheduleChanged(series: Recurrence, rule: RuleData): boolean {
  * @param version Version du modèle de la série
  */
 export function occurrenceVersion(version: string): string {
-  const { taskVersions, defaultTaskVersion } = settingsStore.store
+  const { taskVersions, defaultTaskVersion } = appSettings.all()
   return taskVersions.includes(version) ? version : defaultTaskVersion
 }
 

@@ -2,9 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import Database from 'better-sqlite3'
 import Logger from '../logger.js'
-import { BACKUPS_PATH } from '../../main/constants.js'
-import { DB_PATH } from '../../main/database/location.js'
-import { settingsStore } from '../../main/stores/settings.js'
+import { appSettings, coreRuntime } from '../runtime.js'
 import { documentsDirFor } from '../database/databaseFile.js'
 import { copyDocumentFiles, referencedDocumentHashes } from '../database/documentStore.js'
 
@@ -53,14 +51,20 @@ function localDay(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+/** Dossier des sauvegardes automatiques. */
+function backupsPath(): string {
+  return coreRuntime().paths.backups
+}
+
 /**
  * Sauvegardes automatiques présentes, de la plus récente à la plus ancienne.
  */
 function listBackups(): string[] {
-  if (!fs.existsSync(BACKUPS_PATH)) return []
+  const directory = backupsPath()
+  if (!fs.existsSync(directory)) return []
 
   return fs
-    .readdirSync(BACKUPS_PATH)
+    .readdirSync(directory)
     .filter((name) => BACKUP_NAME.test(name))
     .sort((a, b) => b.localeCompare(a))
 }
@@ -73,7 +77,7 @@ function listBackups(): string[] {
  * @param target Chemin de la copie
  * @param source Base copiée, celle de l'app par défaut
  */
-export async function copyDatabase(target: string, source = DB_PATH): Promise<void> {
+export async function copyDatabase(target: string, source = coreRuntime().paths.database): Promise<void> {
   const temporary = `${target}.tmp`
   const db = new Database(source, { fileMustExist: true })
 
@@ -95,9 +99,14 @@ export async function copyDatabase(target: string, source = DB_PATH): Promise<vo
 async function backupDocuments(backup: string): Promise<void> {
   try {
     const hashes = referencedDocumentHashes(backup)
-    const { copied, missing } = await copyDocumentFiles(documentsDirFor(DB_PATH), documentsDirFor(backup), hashes, {
-      link: true,
-    })
+    const { copied, missing } = await copyDocumentFiles(
+      documentsDirFor(coreRuntime().paths.database),
+      documentsDirFor(backup),
+      hashes,
+      {
+        link: true,
+      },
+    )
     Logger.info(`[sauvegarde] ${copied} document(s) joint(s) à la sauvegarde, ${missing} absent(s) du dossier`)
   } catch (error) {
     Logger.warn(`[sauvegarde] Documents de la sauvegarde ${backup} incomplets :`, error)
@@ -113,28 +122,29 @@ async function backupDocuments(backup: string): Promise<void> {
  * @returns Sauvegarde activée ou non, sauvegarde écrite et sauvegardes présentes
  */
 export async function runDatabaseBackup(now: Date = new Date()): Promise<DatabaseBackupResult> {
-  if (!settingsStore.get('autoBackupEnabled')) {
-    return { enabled: false, created: null, backups: listBackups(), directory: BACKUPS_PATH }
+  const directory = backupsPath()
+  if (!appSettings.get('autoBackupEnabled')) {
+    return { enabled: false, created: null, backups: listBackups(), directory }
   }
 
-  fs.mkdirSync(BACKUPS_PATH, { recursive: true })
+  fs.mkdirSync(directory, { recursive: true })
 
   // Une seule sauvegarde par jour : le passage au démarrage et le passage
   // quotidien ne se doublent pas
   const name = `nextask-${localDay(now)}.db`
   let created: string | null = null
-  if (!fs.existsSync(path.join(BACKUPS_PATH, name))) {
-    await copyDatabase(path.join(BACKUPS_PATH, name))
-    await backupDocuments(path.join(BACKUPS_PATH, name))
+  if (!fs.existsSync(path.join(directory, name))) {
+    await copyDatabase(path.join(directory, name))
+    await backupDocuments(path.join(directory, name))
     created = name
-    Logger.info(`[sauvegarde] Base sauvegardée dans ${path.join(BACKUPS_PATH, name)}`)
+    Logger.info(`[sauvegarde] Base sauvegardée dans ${path.join(directory, name)}`)
   }
 
   for (const old of listBackups().slice(BACKUPS_KEPT)) {
-    fs.rmSync(path.join(BACKUPS_PATH, old), { force: true })
-    fs.rmSync(documentsDirFor(path.join(BACKUPS_PATH, old)), { recursive: true, force: true })
+    fs.rmSync(path.join(directory, old), { force: true })
+    fs.rmSync(documentsDirFor(path.join(directory, old)), { recursive: true, force: true })
     Logger.info(`[sauvegarde] Ancienne sauvegarde supprimée : ${old}`)
   }
 
-  return { enabled: true, created, backups: listBackups(), directory: BACKUPS_PATH }
+  return { enabled: true, created, backups: listBackups(), directory }
 }

@@ -61,11 +61,17 @@ import {
 } from './constants.js'
 import Logger from 'electron-log'
 import { setLogger } from '../core/logger.js'
+import { setupCoreRuntime } from './coreRuntime.js'
+import { desktopTestHost } from './system/testHost.js'
 import { TEST_WORKER_PID_ARG } from '../core/shared/test.constants.js'
 
 // Journaux de core (serveur, base, schedulers) dans electron-log, avant tout
 // appel à core : sans ce branchement, ses messages seraient ignorés
 setLogger(Logger)
+
+// Environnement de core (chemins, paramètres, textes), avant tout appel à core :
+// core ne lit rien d'Electron ni du main par lui-même
+setupCoreRuntime()
 
 // Accélération matérielle selon le paramètre : Electron n'accepte de la couper
 // qu'avant `ready`, donc au chargement du module
@@ -405,7 +411,8 @@ async function onReady() {
   setupOpenedDocumentCleanup()
 
   try {
-    await startServer()
+    // Routes de test de l'app desktop, à la suite de celles de core
+    await startServer({ testHost: IS_TEST ? desktopTestHost : undefined })
   } catch (err) {
     // Sans serveur, la fenêtre n'aurait aucune donnée (ou celles du logiciel
     // qui occupe le port) : on n'ouvre pas l'app

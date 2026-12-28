@@ -24,7 +24,7 @@ import {
   sanitizeDocumentName,
   uniqueDocumentName,
 } from '../../shared/document.helper.js'
-import { settingsStore } from '../../../main/stores/settings.js'
+import { appSettings } from '../../runtime.js'
 import Logger from '../../logger.js'
 import { FILE_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW } from '../helpers/rateLimit.helper.js'
 
@@ -55,8 +55,8 @@ interface DocumentError {
  */
 function documentLimits(): DocumentLimits {
   return {
-    maxSizeMb: settingsStore.get('documentMaxSizeMb'),
-    maxPerTask: settingsStore.get('documentMaxPerTask'),
+    maxSizeMb: appSettings.get('documentMaxSizeMb'),
+    maxPerTask: appSettings.get('documentMaxPerTask'),
   }
 }
 

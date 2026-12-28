@@ -4,7 +4,6 @@ import { prisma } from '../prismaClient.js'
 import type { Prisma } from '../../prisma/generated/prisma/client.js'
 import { tagKey } from '../helpers/tag.helper.js'
 import { documentFileSizes, releaseDocumentFiles } from '../../database/documentStore.js'
-import { APP_VERSION } from '../../../main/constants.js'
 import {
   type DataCounts,
   EXPORT_FORMAT,
@@ -13,7 +12,7 @@ import {
   type ImportProblem,
 } from '../../shared/data.constants.js'
 import { SHA256_PATTERN } from '../../shared/document.constants.js'
-import { t, translate } from '../../../main/i18n.js'
+import { coreRuntime, t, translate } from '../../runtime.js'
 import { boardKey } from '../../shared/board.helper.js'
 import { savedFilterInclude, toSavedFilter } from '../helpers/savedFilter.helper.js'
 import { savedFilterNameSchema } from '../schemas/savedFilterSchema.js'
@@ -556,7 +555,7 @@ export default async function dataRoutes(fastify: FastifyInstance) {
       return {
         format: EXPORT_FORMAT,
         version: EXPORT_VERSION,
-        appVersion: APP_VERSION,
+        appVersion: coreRuntime().appVersion,
         exportedAt: new Date(),
         boards,
         stages,

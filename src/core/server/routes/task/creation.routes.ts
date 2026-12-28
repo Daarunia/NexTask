@@ -6,7 +6,7 @@ import { recurrenceInputSchema } from '../../schemas/recurrenceSchema.js'
 import { replyWith } from '../../helpers/task.helper.js'
 import { duplicateTask, quickAddTask, type QuickAddBody } from '../../helpers/taskCreate.helper.js'
 import { recurrenceInputProblem } from '../../helpers/recurrence.helper.js'
-import { settingsStore } from '../../../../main/stores/settings.js'
+import { appSettings } from '../../../runtime.js'
 
 /**
  * Routes de création d'une tâche hors du dialogue : ajout rapide et duplication.
@@ -72,7 +72,7 @@ export default async function taskCreationRoutes(fastify: FastifyInstance) {
     },
     async (req, reply) => {
       const body = req.body as QuickAddBody
-      const { newTaskPosition, defaultTaskVersion } = settingsStore.store
+      const { newTaskPosition, defaultTaskVersion } = appSettings.all()
 
       if (body.recurrence) {
         const problem = recurrenceInputProblem(body.recurrence, body.startDate ? new Date(body.startDate) : null)
@@ -83,7 +83,7 @@ export default async function taskCreationRoutes(fastify: FastifyInstance) {
       }
 
       const now = new Date()
-      const lastBoardId = settingsStore.get('lastBoardId')
+      const lastBoardId = appSettings.get('lastBoardId')
       const result = await prisma.$transaction((tx) =>
         quickAddTask(tx, body, { defaultTaskVersion, newTaskPosition }, lastBoardId, now),
       )

@@ -7,10 +7,12 @@ Fastify local que le renderer appelle en HTTP.
 
 ```
 src/
-  core/                Serveur et données, appelés à tourner hors d'Electron (compilés avec le main)
+  core/                Serveur et données, sans dépendance à Electron ni au main (compilés avec le main)
+    runtime.ts         Environnement fourni par l'hôte au démarrage (configureCore) : chemins, paramètres, textes
     server/            API Fastify locale
       routes/          Une route par domaine (task, stage, board, tag, savedFilter, recurrence, checklistTemplate, data,
                        document)
+                       task/ : routes des tâches par sous-domaine (crud, checklist, archive, creation, placement)
                        test.routes.ts : remise à zéro de la base, utilisée par les tests E2E
       schemas/         Schémas JSON de validation des routes
       helpers/         Logique métier côté serveur
@@ -22,10 +24,12 @@ src/
     shared/            Constantes et helpers partagés avec le renderer (*.constants.ts, *.helper.ts)
   main/                Processus principal Electron (Node)
     main.ts            Point d'entrée : base, serveur, fenêtres, tray, raccourcis
+    coreRuntime.ts     Environnement de core branché sur celui de l'app (constantes, base, electron-store, i18n)
     database/          Emplacement de la base choisi par l'utilisateur
     scheduler/         Notifications des rappels
     system/            Intégration OS : quick add, mises à jour, import/export, état des fenêtres…
                        mcp.ts : serveur MCP selon le paramètre, jeton chiffré par safeStorage
+                       testHost.ts : routes de test et remise à zéro propres à l'app desktop
     preload/           Pont exposé au renderer (dont l'URL du serveur)
     locales/           Textes du main et du serveur (notifications, menus, colonnes par défaut), 5 langues
   renderer/            Interface Vue 3 (PrimeVue, Tailwind v4, Pinia, vue-i18n)
@@ -71,6 +75,8 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
   (`feat(board): …`, `fix(search): …`, `test: …`).
 - Tout texte visible s'ajoute dans les 5 langues (`src/renderer/locales` ou `src/main/locales`).
 - Modifier le schéma de la base = une nouvelle migration Prisma dans `src/core/prisma/migrations`.
+- core n'importe ni `electron` ni `src/main` : ce qu'il attend de l'hôte passe par `src/core/runtime.ts`
+  (`coreRuntime()`, `appSettings`, `t()`), branché au démarrage par `src/main/coreRuntime.ts`.
 - Le renderer et les tests importent `src/core` par l'alias `@core/…` (déclaré dans `vite.config.mjs`,
   `vitest.config.ts`, `src/renderer/tsconfig.json` et `tests/tsconfig.json`). Le main et `core` restent
   en chemins relatifs : ils sont compilés par `tsc` sans bundler, qui ne réécrit pas les alias.

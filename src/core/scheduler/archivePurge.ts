@@ -1,7 +1,7 @@
 import Logger from '../logger.js'
 import { prisma } from '../server/prismaClient.js'
 import { releaseDocumentFiles } from '../database/documentStore.js'
-import { settingsStore } from '../../main/stores/settings.js'
+import { appSettings } from '../runtime.js'
 
 /**
  * Purge automatique des tâches archivées.
@@ -28,9 +28,9 @@ export interface ArchivePurgeResult {
  * @returns Purge activée ou non, et nombre de tâches supprimées
  */
 export async function runArchivePurge(now: Date = new Date()): Promise<ArchivePurgeResult> {
-  if (!settingsStore.get('archivePurgeEnabled')) return { enabled: false, count: 0 }
+  if (!appSettings.get('archivePurgeEnabled')) return { enabled: false, count: 0 }
 
-  const days = settingsStore.get('archivePurgeDays')
+  const days = appSettings.get('archivePurgeDays')
   const limit = new Date(now.getTime() - days * DAY)
 
   const purged = { isHistorized: true, historizationDate: { lt: limit } }
