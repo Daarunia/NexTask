@@ -43,6 +43,7 @@ macOS and Linux builds can be produced from source (see [Build](#build)).
 - **Light, dark or system theme**, custom accent color and adjustable interface scale.
 - **Available in English, French, Spanish, Portuguese and Simplified Chinese**, following the system language or chosen in the settings.
 - **System integration**: minimize to tray, launch at startup, remembers window size and position.
+- **AI assistant access (MCP)**, optional and off by default: let Claude Code or another MCP client search your boards and notes and capture tasks, through a local, token-protected server (see [AI assistants (MCP)](#ai-assistants-mcp)).
 - **100% offline and private**: your data never leaves your computer.
 
 <br clear="right">
@@ -53,6 +54,69 @@ macOS and Linux builds can be produced from source (see [Build](#build)).
     <img width="760" alt="Checklist templates page with a Release template and its six items" src="docs/screenshots/checklists-light.png">
   </picture>
 </p>
+
+## AI assistants (MCP)
+
+NexTask can act as a second brain for an AI assistant such as Claude Code, through the [Model Context Protocol](https://modelcontextprotocol.io). The access is **off by default**; once enabled, the assistant can read and add to your boards and notes. It cannot delete tasks, notes or documents.
+
+### What the assistant can do
+
+Tools, as exposed by the server:
+
+| Area      | Tools                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| Read      | `overview` (boards, columns, tags, counts), `search_tasks`, `get_task`, `agenda` (overdue and upcoming)  |
+| Write     | `capture`, `create_task`, `update_task`, `move_task`, `archive_task`, `restore_task`, `update_checklist` |
+| Notes     | `search_notes`, `get_note`, `create_note`, `update_note`                                                 |
+| Documents | `read_document` (a document attached to a task), `attach_note` (attach a Markdown note to a task)        |
+
+Review prompts, which you launch from your assistant (in Claude Code, `/mcp__nextask__daily-review`). They only ask for proposals, numbered, and wait for your answer before writing anything:
+
+- `daily-review`: overdue tasks and today's agenda, with a new date, an archive or keeping each overdue task.
+- `weekly-review`: what you finished this week, what is overdue or coming up, and active tasks that have not moved for 30 days.
+- `process-inbox` (argument: board name): sorts the tasks of the board's first column (title, tags, column, date, checklist).
+
+### Enable it
+
+1. Open **Settings** → **AI assistants** and turn on **Enable MCP access**.
+2. The status line shows the URL the server listens on, `http://127.0.0.1:47800/mcp` by default. The port can be changed there (after a change, set up the assistant again).
+3. **Access token**: use **Show** to read it, or **Regenerate** to replace it (assistants already set up then have to be configured again).
+4. **Set up the assistant** copies a ready-made configuration, token included, to the clipboard: the Claude Code command, or a JSON configuration.
+
+### Configure a client
+
+The server speaks Streamable HTTP and expects the token in an `Authorization: Bearer` header. With Claude Code:
+
+```bash
+claude mcp add --transport http nextask http://127.0.0.1:47800/mcp --header "Authorization: Bearer <your-token>"
+```
+
+For a client that only supports stdio (Claude Desktop…), the JSON configuration copied from the settings relays the endpoint through [`mcp-remote`](https://www.npmjs.com/package/mcp-remote):
+
+```json
+{
+  "mcpServers": {
+    "nextask": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "http://127.0.0.1:47800/mcp",
+        "--allow-http",
+        "--header",
+        "Authorization:Bearer <your-token>"
+      ]
+    }
+  }
+}
+```
+
+### Security
+
+- The server listens on `127.0.0.1` only, on a port of its own (separate from the app's local API), and only runs while the setting is on.
+- Every request needs the token (256 random bits, compared in constant time). Browser requests (with an `Origin` header) and requests with a foreign `Host` header are refused, and requests are rate limited.
+- The token is encrypted with the system keychain through Electron's `safeStorage` (DPAPI on Windows, Keychain on macOS, libsecret on Linux). If no keychain is available, it is stored unencrypted and a warning is logged.
+- The tools go through the app's API, never straight to the database, so the same validation applies as in the interface.
 
 ## Tech stack
 
