@@ -1,3 +1,4 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import type { Prisma } from '../../prisma/generated/prisma/client.js'
@@ -488,9 +489,9 @@ function importRefusal(problem: ImportProblem) {
  * - POST /data/import/check → Contrôle un export, sans rien modifier
  * - POST /data/import  → Remplace toutes les données par celles d'un export
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function dataRoutes(fastify) {
+export default async function dataRoutes(fastify: FastifyInstance) {
   /**
    * GET /data/export
    *

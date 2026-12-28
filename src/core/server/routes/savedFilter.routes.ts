@@ -1,7 +1,8 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import type { Prisma } from '../../prisma/generated/prisma/client.js'
-import { errorResponse, idParam, messageResponse } from '../schemas/common.js'
+import { errorResponse, idParam, messageResponse, type IdParams } from '../schemas/common.js'
 import { filterCriteriaSchema, savedFilterNameSchema, savedFilterSchema } from '../schemas/savedFilterSchema.js'
 import { POSITION_ORDER } from '../helpers/board.helper.js'
 import { knownPriorities, knownStatuses, savedFilterInclude, toSavedFilter } from '../helpers/savedFilter.helper.js'
@@ -68,9 +69,9 @@ async function isNameTaken(tx: Prisma.TransactionClient, name: string, ownId?: n
  * - PATCH  /saved-filters/:id  → Renomme un filtre et/ou remplace ses critères
  * - DELETE /saved-filters/:id  → Supprime un filtre
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function savedFilterRoutes(fastify) {
+export default async function savedFilterRoutes(fastify: FastifyInstance) {
   /**
    * GET /saved-filters
    *
@@ -182,7 +183,7 @@ export default async function savedFilterRoutes(fastify) {
    * @returns {Promise<Object|{error: string}>} Filtre mis à jour, 400 sans critère ou avec
    *   un tag inconnu, 404 si le filtre n'existe pas, 409 si le nom est déjà pris
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/saved-filters/:id',
     {
       schema: {
@@ -256,7 +257,7 @@ export default async function savedFilterRoutes(fastify) {
    * @returns {Promise<{message: string}|{error: string}>} Message de succès, 404 si le
    *   filtre n'existe pas
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/saved-filters/:id',
     {
       schema: {

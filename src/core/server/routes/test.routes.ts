@@ -1,3 +1,4 @@
+import type { FastifyInstance } from 'fastify'
 import fs from 'node:fs'
 import { prisma } from '../prismaClient.js'
 import { BACKUPS_PATH } from '../../../main/constants.js'
@@ -63,9 +64,9 @@ import { FILE_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW } from '../helpers/rateLimit.hel
  * - POST /test/document-row       → crée une ligne de document sans fichier ni limite
  * - POST /test/clear-document-uploads → retire les envois de documents interrompus, comme au démarrage
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function testRoutes(fastify) {
+export default async function testRoutes(fastify: FastifyInstance) {
   /**
    * POST /test/reset
    *

@@ -1,3 +1,4 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import { Prisma, type Board } from '../../prisma/generated/prisma/client.js'
@@ -8,7 +9,7 @@ import {
   boardSchema,
   createdBoardSchema,
 } from '../schemas/boardSchema.js'
-import { errorResponse, idParam } from '../schemas/common.js'
+import { errorResponse, idParam, type IdParams } from '../schemas/common.js'
 import { taskInclude } from '../helpers/task.helper.js'
 import { endSeries, onArchiveStatesChanged } from '../helpers/recurrence.helper.js'
 import { DEFAULT_STAGE_KEYS, POSITION_ORDER, findBoardByName, nextBoardPosition } from '../helpers/board.helper.js'
@@ -81,9 +82,9 @@ async function stageRowsFor(tx: Prisma.TransactionClient, columns: BoardColumns)
  * - PATCH  /boards/:id    → Renomme et/ou recolore un tableau
  * - DELETE /boards/:id    → Supprime un tableau, archive ses tâches et termine ses séries
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function boardRoutes(fastify) {
+export default async function boardRoutes(fastify: FastifyInstance) {
   /**
    * GET /boards
    *
@@ -278,7 +279,7 @@ export default async function boardRoutes(fastify) {
    * @returns {Promise<Object|{error: string}>} Tableau mis à jour, 404 si le tableau
    *   n'existe pas, 409 si le nom est déjà pris
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/boards/:id',
     {
       schema: {
@@ -365,7 +366,7 @@ export default async function boardRoutes(fastify) {
    * @returns {Promise<{message: string, archived: number}|{error: string}>} Message de succès et
    *   nombre de tâches archivées, 404 si le tableau n'existe pas, 409 s'il est le dernier
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/boards/:id',
     {
       schema: {

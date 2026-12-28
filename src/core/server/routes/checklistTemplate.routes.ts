@@ -1,3 +1,4 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import { Prisma } from '../../prisma/generated/prisma/client.js'
@@ -6,7 +7,7 @@ import {
   checklistTemplateNameSchema,
   checklistTemplateSchema,
 } from '../schemas/checklistSchema.js'
-import { idParam, errorResponse, messageResponse } from '../schemas/common.js'
+import { idParam, errorResponse, messageResponse, type IdParams } from '../schemas/common.js'
 import { t } from '../../../main/i18n.js'
 import { CHECKLIST_TEMPLATE_NAME_MAX_LENGTH } from '../../shared/checklist.constants.js'
 import {
@@ -56,9 +57,9 @@ function copyBaseName(name: string): string {
  * - POST   /checklist-templates/:id/duplicate  → Copie un modèle sous le nom « Nom (copie) »
  * - DELETE /checklist-templates/:id            → Supprime un modèle, sans effet sur les tâches
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function checklistTemplateRoutes(fastify) {
+export default async function checklistTemplateRoutes(fastify: FastifyInstance) {
   /**
    * GET /checklist-templates
    *
@@ -241,7 +242,7 @@ export default async function checklistTemplateRoutes(fastify) {
    * @returns {Promise<Object|{error: string}>} Modèle mis à jour, 404 si le modèle
    *   n'existe pas, 409 si le nom est déjà pris
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/checklist-templates/:id',
     {
       schema: {
@@ -329,7 +330,7 @@ export default async function checklistTemplateRoutes(fastify) {
    * @returns {Promise<Object|{error: string}>} Copie créée (201), 404 si le modèle
    *   n'existe pas
    */
-  fastify.post(
+  fastify.post<{ Params: IdParams }>(
     '/checklist-templates/:id/duplicate',
     {
       schema: {
@@ -388,7 +389,7 @@ export default async function checklistTemplateRoutes(fastify) {
    * @returns {Promise<{message: string}|{error: string}>} Message de succès, 404 si
    *   le modèle n'existe pas
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/checklist-templates/:id',
     {
       schema: {
