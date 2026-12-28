@@ -9,8 +9,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.png">
-    <img alt="NexTask Kanban board with tasks, colored tags, checklist progress and recurring tasks" src="docs/screenshots/board-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/screenshots/board-dark.png">
+    <img alt="NexTask Kanban board with tasks, colored tags, checklist progress and recurring tasks" src="docs/public/screenshots/board-light.png">
   </picture>
 </p>
 
@@ -22,7 +22,7 @@ macOS and Linux builds can be produced from source (see [Build](#build)).
 
 ## Features
 
-<img align="right" width="300" alt="Task editor with a checklist and a weekly recurrence rule" src="docs/screenshots/task-dialog.png">
+<img align="right" width="300" alt="Task editor with a checklist and a weekly recurrence rule" src="docs/public/screenshots/task-dialog.png">
 
 - **Kanban board** with customizable columns (stages) and drag-and-drop to reorder tasks and columns. A click anywhere on a card opens it, `N` creates a task, the arrow keys move between cards (`Alt`+arrows move the card itself, `Del` archives it), and a right click (or `Shift+F10`) gives the card actions: duplicate it with its tags and checklist, toggle its tags, set its priority, move it to another column (even while filtering), to the top or bottom of its column, reschedule it to today, tomorrow or next Monday, or archive it. A column can be renamed, colored, sorted by start date, deadline or priority, archived in one go or collapsed into a narrow strip. The task dialog can save and start the next task (`Ctrl+Shift+Enter`), and asks before dropping unsaved changes. Every shortcut is listed in the settings.
 - **Planning view** next to the Kanban board: a month or week calendar of the tasks of all your boards, or only the ones you pick. Drag a card to another day to reschedule it (its time, column and position stay), click a day to create a task on it, and schedule undated or overdue tasks from a side panel. The upcoming dates of recurring tasks appear as read-only previews. `Alt`+arrows move a card by a day or a week.
@@ -50,8 +50,8 @@ macOS and Linux builds can be produced from source (see [Build](#build)).
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/checklists-dark.png">
-    <img width="760" alt="Checklist templates page with a Release template and its six items" src="docs/screenshots/checklists-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/public/screenshots/checklists-dark.png">
+    <img width="760" alt="Checklist templates page with a Release template and its six items" src="docs/public/screenshots/checklists-light.png">
   </picture>
 </p>
 

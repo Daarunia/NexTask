@@ -38,6 +38,28 @@ jobs:
       - name: Check formatting
         run: npx prettier --check .
 
+  # Site (docs/) : la compilation échoue sur un lien mort
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm 12
+        run: npm install -g npm@12.2.3
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build site
+        run: npm run docs:build
+
   # ESLint, en parallèle des E2E pour échouer en quelques minutes
   lint:
     runs-on: ubuntu-latest

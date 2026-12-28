@@ -8,12 +8,16 @@
 // Release hebdomadaire (--tag, en CI) : depuis main, commit et tag vX.Y.Z poussés ensemble.
 // Avec --yes, répond oui à chaque question.
 //
+// Une version mineure ou majeure doit être expliquée dans les notes de version du site (section {#next}
+// de docs/changelog.md et docs/fr/changelog.md), qui reçoivent ici son numéro et sa date.
+//
 // Usage — node scripts/bump-version.ts <major|minor|patch> [--tag] [--yes]
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { askYesNo, git, run, tagExists } from './private/cli.ts'
 import { ROOT } from './private/paths.ts'
+import { RELEASE_NOTES, stampNextRelease } from './private/releaseNotes.ts'
 
 // Constantes
 const PACKAGE_JSON_PATH = path.join(ROOT, 'package.json')
@@ -121,14 +125,24 @@ async function main() {
     process.exit(1)
   }
 
+  // Notes de version préparées avant toute écriture : la release s'arrête si l'explication manque.
+  const today = new Date()
+  const notes =
+    type === 'patch'
+      ? []
+      : RELEASE_NOTES.map(({ lang, file }) => ({
+          file,
+          content: stampNextRelease(readFileSync(file, 'utf8'), newVersion, today, lang),
+        }))
+
   // package.json — seule occurrence du champ "version" de premier niveau.
   replaceOnce(PACKAGE_JSON_PATH, /"version": "\d+\.\d+\.\d+"/, `"version": "${newVersion}"`)
   syncLockVersion(newVersion)
+  notes.forEach(({ file, content }) => writeFileSync(file, content))
+  const changedFiles = [PACKAGE_JSON_PATH, PACKAGE_LOCK_PATH, ...notes.map(({ file }) => file)]
 
   console.log(`\nBump ${type} — ${oldVersion} -> ${newVersion}`)
-  console.log(
-    `Fichiers mis à jour — ${path.relative(ROOT, PACKAGE_JSON_PATH)}, ${path.relative(ROOT, PACKAGE_LOCK_PATH)}`,
-  )
+  console.log(`Fichiers mis à jour — ${changedFiles.map((file) => path.relative(ROOT, file)).join(', ')}`)
 
   const shouldCommit = await askYesNo(`\nCommiter ces changements ("chore: release ${newVersion}") ?`)
   if (!shouldCommit) {
@@ -136,7 +150,7 @@ async function main() {
     return
   }
 
-  run(['add', PACKAGE_JSON_PATH, PACKAGE_LOCK_PATH])
+  run(['add', ...changedFiles])
   run(['commit', '-m', `chore: release ${newVersion}`])
 
   const refsToPush = [`HEAD:refs/heads/${branch}`]

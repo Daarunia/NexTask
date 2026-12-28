@@ -46,7 +46,11 @@ tests/
   helpers/             Helpers E2E (appels API directs, dialogues, overlays…)
 scripts/               Dev server, build, release, couverture E2E, contrôles de pre-commit (TypeScript
                        exécuté tel quel par Node, cf. scripts/tsconfig.json)
-docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque push sur main
+docs/                  Site GitHub Pages en VitePress (anglais à la racine, français dans fr/), publié par
+                       pages.yml à chaque push sur main
+  .vitepress/          Configuration et thème
+  public/              Fichiers servis tels quels (captures, icônes)
+  changelog.md         Notes de version, à tenir aussi dans fr/changelog.md
 ```
 
 ## Commandes
@@ -57,6 +61,7 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
 - `npm run test:unit` : tests Vitest
 - `npm run test:e2e` : tests Playwright (compile le main et le renderer avant)
 - `npx playwright test tests/e2e/task/task-batch.spec.ts` : un seul fichier E2E
+- `npm run docs:dev` : site en développement ; `npm run docs:build` le compile et refuse les liens morts
 - `npm run sonar` : analyse SonarQube locale
 - `npm run release <major|minor|patch>` : depuis develop, à jour de main, commite et pousse la nouvelle
   version, sans tag
@@ -98,7 +103,12 @@ docs/                  Site GitHub Pages (en + fr), publié par GitHub à chaque
      par les page objects de `tests/components` (en ajouter si besoin) plutôt que par des sélecteurs
      bruts dans le test.
    - Lancer les tests concernés, puis `npm run typecheck` et `npm run lint`.
-2. **Vérifier SonarQube après le développement.** Le serveur tourne sur `http://localhost:9000` et le
+2. **Tenir les notes de version** quand le changement se voit dans l'app : l'ajouter à la section `{#next}`
+   en tête de `docs/changelog.md` et `docs/fr/changelog.md` (la créer si besoin, sous la forme
+   `## Next version · Titre {#next}`, avec deux ou trois phrases d'explication). `npm run release` lui
+   donne son numéro et sa date, et refuse une version mineure ou majeure sans elle. Un correctif s'ajoute
+   sous sa version mineure (`### X.Y.Z · Titre {#vX.Y.Z}`) ; les montées de dépendances ne se listent pas.
+3. **Vérifier SonarQube après le développement.** Le serveur tourne sur `http://localhost:9000` et le
    scanner lit `SONAR_TOKEN`. Lancer `npm run sonar`, attendre la fin du traitement, puis lire :
    - le quality gate : `curl -s -u "$SONAR_TOKEN:" "http://localhost:9000/api/qualitygates/project_status?projectKey=nextask"`
    - les issues ouvertes : `curl -s -u "$SONAR_TOKEN:" "http://localhost:9000/api/issues/search?componentKeys=nextask&resolved=false"`
