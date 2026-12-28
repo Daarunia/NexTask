@@ -26,6 +26,7 @@ const env: ServerEnv = {
   port: 0,
   locale: 'fr',
   corsOrigins: [ORIGIN],
+  mcp: false,
   test: false,
 }
 
@@ -116,7 +117,7 @@ describe('contrat des clients', () => {
 
     const first = await api('POST', '/reminders/claim')
     expect(first.statusCode).toBe(200)
-    expect(first.json()).toEqual([{ id: task.id, title: 'À rappeler' }])
+    expect(first.json()).toEqual([{ id: task.id, title: 'À rappeler', notifiedAt: expect.any(String) }])
     expect((await api('POST', '/reminders/claim')).json()).toEqual([])
   })
 

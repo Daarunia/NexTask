@@ -17,6 +17,7 @@ describe('readServerEnv', () => {
       port: 3000,
       locale: 'en',
       corsOrigins: [],
+      mcp: false,
       test: false,
     })
   })
@@ -30,6 +31,7 @@ describe('readServerEnv', () => {
         PORT: '8080',
         NEXTASK_LOCALE: 'fr',
         NEXTASK_CORS_ORIGINS: 'https://a.example, https://b.example,,',
+        NEXTASK_MCP: '1',
         NEXTASK_TEST: '1',
       },
       CWD,
@@ -41,6 +43,7 @@ describe('readServerEnv', () => {
       port: 8080,
       locale: 'fr',
       corsOrigins: ['https://a.example', 'https://b.example'],
+      mcp: true,
       test: true,
     })
   })

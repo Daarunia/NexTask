@@ -28,7 +28,7 @@ export interface BoardSyncSource {
 
 /**
  * Changements venus d'ailleurs que le tableau, repris sans le recharger :
- * documents envoyés depuis le dialogue, écritures d'un assistant IA, tâches de
+ * documents envoyés depuis le dialogue, écritures d'un assistant IA ou d'un autre client, tâches de
  * l'ajout rapide et des récurrences, tâche à ouvrir (notification, recherche).
  * Abonnements retirés avec le composant.
  * @param source Colonnes locales et actions du tableau
@@ -50,7 +50,7 @@ export function useBoardSync(source: BoardSyncSource) {
     })
   })
 
-  // Écritures d'un assistant IA, caches déjà relus (cf. AppShell.vue) : colonnes et cartes
+  // Écritures venues d'ailleurs, caches déjà relus (cf. externalChanges.helper) : colonnes et cartes
   // reconstruites sur place, sans remonter le tableau ni fermer un dialogue ouvert
   watch(() => taskStore.externalRevision, source.reload)
 

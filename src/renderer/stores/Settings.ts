@@ -86,6 +86,14 @@ export const useSettingsStore = defineStore('settings', {
     },
 
     /**
+     * Relit les réglages « données » du serveur, changés par un autre client
+     * (NexTask Client). Sans effet dans l'app locale.
+     */
+    async reloadServerSettings() {
+      this.$patch(await loadServerDataSettings())
+    },
+
+    /**
      * Attend le chargement des paramètres par `load`.
      */
     whenLoaded(): Promise<void> {

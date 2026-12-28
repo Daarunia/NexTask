@@ -77,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -130,11 +130,17 @@ async function connect() {
   }
 }
 
-/** Nouvel essai avec le serveur enregistré ; revenu, le main recharge les fenêtres. */
+// Serveur revenu de lui-même pendant que l'écran est affiché : le main a repris le
+// suivi des changements, la fenêtre se recharge sur l'app
+onBeforeUnmount(globalThis.server.onDataChanged(() => globalThis.location.reload()))
+
+/** Nouvel essai avec le serveur enregistré ; revenu, la fenêtre se recharge sur l'app. */
 async function retry() {
   busy.value = true
   try {
     status.value = await globalThis.server.check()
+    // Le main ne recharge pas les fenêtres s'il s'était déjà reconnecté entre-temps
+    if (status.value === 'connected') globalThis.location.reload()
   } finally {
     if (status.value !== 'connected') busy.value = false
   }

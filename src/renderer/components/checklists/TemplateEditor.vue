@@ -62,7 +62,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Button from 'primevue/button'
 import Menu from 'primevue/menu'
 import Message from 'primevue/message'
@@ -88,6 +88,9 @@ import { CHECKLIST_TEMPLATE_NAME_MAX_LENGTH } from '@core/shared/checklist.const
  * Les requêtes partent l'une après l'autre. Un nom vide ou déjà pris n'est
  * pas envoyé, l'erreur s'affiche sous le champ et la saisie reste en place,
  * les points continuent de s'enregistrer.
+ *
+ * Un modèle changé par un autre client (NexTask Client) remplace le brouillon
+ * tant que rien n'y est en cours de saisie.
  */
 
 /** Délai entre la dernière modification et l'enregistrement. */
@@ -100,7 +103,7 @@ interface Snapshot {
 }
 
 const props = defineProps<{
-  template: ChecklistTemplate // modèle lu à l'ouverture, le brouillon vit ensuite ici
+  template: ChecklistTemplate // modèle du cache, le brouillon vit ici
   autofocusName?: boolean // curseur placé dans le nom, texte sélectionné (nouveau modèle)
 }>()
 
@@ -210,6 +213,27 @@ function changesFrom(base: Snapshot): { changes: ChecklistTemplateChanges; probl
   if (!sameTexts(texts, base.items)) changes.items = texts
   return { changes, problem }
 }
+
+/**
+ * Reprend dans le brouillon un modèle modifié ailleurs, sauf saisie en cours.
+ * Sans cela, la prochaine modification renverrait l'ancienne liste de points.
+ * @param template Modèle du serveur
+ */
+function adoptServerTemplate(template: ChecklistTemplate) {
+  if (discarded || timer !== undefined || inFlight > 0) return
+  const { changes, problem } = changesFrom(expected)
+  const hasBlankItem = items.value.some((item) => item.text.trim() === '')
+  if (problem || hasBlankItem || Object.keys(changes).length > 0) return
+
+  const server = snapshotOf(template)
+  if (server.name === expected.name && sameTexts(server.items, expected.items)) return
+  name.value = server.name
+  items.value = server.items.map((text) => newChecklistEditorItem(text))
+  confirmed = server
+  expected = server
+}
+
+watch(() => props.template, adoptServerTemplate)
 
 /**
  * Met à jour l'indicateur d'enregistrement

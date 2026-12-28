@@ -1,4 +1,4 @@
-import { clipboard, ipcMain, safeStorage, type BrowserWindow } from 'electron'
+import { clipboard, ipcMain, safeStorage } from 'electron'
 import Logger from 'electron-log'
 import Store from 'electron-store'
 import {
@@ -31,9 +31,6 @@ import { settingsStore } from '../stores/settings.js'
  * désactivé par défaut, l'app n'en garde alors rien en mémoire.
  */
 
-/** Délai de regroupement des écritures avant d'avertir la fenêtre principale. */
-const DATA_CHANGED_DELAY_MS = 300
-
 // Jeton gardé en clair, faute de trousseau
 const PLAIN_PREFIX = 'plain:'
 
@@ -49,8 +46,7 @@ let state: McpState = 'disabled'
 let pending: Promise<void> = Promise.resolve()
 // Dernière opération sur le jeton (cf. queueToken)
 let tokenQueue: Promise<unknown> = Promise.resolve()
-let getMainWindow: () => BrowserWindow | null = () => null
-let dataChangedTimer: NodeJS.Timeout | null = null
+let onDataWritten: () => void = () => undefined
 
 /** Port du serveur MCP : celui du paramètre en prod, imposé en dev et en test. */
 export function mcpPort(): number {
@@ -130,19 +126,6 @@ export function mcpToken(): Promise<string> {
   })
 }
 
-/**
- * Avertit la fenêtre principale qu'un assistant a écrit, une fois une série
- * d'écritures terminée : elle relit ses données.
- */
-function notifyDataChanged(): void {
-  if (dataChangedTimer) clearTimeout(dataChangedTimer)
-  dataChangedTimer = setTimeout(() => {
-    dataChangedTimer = null
-    const window = getMainWindow()
-    if (window && !window.isDestroyed()) window.webContents.send('data:changed')
-  }, DATA_CHANGED_DELAY_MS)
-}
-
 /** Arrête le serveur MCP, s'il tourne. */
 async function stop(): Promise<void> {
   if (!server) return
@@ -160,7 +143,7 @@ async function start(): Promise<void> {
       port: mcpPort(),
       token: await mcpToken(),
       version: APP_VERSION,
-      onWrite: notifyDataChanged,
+      onWrite: onDataWritten,
     })
     state = 'listening'
   } catch (error) {
@@ -188,11 +171,11 @@ function sync(): Promise<void> {
  * paramètre, suivi de ses changements, pont IPC des Paramètres.
  *
  * @param mcpHost Serveur MCP du backend local
- * @param mainWindow Fenêtre principale, avertie des écritures des assistants
+ * @param onWrite Appelé après chaque écriture d'un assistant (cf. dataChanged.ts)
  */
-export function setupMcp(mcpHost: McpHost, mainWindow: () => BrowserWindow | null): void {
+export function setupMcp(mcpHost: McpHost, onWrite: () => void): void {
   host = mcpHost
-  getMainWindow = mainWindow
+  onDataWritten = onWrite
 
   void sync()
   settingsStore.onDidChange('mcpEnabled', () => void sync())

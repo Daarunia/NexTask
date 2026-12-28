@@ -13,7 +13,7 @@ Versions that only update dependencies are not listed here: you will find them [
 
 ## Next version · NexTask Client and your own server {#next}
 
-NexTask can now run on a server of your own. The server comes as a Docker image that holds your data, and NexTask Client, a separate app, connects to it with an address and a token. Nothing changes for NexTask itself, which still keeps everything on your computer.
+NexTask can now run on a server of your own. The server comes as a Docker image that holds your data, and NexTask Client, a separate app, connects to it with an address and a token. Several computers can share the same boards, and each one sees the changes of the others live. The server can also welcome your AI assistant. Nothing changes for NexTask itself, which still keeps everything on your computer.
 
 ## 1.17 · Smart quick add, priorities and deadlines {#v1.17.0}
 

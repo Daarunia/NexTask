@@ -44,3 +44,15 @@ export const API_HOST = '127.0.0.1'
  * en mode test, hors app packagée (cf. TEST_API_TOKEN dans main/constants.ts).
  */
 export const API_TOKEN_ENV = 'NEXTASK_TEST_API_TOKEN'
+
+/** Flux des changements faits par les autres clients (Server-Sent Events, serveur autonome). */
+export const EVENTS_PATH = '/events'
+
+/** Événement de ce flux : des données ont changé, à relire. */
+export const CHANGE_EVENT = 'change'
+
+/**
+ * En-tête qui identifie l'app sur ses requêtes, tiré à chaque lancement : le
+ * serveur ne lui renvoie pas ses propres changements.
+ */
+export const CLIENT_ID_HEADER = 'x-nextask-client'

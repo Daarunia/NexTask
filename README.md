@@ -174,6 +174,12 @@ several computers. Two pieces:
 Start the server, then open NexTask Client and enter its address and token:
 
 ```bash
+NEXTASK_TOKEN=<at least 32 characters> docker compose up -d
+```
+
+The [`compose.yaml`](compose.yaml) file builds the image and keeps the data in a volume. Without Compose:
+
+```bash
 docker build -t nextask-server .
 docker run -d -p 3000:3000 -v nextask-data:/data -e NEXTASK_TOKEN=<at least 32 characters> nextask-server
 ```
@@ -183,8 +189,8 @@ outside your network (NexTask Client warns about a plain `http://` address that 
 server, shared by all its clients. Moving from NexTask to a server: export your data from NexTask, then import it
 in NexTask Client.
 
-Each client sees the changes of the others when it reloads or switches page. A reminder shows on the first client
-that picks it up.
+Each client sees the changes of the others live, through a stream it keeps open on the server (`GET /events`,
+Server-Sent Events): a reverse proxy must not buffer it. A reminder shows on the first client that picks it up.
 
 Without Docker: `npm run build:server`, then `NEXTASK_TOKEN=… npm run start:server` (data in `./data`).
 
@@ -195,11 +201,19 @@ Without Docker: `npm run build:server`, then `NEXTASK_TOKEN=… npm run start:se
 | `PORT` / `HOST`        | `3000` / `0.0.0.0`              | Listening address                                                        |
 | `NEXTASK_LOCALE`       | `en`                            | Language of the initial board, and of requests without `Accept-Language` |
 | `NEXTASK_CORS_ORIGINS` | none                            | Allowed web origins, comma-separated                                     |
+| `NEXTASK_MCP`          | off                             | `1` opens the MCP access of AI assistants on `/mcp`                      |
 | `TZ`                   | UTC in the image                | Time zone of recurrences and reminders, e.g. `Europe/Paris`              |
 
 `GET /health` answers without a token, with the server version and its API version (a client refuses a server of
 another API version). Data settings (task versions, archive purge, backups, document limits) are stored on the
 server and changed from the settings of any client, or through `PATCH /settings`.
+
+With `NEXTASK_MCP=1`, an AI assistant connects to the server itself, with the server's token, and gets the same tools
+as in [AI assistants (MCP)](#ai-assistants-mcp). Its token gives access to the whole API, not only to these tools:
+
+```bash
+claude mcp add --transport http nextask https://<your-server>/mcp --header "Authorization: Bearer <your-token>"
+```
 
 ### Building and testing NexTask Client
 

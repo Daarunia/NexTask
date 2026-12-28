@@ -29,6 +29,7 @@ const FORBIDDEN = [
 const REQUIRED = [
   '/main/main.js',
   '/main/backend/remote.js',
+  '/main/backend/changeStream.js',
   '/main/edition.js',
   '/core/shared/edition.constants.js',
   '/core/i18n.js',

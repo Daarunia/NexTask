@@ -31,6 +31,7 @@ import { scheduleRelaunch } from './system/relaunch.js'
 import { isAboutLinkKind, openAboutLink } from './system/about.js'
 import { openQuickAdd, setupQuickAdd } from './system/quickAdd.js'
 import { setupMcp, stopMcp } from './system/mcp.js'
+import { createDataChangedNotifier } from './system/dataChanged.js'
 import { setupExternalLinks } from './system/externalLinks.js'
 import { checkForUpdates, getUpdateStatus, installUpdate, setupUpdater } from './system/updater.js'
 import { isSettingsKey, resetSettings, settingsStore } from './stores/settings.js'
@@ -84,6 +85,9 @@ const WINDOW_ICON = staticAsset(process.platform === 'win32' ? 'icon.ico' : 'ico
 
 // Référence à la fenêtre principale
 let mainWindow: BrowserWindow | null = null
+
+// Écritures d'un assistant IA ou d'un autre client du serveur : la fenêtre relit ses données
+const notifyDataChanged = createDataChangedNotifier(() => mainWindow)
 
 // Page affichée par la fenêtre quand elle a été libérée, reprise à sa réouverture
 let releasedRoute: string | null = null
@@ -379,6 +383,7 @@ async function onReady() {
         mainWindow.webContents.send('tasks:created', JSON.stringify(tasks))
       }
     },
+    dataChanged: notifyDataChanged,
   })
   if (!started) {
     app.quit()
@@ -418,7 +423,7 @@ async function onReady() {
   // écritures signalées à la fenêtre principale, qui relit ses données
   const mcpHost = backend().mcp
   if (mcpHost) {
-    setupMcp(mcpHost, () => mainWindow)
+    setupMcp(mcpHost, notifyDataChanged)
     app.on('will-quit', () => void stopMcp())
   }
 

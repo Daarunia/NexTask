@@ -56,14 +56,25 @@ const axiosInstance = axios.create({
 // Écritures en cours, y compris l'envoi d'un document dont le dialogue est refermé
 let pendingWrites = 0
 
+// Écritures lancées depuis l'ouverture de la page
+let startedWrites = 0
+
 /** Vrai si une écriture attend encore la réponse du serveur. */
 export function hasPendingWrites(): boolean {
   return pendingWrites > 0
 }
 
+/** Nombre d'écritures lancées, pour savoir si l'une est partie pendant une relecture. */
+export function startedWriteCount(): number {
+  return startedWrites
+}
+
 async function request<T>(method: string, url: string, data?: unknown, options?: AxiosRequestConfig): Promise<T> {
   const isWrite = method !== 'GET'
-  if (isWrite) pendingWrites++
+  if (isWrite) {
+    pendingWrites++
+    startedWrites++
+  }
 
   try {
     const response = await axiosInstance.request<T>({

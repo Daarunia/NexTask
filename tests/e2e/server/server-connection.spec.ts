@@ -2,6 +2,7 @@ import http from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { _electron as electron, type ElectronApplication } from 'playwright'
 import { test, expect } from '../../fixtures/test'
+import { TaskBoard } from '../../components/TaskBoard'
 import { ServerConnect } from '../../components/ServerConnect'
 import { electronArgs } from '../../../scripts/server-utils.ts'
 import { API, API_HEADERS, REMOTE_TOKEN, TEST_INDEX } from '../../helpers/api.helper'
@@ -131,6 +132,19 @@ test.describe('NexTask Client', { tag: '@remote' }, () => {
       await createTaskIn(second.request, await firstStageId(page.request), 'Du second client')
       await page.reload()
       await expect(taskBoard.taskCard('Du second client')).toBeVisible()
+    } finally {
+      await app.close()
+    }
+  })
+
+  test('une tâche ajoutée par un client apparaît chez l’autre sans recharger', async ({ taskBoard }) => {
+    const app = await launchSecondClient(true)
+    try {
+      const second = new TaskBoard(await app.firstWindow())
+      await expect(second.column(COLUMN)).toBeVisible()
+
+      await second.createTask(COLUMN, { title: 'En direct' })
+      await expect(taskBoard.taskCard('En direct')).toBeVisible()
     } finally {
       await app.close()
     }

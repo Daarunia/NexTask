@@ -177,6 +177,7 @@ const localBackend: Backend = {
     edition: 'local',
     url: getApiUrl(),
     authorization: apiHeaders().authorization,
+    extraHeaders: {},
     capabilities: EDITION_CAPABILITIES.local,
     status: 'connected',
   }),

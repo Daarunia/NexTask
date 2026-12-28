@@ -23,6 +23,8 @@ export interface DueReminder {
 export interface BackendListeners {
   /** Occurrences créées par la génération des tâches récurrentes (données en JSON, comme l'API). */
   occurrencesCreated: (tasks: unknown[]) => void
+  /** Données changées par un autre client du serveur (NexTask Client), à relire. */
+  dataChanged: () => void
 }
 
 /** Serveur MCP à l'écoute, fermé à l'arrêt de l'accès. */

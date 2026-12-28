@@ -1,0 +1,25 @@
+# Serveur NexTask pour NexTask Client (cf. README, « NexTask Client and server ») :
+#
+#   NEXTASK_TOKEN=<32 caractères au moins> docker compose up -d
+#
+# Le jeton peut aussi venir d'un fichier .env placé à côté de celui-ci.
+services:
+  nextask:
+    build:
+      context: .
+    image: nextask-server
+    restart: unless-stopped
+    ports:
+      - '${NEXTASK_PORT:-3000}:3000'
+    environment:
+      NEXTASK_TOKEN: ${NEXTASK_TOKEN:?NEXTASK_TOKEN est requis (32 caractères au moins)}
+      NEXTASK_LOCALE: ${NEXTASK_LOCALE:-en}
+      # Accès MCP des assistants IA sur /mcp, 1 pour l'ouvrir
+      NEXTASK_MCP: ${NEXTASK_MCP:-0}
+      # Fuseau des récurrences et des rappels, celui des utilisateurs (ex. Europe/Paris)
+      TZ: ${TZ:-UTC}
+    volumes:
+      - nextask-data:/data
+
+volumes:
+  nextask-data:

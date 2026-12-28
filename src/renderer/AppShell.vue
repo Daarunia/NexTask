@@ -21,6 +21,7 @@ import { useOnDemandComponent } from './utils/onDemand.helper'
 import { installSearchShortcut } from './utils/searchShortcut.helper'
 import { installWindowIdleCheck } from './utils/windowIdle.helper'
 import { getLogger } from './utils/logger'
+import { installExternalChanges } from './utils/externalChanges.helper'
 
 /**
  * Coquille de la fenêtre principale : en-tête, rail de navigation, notifications
@@ -54,7 +55,7 @@ let stopRecurrenceListener: (() => void) | undefined
 // Tâche à ouvrir après un clic sur sa notification de rappel
 let stopOpenTaskListener: (() => void) | undefined
 
-// Écritures d'un assistant IA par l'accès MCP
+// Écritures d'un assistant IA ou d'un autre client du serveur
 let stopDataChangedListener: (() => void) | undefined
 
 // Ctrl+F vers le champ de recherche de la page affichée (cf. useSearchShortcut)
@@ -98,8 +99,8 @@ onMounted(() => {
   stopOpenTaskListener = globalThis.notifications.onOpenTask((taskId) => void openNotifiedTask(taskId))
   void openPendingTask()
 
-  // Écritures d'un assistant IA (MCP) : caches relus, puis pages remises à jour
-  stopDataChangedListener = globalThis.mcp.onDataChanged(() => void reloadAfterAssistant())
+  // Écritures d'un assistant IA ou d'un autre client : caches relus, puis pages remises à jour
+  stopDataChangedListener = installExternalChanges()
 
   stopSearchShortcut = installSearchShortcut()
 
@@ -145,25 +146,6 @@ function boardDataLoaded(): Promise<void> {
       resolve()
     })
   })
-}
-
-/**
- * Relit tableaux, colonnes, tâches et tags après les écritures d'un assistant
- * IA, puis le signale aux pages (cf. `externalRevision`). Un échec garde
- * l'affichage en place : la prochaine écriture ou navigation relira.
- */
-async function reloadAfterAssistant() {
-  try {
-    await Promise.all([
-      boardStore.loadAllBoards(true),
-      stageStore.loadAllStages(true),
-      tagStore.loadAllTags(true),
-      noteStore.loadAllNotes(true),
-    ])
-    taskStore.externalRevision++
-  } catch (error) {
-    logger.warn("Relecture des données après les écritures d'un assistant impossible :", error)
-  }
 }
 
 onBeforeUnmount(() => {

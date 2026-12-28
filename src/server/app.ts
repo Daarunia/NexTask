@@ -14,7 +14,10 @@ import { buildServer, type BuildOptions } from '../core/server/index.js'
 import { createTokenCheck } from '../core/server/helpers/auth.helper.js'
 import settingsRoutes from '../core/server/routes/settings.routes.js'
 import type { Locale } from '../core/shared/settings.constants.js'
+import { onOccurrencesCreated } from '../core/scheduler/recurrenceGeneration.js'
 import { PUBLIC_PATHS, requestPath } from './auth.js'
+import { createChangeFeed } from './changes.js'
+import { mcpAccess } from './mcp.js'
 import { localeFromAcceptLanguage, ServerEnvError, type ServerEnv } from './env.js'
 
 /**
@@ -114,19 +117,26 @@ export async function prepareDatabase(env: ServerEnv): Promise<void> {
 
 /**
  * Options de construction du serveur Fastify : origines web autorisées, routes
- * des réglages, puis jeton et langue vérifiés avant toute route.
+ * des réglages, changements en direct et accès MCP, puis jeton et langue vérifiés
+ * avant toute route.
  *
  * @param env Configuration du serveur
  */
 export function serverBuildOptions(env: ServerEnv): BuildOptions {
   const isAuthorized = createTokenCheck(env.token)
+  const changes = createChangeFeed({ identifiedOnly: env.test })
+
+  // Occurrences créées par le planificateur, sans client à l'origine
+  if (!env.test) onOccurrencesCreated(() => changes.notify(null))
 
   return {
     corsOrigins: env.corsOrigins,
-    plugins: [settingsRoutes],
+    plugins: [settingsRoutes, changes.routes, ...(env.mcp ? [mcpAccess(env.token)] : [])],
     // Remise à zéro des tests : réglages par défaut avant les seeds
     testHooks: env.test ? { beforeSeeds: async () => void (await resetDataSettings()) } : {},
     setup: (fastify: FastifyInstance) => {
+      changes.watch(fastify)
+
       // Jeton exigé partout ailleurs ; les requêtes préalables CORS (OPTIONS)
       // passent, le navigateur n'y joignant jamais d'en-tête Authorization
       fastify.addHook('onRequest', async (req, reply) => {

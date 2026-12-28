@@ -43,7 +43,8 @@ src/
     backend/           Accès aux données de l'édition : backend.ts (interface, apiFetch) ;
                        local.ts : core, base et API intégrées, avec son jeton (core hors catalogues ne
                        s'importe que là, dans coreRuntime.ts et pour l'emplacement de la base) ;
-                       remote.ts, connection.ts : serveur de NexTask Client, jeton chiffré par safeStorage
+                       remote.ts, connection.ts : serveur de NexTask Client, jeton chiffré par safeStorage ;
+                       changeStream.ts : suit GET /events, la fenêtre principale relit ses données
     database/          Emplacement de la base choisi par l'utilisateur (backend local seulement)
     scheduler/         Affichage des notifications de rappel
     system/            Intégration OS : quick add, mises à jour, import/export, état des fenêtres…
@@ -54,7 +55,9 @@ src/
   server/              Serveur autonome sous Node, sans Electron : core sur un dossier de données
     main.ts            Point d'entrée : écoute, schedulers, arrêt sur SIGTERM
     app.ts             Branchement de core : environnement, réglages en base, langue par requête, jeton, mode test
-    env.ts             Variables d'environnement (NEXTASK_TOKEN, NEXTASK_DATA_DIR, PORT, NEXTASK_TEST…)
+    env.ts             Variables d'environnement (NEXTASK_TOKEN, NEXTASK_DATA_DIR, PORT, NEXTASK_MCP, NEXTASK_TEST…)
+    changes.ts         Changements diffusés en direct aux autres clients (GET /events, SSE)
+    mcp.ts             Accès MCP sur le port de l'API (NEXTASK_MCP=1), avec le jeton du serveur
   renderer/            Interface Vue 3 (PrimeVue, Tailwind v4, Pinia, vue-i18n)
     pages/             Home (tableau), Archives, Checklists, Settings, QuickAdd
     components/        Composants, dont kanban/, settings/, checklists/, server/ (connexion de NexTask Client)
@@ -76,6 +79,7 @@ tests/
                        l'API et jeton ; desktop.helper.ts : pont de test, resetApp, setSetting ; remote.helper.ts
 scripts/               Dev server, build, release, couverture E2E, contrôles de pre-commit, bundle du client
                        (TypeScript exécuté tel quel par Node, cf. scripts/tsconfig.json)
+compose.yaml           Serveur prêt à lancer (docker compose up), données dans un volume
 Dockerfile             Image du serveur autonome (données dans le volume /data) ; cible `test` : routes de test
                        et NEXTASK_TEST=1, pour les tests E2E de NexTask Client
 electron-builder.client.json  Build de NexTask Client : sans core (hors catalogues), base, Prisma ni Fastify

@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { ipcMain } from 'electron'
 import Logger from 'electron-log'
+import { CLIENT_ID_HEADER } from '../../core/shared/api.constants.js'
 import {
   EDITION_CAPABILITIES,
   type ServerConnectResult,
@@ -9,6 +11,7 @@ import { normalizeServerUrl } from '../../core/shared/server.helper.js'
 import { IS_TEST } from '../constants.js'
 import { getLocale } from '../i18n.js'
 import { apiFetch, type Backend, type DueReminder } from './backend.js'
+import { openChangeStream } from './changeStream.js'
 import { forgetToken, initConnection, readConnection, saveConnection, type Connection } from './connection.js'
 import { checkServer } from './serverCheck.js'
 
@@ -20,10 +23,23 @@ import { checkServer } from './serverCheck.js'
  * Sans serveur joignable, l'app s'ouvre quand même : le renderer montre
  * l'écran de connexion (premier lancement, jeton refusé, version différente)
  * ou un bandeau « serveur injoignable » qui propose de réessayer.
+ *
+ * Connecté, l'app suit en direct les changements des autres clients
+ * (cf. changeStream.ts) : la fenêtre principale relit alors ses données.
  */
 
 let connection: Connection = { url: null, token: null }
 let status: ServerStatus = 'missing'
+
+// Identifie cette app sur ses requêtes, le temps du lancement : le serveur ne lui
+// renvoie pas ses propres changements
+const clientHeaders = { [CLIENT_ID_HEADER]: randomUUID() }
+
+let dataChanged: () => void = () => undefined
+let reloadWindows: () => void = () => undefined
+
+// Ferme le flux des changements en cours, null sans flux
+let closeStream: (() => void) | null = null
 
 /** En-tête Authorization d'un jeton. */
 function bearer(token: string): string {
@@ -38,6 +54,47 @@ async function refreshStatus(): Promise<ServerStatus> {
   else status = await checkServer(url, token)
   Logger.info(`[serveur] ${url ?? 'aucun serveur'} : ${status}`)
   return status
+}
+
+/** Ferme le flux des changements (déconnexion, autre serveur). */
+function stopFollowing(): void {
+  closeStream?.()
+  closeStream = null
+}
+
+/** Suit les changements des autres clients, une fois connecté et si ce n'est déjà fait. */
+function followChanges(): void {
+  const { url, token } = connection
+  if (status !== 'connected' || !url || !token || closeStream) return
+
+  closeStream = openChangeStream({
+    url,
+    headers: { ...clientHeaders, authorization: bearer(token) },
+    onChange: dataChanged,
+    onReconnect: () => void afterReconnect(),
+    onUnauthorized: () => {
+      status = 'unauthorized'
+      Logger.warn('[serveur] Jeton refusé par le flux des changements')
+      stopFollowing()
+      reloadWindows()
+    },
+  })
+}
+
+/**
+ * Serveur revenu après une coupure : données relues, ou écran de connexion s'il
+ * a changé de version de l'API entre-temps.
+ */
+async function afterReconnect(): Promise<void> {
+  const after = await refreshStatus()
+  if (after === 'connected' || after === 'unreachable') {
+    // Le flux vient de s'ouvrir : le serveur répond, malgré une vérification perdue
+    status = 'connected'
+    dataChanged()
+    return
+  }
+  stopFollowing()
+  reloadWindows()
 }
 
 /**
@@ -57,6 +114,8 @@ async function connect(input: unknown, token: unknown): Promise<ServerConnectRes
     saveConnection({ url, token: trimmed })
     connection = { url, token: trimmed }
     status = result
+    stopFollowing()
+    followChanges()
     Logger.info(`[serveur] Connecté à ${url}`)
   }
   return { status: result, url }
@@ -65,10 +124,12 @@ async function connect(input: unknown, token: unknown): Promise<ServerConnectRes
 const remoteBackend: Backend = {
   capabilities: EDITION_CAPABILITIES.client,
 
-  async start() {
+  async start(listeners) {
+    dataChanged = listeners.dataChanged
     initConnection()
     connection = readConnection()
     await refreshStatus()
+    followChanges()
     // Toujours ouvert : sans serveur, le renderer montre l'écran de connexion
     return true
   },
@@ -77,11 +138,13 @@ const remoteBackend: Backend = {
     edition: 'client',
     url: connection.url ?? '',
     authorization: connection.token ? bearer(connection.token) : null,
+    extraHeaders: clientHeaders,
     capabilities: EDITION_CAPABILITIES.client,
     status,
   }),
 
   headers: () => ({
+    ...clientHeaders,
     ...(connection.token ? { authorization: bearer(connection.token) } : {}),
     // Textes produits par le serveur (motifs d'import, colonnes) dans la langue de l'interface
     'accept-language': getLocale(),
@@ -117,11 +180,14 @@ const remoteBackend: Backend = {
     return ((await response.json()) as { count: number }).count
   },
 
-  registerIpc(reloadWindows) {
+  registerIpc(reload) {
+    reloadWindows = reload
+
     // Nouvel essai demandé par le bandeau ou l'écran de connexion
     ipcMain.handle('server:check', async () => {
       const before = status
       const after = await refreshStatus()
+      followChanges()
       // Serveur revenu : les fenêtres rechargent leurs données
       if (before !== 'connected' && after === 'connected') reloadWindows()
       return after
@@ -138,6 +204,7 @@ const remoteBackend: Backend = {
     // Déconnexion : jeton oublié, adresse gardée pour la reconnexion
     ipcMain.handle('server:disconnect', () => {
       forgetToken()
+      stopFollowing()
       connection = { url: connection.url, token: null }
       status = 'missing'
       Logger.info('[serveur] Déconnecté')

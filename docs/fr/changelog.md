@@ -13,7 +13,7 @@ Les versions qui ne font que mettre à jour des dépendances ne sont pas listée
 
 ## Next version · NexTask Client et votre propre serveur {#next}
 
-NexTask peut maintenant tourner sur votre propre serveur. Il se présente comme une image Docker qui garde vos données, et NexTask Client, une app à part, s'y connecte avec une adresse et un jeton. Rien ne change pour NexTask, qui garde toujours tout sur votre ordinateur.
+NexTask peut maintenant tourner sur votre propre serveur. Il se présente comme une image Docker qui garde vos données, et NexTask Client, une app à part, s'y connecte avec une adresse et un jeton. Plusieurs ordinateurs peuvent partager les mêmes tableaux, et chacun voit en direct les changements des autres. Le serveur peut aussi accueillir votre assistant IA. Rien ne change pour NexTask, qui garde toujours tout sur votre ordinateur.
 
 ## 1.17 · Ajout rapide intelligent, priorités et échéances {#v1.17.0}
 

@@ -60,6 +60,6 @@ describe('contrat des clients', () => {
       server.request('/reminders/claim', { method: 'POST' }),
     ])
     const claimed = [...((await first.json()) as unknown[]), ...((await second.json()) as unknown[])]
-    expect(claimed).toEqual([{ id: task.id, title: 'Rappel' }])
+    expect(claimed).toEqual([{ id: task.id, title: 'Rappel', notifiedAt: expect.any(String) }])
   })
 })

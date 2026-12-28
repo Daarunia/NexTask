@@ -44,6 +44,7 @@ beforeAll(async () => {
     port: 0,
     locale: 'en',
     corsOrigins: [],
+    mcp: false,
     test: false,
   })
   await app.listen({ port: 0, host: '127.0.0.1' })

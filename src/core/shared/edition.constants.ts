@@ -56,6 +56,7 @@ export interface ServerInfo {
   edition: Edition
   url: string // adresse de l'API, vide tant qu'aucun serveur n'est enregistré
   authorization: string | null // en-tête Authorization des requêtes, null sans jeton
+  extraHeaders: Record<string, string> // autres en-têtes des requêtes (identifiant de NexTask Client)
   capabilities: EditionCapabilities
   status: ServerStatus
 }

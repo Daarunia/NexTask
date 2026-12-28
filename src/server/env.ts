@@ -19,6 +19,7 @@ export interface ServerEnv {
   port: number // port d'écoute
   locale: Locale // langue des seeds du premier démarrage, et des requêtes sans Accept-Language
   corsOrigins: string[] // origines web autorisées
+  mcp: boolean // accès MCP des assistants IA sur /mcp (NEXTASK_MCP=1)
   test: boolean // mode test E2E (NEXTASK_TEST=1) : routes de remise à zéro, schedulers arrêtés
 }
 
@@ -60,6 +61,7 @@ export function readServerEnv(env: NodeJS.ProcessEnv, cwd: string = process.cwd(
     port,
     locale,
     corsOrigins,
+    mcp: env.NEXTASK_MCP?.trim() === '1',
     test: env.NEXTASK_TEST?.trim() === '1',
   }
 }

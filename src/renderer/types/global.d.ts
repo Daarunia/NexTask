@@ -17,10 +17,11 @@ declare global {
     edition: Edition
     capabilities: EditionCapabilities
     status: ServerStatus // état au chargement de la fenêtre
-    headers: () => Record<string, string> // jeton de l'API locale ou du serveur
+    headers: () => Record<string, string> // jeton de l'API locale ou du serveur, identifiant du client
     check: () => Promise<ServerStatus> // nouvel essai, fenêtres rechargées si le serveur revient
     connect: (url: string, token: string) => Promise<ServerConnectResult> // fenêtres rechargées si connecté
     disconnect: () => Promise<void> // jeton oublié, fenêtres rechargées
+    onDataChanged: (callback: () => void) => () => void // écritures d'un assistant IA ou d'un autre client
   }
 
   // Pont exposé par le preload
@@ -107,13 +108,12 @@ declare global {
 
   // Ajout rapide : fenêtre ouverte par le raccourci global, et fenêtre
   // principale avertie des tâches qui y sont ajoutées
-  // Accès MCP des assistants IA : état, jeton, et écritures d'un assistant
+  // Accès MCP des assistants IA : état et jeton
   var mcp: {
     getStatus: () => Promise<McpStatus>
     getToken: () => Promise<string>
     copyConfig: (kind: McpCopyKind) => Promise<void> // commande ou JSON, jeton compris, dans le presse-papiers
     regenerateToken: () => Promise<McpStatus>
-    onDataChanged: (callback: () => void) => () => void // renvoie le désabonnement
   }
 
   var quickAdd: {

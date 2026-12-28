@@ -15,12 +15,22 @@ contextBridge.exposeInMainWorld('server', {
   edition: serverInfo.edition,
   capabilities: serverInfo.capabilities,
   status: serverInfo.status,
-  // En-têtes de chaque requête vers l'API (jeton de l'API locale, tiré à chaque lancement, ou du serveur)
-  headers: () => (serverInfo.authorization ? { Authorization: serverInfo.authorization } : {}),
+  // En-têtes de chaque requête vers l'API (jeton de l'API locale, tiré à chaque lancement, ou du
+  // serveur, et identifiant de NexTask Client)
+  headers: () => ({
+    ...serverInfo.extraHeaders,
+    ...(serverInfo.authorization ? { Authorization: serverInfo.authorization } : {}),
+  }),
   // Nouvel essai, connexion et déconnexion (NexTask Client)
   check: () => ipcRenderer.invoke('server:check'),
   connect: (url: string, token: string) => ipcRenderer.invoke('server:connect', url, token),
   disconnect: () => ipcRenderer.invoke('server:disconnect'),
+  // Données changées par un assistant IA ou un autre client, à relire (cf. system/dataChanged)
+  onDataChanged: (callback: () => void) => {
+    const listener = () => callback()
+    ipcRenderer.on('data:changed', listener)
+    return () => ipcRenderer.removeListener('data:changed', listener)
+  },
 })
 
 contextBridge.exposeInMainWorld('settings', {
@@ -57,17 +67,12 @@ contextBridge.exposeInMainWorld('dataTransfer', {
 })
 
 // Accès MCP des assistants IA (cf. system/mcp) : état du serveur, jeton à copier,
-// nouveau jeton, et écritures d'un assistant que la fenêtre principale relit
+// nouveau jeton
 contextBridge.exposeInMainWorld('mcp', {
   getStatus: () => ipcRenderer.invoke('mcp:status'),
   getToken: () => ipcRenderer.invoke('mcp:token'),
   copyConfig: (kind: string) => ipcRenderer.invoke('mcp:copy', kind),
   regenerateToken: () => ipcRenderer.invoke('mcp:regenerate'),
-  onDataChanged: (callback: () => void) => {
-    const listener = () => callback()
-    ipcRenderer.on('data:changed', listener)
-    return () => ipcRenderer.removeListener('data:changed', listener)
-  },
 })
 
 // Console du navigateur, bouton de l'en-tête (en dev, ou en prod si le paramètre l'affiche)
