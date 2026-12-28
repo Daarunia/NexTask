@@ -14,6 +14,7 @@ export const en: MainMessages = {
     title: { one: 'Task to start ({count})', other: 'Tasks to start ({count})' },
     more: { one: '… and {count} more', other: '… and {count} more' },
     dismiss: 'Close',
+    snooze: { tenMinutes: '+10 min', oneHour: '+1 h', tomorrow: 'Tomorrow' },
   },
   startup: {
     errorTitle: 'NexTask cannot start',

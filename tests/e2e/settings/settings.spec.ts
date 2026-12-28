@@ -1,6 +1,5 @@
 import { test, expect } from '../../fixtures/test'
 import type { ElectronApplication } from 'playwright'
-import { API } from '../../helpers/api.helper'
 import { resetApp } from '../../helpers/desktop.helper'
 
 /**

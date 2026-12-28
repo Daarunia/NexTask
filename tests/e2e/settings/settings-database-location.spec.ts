@@ -1,9 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from '../../fixtures/test'
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
-import { API, TEST_INDEX } from '../../helpers/api.helper'
+import { TEST_INDEX } from '../../helpers/api.helper'
 import { desktop, resetApp } from '../../helpers/desktop.helper'
 import { restoreDialogs, stubOpenDialog } from '../../helpers/dialog.helper'
 import { testFileSuffix } from '@core/shared/test.constants'
@@ -82,7 +82,7 @@ test("affiche l'emplacement par défaut de la base", async ({ header, settingsPa
   await expect(settingsPage.useDefaultLocationButton).toHaveCount(0)
 })
 
-test('ouvre le dossier de la base', async ({ electronApp, page, header, settingsPage }) => {
+test('ouvre le dossier de la base', async ({ electronApp, header, settingsPage }) => {
   await header.goSettings()
   await settingsPage.openDatabaseFolderButton.click()
 
@@ -120,7 +120,7 @@ test.describe('Déplacer la base', () => {
     expect(fs.existsSync(TEST_DB)).toBe(true)
   })
 
-  test('annuler le choix du dossier ne change rien', async ({ page, electronApp, header, settingsPage }) => {
+  test('annuler le choix du dossier ne change rien', async ({ electronApp, header, settingsPage }) => {
     await header.goSettings()
     await stubOpenDialog(electronApp, null)
     await settingsPage.askMoveDatabase()

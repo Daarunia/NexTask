@@ -18,22 +18,28 @@ describe('liste des outils et des prompts', () => {
       'archive_task',
       'attach_note',
       'capture',
+      'create_note',
       'create_task',
+      'get_note',
       'get_task',
       'move_task',
       'overview',
       'read_document',
       'restore_task',
+      'search_notes',
       'search_tasks',
       'update_checklist',
+      'update_note',
       'update_task',
     ])
     const readOnly = tools.filter((tool) => tool.annotations?.readOnlyHint).map((tool) => tool.name)
     expect(readOnly.sort((a, b) => a.localeCompare(b))).toEqual([
       'agenda',
+      'get_note',
       'get_task',
       'overview',
       'read_document',
+      'search_notes',
       'search_tasks',
     ])
   })
@@ -130,6 +136,25 @@ describe('search_tasks', () => {
     ).toEqual([2, 1])
   })
 
+  test('filtre par priorité, omise du résumé d’une tâche qui n’en a pas', async () => {
+    const { json, call } = await connect(
+      new FakeApi({
+        tasks: [
+          task({ id: 1, title: 'Urgent', position: 0, priority: 'high' }),
+          task({ id: 2, title: 'Un jour', position: 1, priority: 'low' }),
+          task({ id: 3, title: 'Sans priorité', position: 2 }),
+        ],
+      }),
+    )
+
+    const high = await json('search_tasks', { priority: 'high' })
+    expect(high.tasks).toEqual([expect.objectContaining({ id: 1, priority: 'high' })])
+    const none = await json('search_tasks', { priority: 'none' })
+    expect(none.tasks.map((item: any) => item.id)).toEqual([3])
+    expect(none.tasks[0]).not.toHaveProperty('priority')
+    expect((await call('search_tasks', { priority: 'urgent' })).isError).toBe(true)
+  })
+
   test('filtre par ancienneté de modification et période d’archivage', async () => {
     const old = task({ id: 9, title: 'Oubliée', updatedAt: '2026-09-01T09:00:00.000Z' })
     const { json } = await connect(new FakeApi({ tasks: [...tasks, old], tags }))
@@ -173,6 +198,7 @@ describe('get_task', () => {
           title: 'Rapport',
           description: '# Plan\n- intro',
           startDate: '2026-11-20T08:00:00.000Z',
+          priority: 'medium',
           checklist: { items: [{ id: 70, text: 'Relire', isChecked: true }] },
           documents: [{ id: 3, name: 'notes.md', size: 12, createdAt: NOW.toISOString() }],
         }),
@@ -187,6 +213,7 @@ describe('get_task', () => {
       board: 'Perso',
       column: 'À faire',
       date: '2026-11-20T09:00+01:00',
+      priority: 'medium',
       description: '# Plan\n- intro',
       checklist: [{ id: 70, text: 'Relire', done: true }],
       documents: [{ id: 3, name: 'notes.md', size: 12 }],
@@ -247,6 +274,35 @@ describe('agenda', () => {
         upcomingOccurrences: [{ series: 50, title: 'Sortie longue', time: '08:00' }],
       },
     ])
+  })
+
+  test('retient les échéances : retard une fois dépassées, tâche au jour du début et à celui de l’échéance', async () => {
+    const api = new FakeApi({
+      tasks: [
+        task({ id: 1, title: 'Commencée', startDate: '2026-11-17T09:00:00.000Z', dueDate: '2026-11-20' }),
+        task({ id: 2, title: 'Dépassée', startDate: '2026-11-01T09:00:00.000Z', dueDate: '2026-11-18' }),
+        task({ id: 3, title: 'Début passé', startDate: '2026-11-10T09:00:00.000Z' }),
+        task({ id: 4, title: 'Même jour', startDate: '2026-11-19T13:00:00.000Z', dueDate: '2026-11-19' }),
+        task({ id: 5, title: 'Deux jours', startDate: '2026-11-20T09:00:00.000Z', dueDate: '2026-11-21' }),
+        task({ id: 6, title: 'Loin', dueDate: '2026-12-30' }),
+      ],
+    })
+    const { json } = await connect(api)
+
+    const result = await json('agenda', { days: 7 })
+
+    // Du plus ancien retard au plus récent : début passé le 10, échéance passée le 18
+    expect(result.overdue.map((item: any) => item.id)).toEqual([3, 2])
+    expect(result.days.map((day: any) => [day.date, day.tasks.map((item: any) => item.id)])).toEqual([
+      ['2026-11-19', [4]],
+      ['2026-11-20', [5, 1]],
+      ['2026-11-21', [5]],
+    ])
+    expect(result.days[1].tasks[1]).toMatchObject({ dueDate: '2026-11-20' })
+
+    const late = await json('search_tasks', { status: 'overdue' })
+    expect(JSON.stringify(late)).toContain('Dépassée')
+    expect(JSON.stringify(late)).not.toContain('Commencée')
   })
 
   test('se limite au tableau demandé', async () => {

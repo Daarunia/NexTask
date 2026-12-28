@@ -18,11 +18,11 @@ interface ConfirmPopupInstance {
   alignOverlay: () => void
 }
 
-// Bulle de confirmation unique de l'app, montée par App.vue
+// Bulle de confirmation unique de l'app, montée par AppShell.vue
 let confirmPopup: ConfirmPopupInstance | null = null
 
 /**
- * Ref de fonction de la ConfirmPopup d'App.vue : garde son instance, pour la
+ * Ref de fonction de la ConfirmPopup d'AppShell.vue : garde son instance, pour la
  * placer après une ouverture différée (cf. `useDangerConfirm`).
  * @param instance Instance montée, `null` au démontage
  */

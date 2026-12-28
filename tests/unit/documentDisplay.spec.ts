@@ -7,7 +7,7 @@ import { documentIcon, formatBytes } from '../../src/renderer/utils/document.hel
  */
 
 // Espaces insécables et fines insécables placées par Intl, ramenées à une espace
-const plain = (text: string) => text.replaceAll(/[  ]/g, ' ')
+const plain = (text: string) => text.replaceAll(/[\u00A0\u202F]/g, ' ')
 
 describe('formatBytes', () => {
   test("garde l'octet sous 1 Ko, sans décimale", () => {

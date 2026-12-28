@@ -1,8 +1,8 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import type { Prisma } from '../../prisma/generated/prisma/client.js'
 import { tagKey } from '../helpers/tag.helper.js'
-import { config } from '../../config.js'
 import { documentFileSizes, releaseDocumentFiles } from '../../database/documentStore.js'
 import {
   type DataCounts,
@@ -12,11 +12,15 @@ import {
   type ImportProblem,
 } from '../../shared/data.constants.js'
 import { SHA256_PATTERN } from '../../shared/document.constants.js'
-import { t, translate } from '../../i18n.js'
+import { coreRuntime, t, translate } from '../../runtime.js'
 import { boardKey } from '../../shared/board.helper.js'
+import { savedFilterInclude, toSavedFilter } from '../helpers/savedFilter.helper.js'
+import { savedFilterNameSchema } from '../schemas/savedFilterSchema.js'
 import { BOARD_NAME_MAX_LENGTH } from '../../shared/board.constants.js'
 import { POSITION_ORDER, stageBoardIds } from '../helpers/board.helper.js'
 import { exportedRecurrenceSchema } from '../schemas/recurrenceSchema.js'
+import { taskDueDateSchema, taskPrioritySchema } from '../schemas/taskSchema.js'
+import { DEFAULT_TASK_PRIORITY, type TaskPriority } from '../../shared/task.constants.js'
 import { normalizeImportedSeries, seriesChecklistTexts } from '../helpers/recurrence.helper.js'
 import { templateInclude, templateWhere } from '../helpers/checklist.helper.js'
 import {
@@ -30,6 +34,9 @@ import {
   importedBoards,
   importedSeriesChecklist,
   importedTaskChecklist,
+  importedNotes,
+  planSavedFilterImport,
+  type ExportedSavedFilter,
   importedTaskDocuments,
   paletteColor,
   planTemplateImport,
@@ -127,6 +134,46 @@ const exportedDocumentSchema = {
   required: ['name', 'size', 'sha256'],
 }
 
+/**
+ * Note exportée, son id conservé : les mentions `[Titre](note:<id>)` des
+ * descriptions et des contenus le désignent. Titre et contenu ne sont pas
+ * bornés ici, ils sont ramenés aux limites à l'import.
+ */
+const exportedNoteSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'integer' },
+    title: { type: 'string', pattern: String.raw`\S` },
+    content: { type: 'string' },
+    isPinned: { type: 'boolean' },
+    createdAt: { type: 'string', format: 'date-time' },
+    updatedAt: { type: 'string', format: 'date-time' },
+  },
+  required: ['id', 'title'],
+}
+
+/**
+ * Filtre enregistré exporté, ses tags désignés par leur id. Les états et les
+ * priorités ne sont pas contrôlés ici, une valeur inconnue est retirée à l'import.
+ */
+const exportedSavedFilterSchema = {
+  type: 'object',
+  properties: {
+    name: savedFilterNameSchema,
+    position: { type: 'integer' },
+    criteria: {
+      type: 'object',
+      properties: {
+        query: { type: 'string' },
+        tagIds: { type: 'array', items: { type: 'integer' } },
+        statuses: { type: 'array', items: { type: 'string' } },
+        priorities: { type: 'array', items: { type: 'string' } },
+      },
+    },
+  },
+  required: ['name', 'criteria'],
+}
+
 /** Tâche exportée, archivée ou non, ses tags désignés par leur id. */
 const exportedTaskSchema = {
   type: 'object',
@@ -135,6 +182,8 @@ const exportedTaskSchema = {
     title: { type: 'string' },
     description: { type: 'string' },
     version: { type: 'string' },
+    // Absente des exports antérieurs aux priorités (aucune à l'import)
+    priority: taskPrioritySchema,
     position: { type: 'integer' },
     isHistorized: { type: 'boolean' },
     historizationDate: nullableDate,
@@ -144,7 +193,11 @@ const exportedTaskSchema = {
     // pour une tâche active, qui prend le tableau de sa colonne
     boardId: { type: ['integer', 'null'] },
     startDate: nullableDate,
+    // Échéance, absente des exports antérieurs aux échéances (aucune à l'import)
+    dueDate: taskDueDateSchema,
     notifiedAt: nullableDate,
+    // Rappel reporté, absent des exports antérieurs aux reports
+    remindAt: nullableDate,
     createdAt: { type: 'string', format: 'date-time' },
     updatedAt: { type: 'string', format: 'date-time' },
     tagIds: { type: 'array', items: { type: 'integer' } },
@@ -179,6 +232,10 @@ const exportSchema = {
     recurrences: { type: 'array', items: exportedRecurrenceSchema },
     // Modèles de checklist, facultatifs : un export antérieur aux checklists reste importable
     checklistTemplates: { type: 'array', items: exportedChecklistTemplateSchema },
+    // Notes, facultatives : un export antérieur aux notes reste importable
+    notes: { type: 'array', items: exportedNoteSchema },
+    // Filtres enregistrés, facultatifs : un export antérieur à ces filtres reste importable
+    savedFilters: { type: 'array', items: exportedSavedFilterSchema },
   },
   required: ['format', 'version', 'stages', 'tags', 'tasks'],
 }
@@ -205,6 +262,7 @@ const countsSchema = {
     checklistTemplates: { type: 'integer' },
     // Documents recréés, sans ceux dont le contenu manquait
     documents: { type: 'integer' },
+    notes: { type: 'integer' },
     // Textes raccourcis, points en trop, modèles en double, importés quand même une fois corrigés
     warnings: { type: 'array', items: importProblemSchema },
   },
@@ -252,13 +310,16 @@ interface DataImportBody {
     title: string
     description: string
     version: string
+    priority?: TaskPriority
     position: number
     isHistorized: boolean
     historizationDate?: string | null
     stageId: number | null
     boardId?: number | null
     startDate?: string | null
+    dueDate?: string | null
     notifiedAt?: string | null
+    remindAt?: string | null
     createdAt?: string
     updatedAt?: string
     tagIds: number[]
@@ -287,6 +348,8 @@ interface DataImportBody {
     title: string
     description: string
     version: string
+    priority?: TaskPriority
+    dueOffsetDays?: number | null
     stageId?: number | null
     boardId?: number | null
     createdAt?: string
@@ -295,6 +358,15 @@ interface DataImportBody {
     checklistItems?: string[]
   }[]
   checklistTemplates?: ExportedChecklistTemplate[]
+  notes?: {
+    id: number
+    title: string
+    content?: string
+    isPinned?: boolean
+    createdAt?: string
+    updatedAt?: string
+  }[]
+  savedFilters?: ExportedSavedFilter[]
 }
 
 /**
@@ -318,6 +390,9 @@ function findDuplicateProblem(data: DataImportBody): ImportProblem | null {
 
   const duplicateRecurrence = firstDuplicate((data.recurrences ?? []).map((recurrence) => recurrence.id))
   if (duplicateRecurrence !== undefined) return { code: 'duplicateRecurrence', params: { id: duplicateRecurrence } }
+
+  const duplicateNote = firstDuplicate((data.notes ?? []).map((note) => note.id))
+  if (duplicateNote !== undefined) return { code: 'duplicateNote', params: { id: duplicateNote } }
 
   return null
 }
@@ -413,9 +488,9 @@ function importRefusal(problem: ImportProblem) {
  * - POST /data/import/check → Contrôle un export, sans rien modifier
  * - POST /data/import  → Remplace toutes les données par celles d'un export
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function dataRoutes(fastify) {
+export default async function dataRoutes(fastify: FastifyInstance) {
   /**
    * GET /data/export
    *
@@ -445,7 +520,7 @@ export default async function dataRoutes(fastify) {
     },
     async () => {
       // Lecture groupée, pour un instantané cohérent de toutes les tables
-      const [boards, stages, tags, tasks, recurrences, templates] = await prisma.$transaction([
+      const [boards, stages, tags, tasks, recurrences, templates, notes, savedFilters] = await prisma.$transaction([
         prisma.board.findMany({
           select: { id: true, name: true, color: true, position: true, createdAt: true },
           orderBy: POSITION_ORDER,
@@ -469,16 +544,18 @@ export default async function dataRoutes(fastify) {
           include: templateInclude,
           orderBy: [{ position: 'asc' }, { id: 'asc' }],
         }),
+        prisma.note.findMany({ orderBy: { id: 'asc' } }),
+        prisma.savedFilter.findMany({ include: savedFilterInclude, orderBy: POSITION_ORDER }),
       ])
 
       Logger.info(
-        `Export : ${boards.length} tableau(x), ${stages.length} colonne(s), ${tags.length} tag(s), ${tasks.length} tâche(s), ${recurrences.length} série(s), ${templates.length} modèle(s) de checklist`,
+        `Export : ${boards.length} tableau(x), ${stages.length} colonne(s), ${tags.length} tag(s), ${tasks.length} tâche(s), ${recurrences.length} série(s), ${templates.length} modèle(s) de checklist, ${notes.length} note(s), ${savedFilters.length} filtre(s) enregistré(s)`,
       )
 
       return {
         format: EXPORT_FORMAT,
         version: EXPORT_VERSION,
-        appVersion: config().appVersion,
+        appVersion: coreRuntime().appVersion,
         exportedAt: new Date(),
         boards,
         stages,
@@ -503,6 +580,11 @@ export default async function dataRoutes(fastify) {
           position: template.position,
           items: template.items.map((item) => item.text),
         })),
+        notes,
+        savedFilters: savedFilters.map((filter) => {
+          const { name, position, criteria } = toSavedFilter(filter)
+          return { name, position, criteria }
+        }),
       }
     },
   )
@@ -553,14 +635,17 @@ export default async function dataRoutes(fastify) {
    * (règle d'or). Sans clé `boards` (fichier antérieur aux tableaux), tout
    * rejoint un tableau par défaut, créé aussi pour un fichier sans colonne ni
    * tableau (cf. boardPlacement). Sans clé `recurrences`, la base n'a plus aucune
-   * série ; sans `anchor`, une série suit le calendrier ; sans
+   * série ; sans `anchor`, une série suit le calendrier ;
+   * sans `priority`, une tâche ou une série n'a pas de priorité ; sans `dueDate`
+   * ni `dueOffsetDays`, pas d'échéance ; sans
    * `checklistTemplates` ni `checklistItems`, ni modèle ni checklist). Les
    * checklists sont ramenées aux limites partagées et un modèle dont le nom
    * est déjà pris par un modèle précédent du fichier n'est pas recréé, ces
    * corrections étant renvoyées dans `warnings` (cf. dataImport.helper). Un
    * document n'est recréé que si son contenu est dans le dossier des documents
    * (déposé avant par PUT /documents/files/:sha256, ou déjà présent), sinon il
-   * est signalé dans `warnings`. La
+   * est signalé dans `warnings`. Un filtre enregistré perd ses critères inconnus
+   * (cf. planSavedFilterImport), sans clé `savedFilters` il n'y en a plus aucun. La
    * prochaine date et l'état des séries sont
    * remis en cohérence avec leurs occurrences (cf. normalizeImportedSeries). Le
    * fichier est entièrement contrôlé avant toute écriture (structure, format,
@@ -602,6 +687,10 @@ export default async function dataRoutes(fastify) {
 
       // Corrections des checklists, prévues avant toute écriture
       const templatePlan = planTemplateImport(data.checklistTemplates)
+      const savedFilterPlan = planSavedFilterImport(
+        data.savedFilters,
+        data.tags.map((tag) => tag.id),
+      )
       const seriesChecklists = (data.recurrences ?? []).map((recurrence) =>
         importedSeriesChecklist(recurrence.id, recurrence.checklistItems),
       )
@@ -615,6 +704,7 @@ export default async function dataRoutes(fastify) {
       let boardCount = 0
       const warnings: ImportProblem[] = [
         ...templatePlan.problems,
+        ...savedFilterPlan.problems,
         ...seriesChecklists.flatMap(({ problem }) => (problem ? [problem] : [])),
         ...taskChecklists.flatMap(({ problem }) => (problem ? [problem] : [])),
         ...taskDocuments.flatMap(({ problems }) => problems),
@@ -633,9 +723,11 @@ export default async function dataRoutes(fastify) {
             await tx.checklist.deleteMany()
             await tx.task.deleteMany()
             await tx.recurrence.deleteMany()
+            await tx.savedFilter.deleteMany()
             await tx.tag.deleteMany()
             await tx.stage.deleteMany()
             await tx.board.deleteMany()
+            await tx.note.deleteMany()
 
             // Tableaux du fichier, sinon un tableau par défaut
             let firstBoardId: number
@@ -711,6 +803,8 @@ export default async function dataRoutes(fastify) {
                   title: recurrence.title,
                   description: recurrence.description,
                   version: recurrence.version,
+                  priority: recurrence.priority ?? DEFAULT_TASK_PRIORITY,
+                  dueOffsetDays: recurrence.dueOffsetDays,
                   stageId: recurrence.stageId,
                   boardId: boardOf(recurrence),
                   createdAt: recurrence.createdAt,
@@ -730,13 +824,16 @@ export default async function dataRoutes(fastify) {
                   title: task.title,
                   description: task.description,
                   version: task.version,
+                  priority: task.priority ?? DEFAULT_TASK_PRIORITY,
                   position: task.position,
                   isHistorized: task.isHistorized,
                   historizationDate: task.historizationDate,
                   stageId: task.stageId,
                   boardId: boardOf(task),
                   startDate: task.startDate,
+                  dueDate: task.dueDate,
                   notifiedAt: task.notifiedAt,
+                  remindAt: task.remindAt,
                   createdAt: task.createdAt,
                   updatedAt: task.updatedAt,
                   recurrenceId: task.recurrenceId,
@@ -747,6 +844,14 @@ export default async function dataRoutes(fastify) {
                   ...(documents.length > 0 && { documents: { create: documents } }),
                 },
               })
+            }
+
+            // Notes avec leur id, désigné par les mentions des textes importés
+            await tx.note.createMany({ data: importedNotes(data.notes) })
+
+            // Filtres enregistrés, après les tags qu'ils désignent
+            for (const { tagIds, ...filter } of savedFilterPlan.filters) {
+              await tx.savedFilter.create({ data: { ...filter, tags: { connect: tagIds.map((id) => ({ id })) } } })
             }
 
             // Prochaine date et état cohérents avec les occurrences importées
@@ -775,9 +880,10 @@ export default async function dataRoutes(fastify) {
         tasks: data.tasks.length,
         checklistTemplates: templatePlan.templates.length,
         documents: taskDocuments.reduce((total, { rows }) => total + rows.length, 0),
+        notes: data.notes?.length ?? 0,
       }
       Logger.info(
-        `Import : ${counts.boards} tableau(x), ${counts.stages} colonne(s), ${counts.tags} tag(s), ${counts.tasks} tâche(s), ${counts.checklistTemplates} modèle(s) de checklist, ${counts.documents} document(s)`,
+        `Import : ${counts.boards} tableau(x), ${counts.stages} colonne(s), ${counts.tags} tag(s), ${counts.tasks} tâche(s), ${counts.checklistTemplates} modèle(s) de checklist, ${counts.documents} document(s), ${counts.notes} note(s), ${savedFilterPlan.filters.length} filtre(s) enregistré(s)`,
       )
       return { ...counts, warnings }
     },

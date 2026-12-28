@@ -1,4 +1,5 @@
-import { testApiPort } from '@core/shared/api.constants'
+import { randomBytes } from 'node:crypto'
+import { API_HOST, testApiPort } from '@core/shared/api.constants'
 
 /**
  * Index du worker Playwright en cours, transmis à l'app qu'il lance : chaque
@@ -23,8 +24,15 @@ export const REMOTE_BASE_PORT = 3401
 /** Jeton des conteneurs du mode `remote`. */
 export const REMOTE_TOKEN = `e2e-token-${'x'.repeat(32)}`
 
-/** En-tête Authorization des requêtes des tests vers le serveur (mode `remote`). */
-export const API_HEADERS: Record<string, string> = IS_REMOTE ? { authorization: `Bearer ${REMOTE_TOKEN}` } : {}
+/**
+ * Jeton de l'API, que les appels directs des tests envoient : tiré une fois par
+ * worker et imposé à l'app qu'il lance (cf. API_TOKEN_ENV), ou celui du
+ * conteneur en mode `remote`.
+ */
+export const API_TOKEN = IS_REMOTE ? REMOTE_TOKEN : randomBytes(32).toString('base64url')
+
+/** En-têtes d'un appel direct à l'API : le jeton du worker. */
+export const API_HEADERS = { authorization: `Bearer ${API_TOKEN}` }
 
 /**
  * URL de l'API de ce worker : serveur Fastify de l'app lancée en mode test, ou
@@ -32,4 +40,4 @@ export const API_HEADERS: Record<string, string> = IS_REMOTE ? { authorization: 
  */
 export const API = IS_REMOTE
   ? `http://127.0.0.1:${REMOTE_BASE_PORT + TEST_INDEX}`
-  : `http://localhost:${testApiPort(TEST_INDEX)}`
+  : `http://${API_HOST}:${testApiPort(TEST_INDEX)}`

@@ -14,6 +14,7 @@ export class TaskBoard {
   readonly dialog: Locator
   readonly titleInput: Locator
   readonly titleError: Locator
+  readonly versionError: Locator
   readonly descriptionEditor: Locator
   readonly descriptionInput: Locator
   readonly descriptionPlaceholder: Locator
@@ -21,7 +22,11 @@ export class TaskBoard {
   readonly descriptionEditButton: Locator
   readonly descriptionPreviewButton: Locator
   readonly versionSelect: Locator
+  readonly versionInput: Locator
+  readonly prioritySelect: Locator
   readonly startDateInput: Locator
+  readonly dueDateInput: Locator
+  readonly dueDateError: Locator
   readonly saveButton: Locator
   readonly cancelButton: Locator
 
@@ -35,6 +40,8 @@ export class TaskBoard {
 
   // Menu contextuel des cartes (clic droit), partagé par tout le tableau
   readonly cardMenu: Locator
+  // Suggestions de l'éditeur Markdown (notes proposées par [[)
+  readonly descriptionSuggestions: Locator
 
   /**
    * Constructeur
@@ -46,6 +53,7 @@ export class TaskBoard {
     this.dialog = page.getByTestId('task-dialog')
     this.titleInput = page.getByTestId('task-title-input')
     this.titleError = page.getByTestId('task-title-error')
+    this.versionError = page.getByTestId('task-version-error')
     // Description Markdown (md-editor-v3) : zone de saisie CodeMirror, éditable
     // mais sans valeur de formulaire (toHaveText plutôt que toHaveValue).
     // Ouverte en aperçu quand la tâche a déjà une description.
@@ -56,8 +64,13 @@ export class TaskBoard {
     this.descriptionEditButton = page.getByTestId('task-description-edit-btn')
     this.descriptionPreviewButton = page.getByTestId('task-description-preview-btn')
     this.versionSelect = page.getByTestId('task-version-select')
+    // Select éditable : la version se lit et se saisit dans son <input>
+    this.versionInput = this.versionSelect.locator('input')
+    this.prioritySelect = page.getByTestId('task-priority-select')
     // La DatePicker PrimeVue expose un <input> interne sous le data-testid
     this.startDateInput = page.getByTestId('task-startdate-input').locator('input')
+    this.dueDateInput = page.getByTestId('task-duedate-input').locator('input')
+    this.dueDateError = page.getByTestId('task-duedate-error')
     this.saveButton = page.getByTestId('task-save-btn')
     this.cancelButton = page.getByTestId('task-cancel-btn')
 
@@ -67,6 +80,7 @@ export class TaskBoard {
 
     this.cardChecklistPopover = page.getByTestId('card-checklist-popover')
     this.cardMenu = page.getByTestId('card-menu')
+    this.descriptionSuggestions = page.locator('.cm-tooltip-autocomplete [role="option"]')
   }
 
   /**
@@ -147,6 +161,36 @@ export class TaskBoard {
   }
 
   /**
+   * Poignée d'élargissement du dialogue de tâche, sur l'un de ses bords.
+   * @param side Bord du dialogue
+   */
+  resizeHandle(side: 'left' | 'right'): Locator {
+    return this.page.getByTestId(`task-dialog-resize-${side}`)
+  }
+
+  /**
+   * Largeur affichée du dialogue de tâche, en px.
+   */
+  async dialogWidth(): Promise<number> {
+    return this.dialog.evaluate((form) => Math.round(form.closest('.p-dialog')!.getBoundingClientRect().width))
+  }
+
+  /**
+   * Glisse un bord du dialogue de tâche à l'horizontale.
+   * @param side Bord saisi
+   * @param dx Déplacement en px, positif vers la droite
+   */
+  async dragDialogEdge(side: 'left' | 'right', dx: number) {
+    const box = (await this.resizeHandle(side).boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await this.page.mouse.move(x, y)
+    await this.page.mouse.down()
+    await this.page.mouse.move(x + dx, y, { steps: 5 })
+    await this.page.mouse.up()
+  }
+
+  /**
    * Clique sur un bouton du dialogue de tâche une fois le défilement retombé.
    * Playwright fait défiler le dialogue pour amener le bouton en vue (petit écran
    * de la CI), et l'événement de défilement, livré à l'image suivante,
@@ -159,6 +203,14 @@ export class TaskBoard {
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     )
     await button.click()
+  }
+
+  /**
+   * Clique sur le fond du dialogue de tâche, dans le coin haut gauche, hors du
+   * dialogue centré.
+   */
+  async clickDialogBackdrop() {
+    await this.page.locator('.p-dialog-mask').click({ position: { x: 5, y: 5 } })
   }
 
   /**
@@ -241,12 +293,23 @@ export class TaskBoard {
   }
 
   /**
-   * Sélectionne une version dans le Select PrimeVue.
+   * Sélectionne une version proposée par les paramètres, depuis la flèche du
+   * Select éditable (un clic dans le champ y place seulement le curseur). La
+   * saisie ouvre déjà la liste, que la flèche refermerait.
    * @param version Libellé de la version (ex : "1.4.5")
    */
   async selectVersion(version: string) {
-    await this.versionSelect.click()
-    await this.page.getByRole('option', { name: version, exact: true }).click()
+    const option = this.page.getByRole('option', { name: version, exact: true })
+    if (!(await option.isVisible())) await this.versionSelect.locator('[data-pc-section="dropdown"]').click()
+    await option.click()
+  }
+
+  /**
+   * Saisit une version au clavier, hors de celles des paramètres.
+   * @param version Version saisie
+   */
+  async typeVersion(version: string) {
+    await this.versionInput.fill(version)
   }
 
   /**
@@ -298,11 +361,117 @@ export class TaskBoard {
   }
 
   /**
+   * Choisit une priorité dans le dialogue de tâche.
+   * @param label Libellé de la priorité (ex : "Haute")
+   */
+  async selectPriority(label: string) {
+    await this.prioritySelect.click()
+    await this.page.getByRole('option', { name: label, exact: true }).click()
+    await expect(this.prioritySelect).toContainText(label)
+  }
+
+  /**
+   * Saisit l'échéance au clavier, validée en quittant le champ.
+   * @param day Jour `YYYY-MM-DD`
+   */
+  async fillDueDate(day: string) {
+    const [year, month, date] = day.split('-')
+    const displayed = `${date}/${month}/${year}`
+    await this.dueDateInput.fill(displayed)
+    await this.titleInput.click()
+    await expect(this.dueDateInput).toHaveValue(displayed)
+  }
+
+  /** Efface l'échéance via le bouton « Effacer » de son calendrier. */
+  async clearDueDate() {
+    await this.dueDateInput.click()
+    const panel = this.page.locator('.p-datepicker-panel')
+    await expect(panel).toBeVisible()
+
+    await panel.getByRole('button', { name: 'Effacer', exact: true }).click()
+    await expect(panel).toBeHidden()
+    await expect(this.dueDateInput).toHaveValue('')
+  }
+
+  /**
+   * Repère d'échéance d'une carte, absent sans échéance.
+   * @param title Titre exact de la tâche
+   */
+  cardDueDate(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-due-date')
+  }
+
+  /**
+   * Date de début d'une carte, absente sans date.
+   * @param title Titre exact de la tâche
+   */
+  cardStartDate(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-date')
+  }
+
+  /**
+   * Choisit une entrée d'un sous-menu de dates du menu contextuel d'une carte.
+   * @param title Titre exact de la tâche
+   * @param menu Sous-menu
+   * @param label Libellé de l'entrée (ex : "Demain")
+   */
+  async setCardDate(title: string, menu: 'Date de début' | 'Échéance', label: string) {
+    await this.openCardMenu(title)
+    await this.cardMenuItem(menu).hover()
+    await this.cardMenuItem(label).click()
+    await expect(this.cardMenu).toBeHidden()
+  }
+
+  /**
+   * Repère de priorité d'une carte, absent sans priorité.
+   * @param title Titre exact de la tâche
+   */
+  cardPriority(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-priority')
+  }
+
+  /**
+   * Change la priorité d'une carte par son menu contextuel.
+   * @param title Titre exact de la tâche
+   * @param label Libellé de la priorité (ex : "Haute")
+   */
+  async setCardPriority(title: string, label: string) {
+    await this.openCardMenu(title)
+    await this.cardMenuItem('Priorité').hover()
+    await this.cardMenuItem(label).click()
+    await expect(this.cardMenu).toBeHidden()
+  }
+
+  /**
    * Icône d'une carte signalant que la tâche a une description.
    * @param title Titre exact de la tâche
    */
   cardDescriptionIcon(title: string): Locator {
     return this.taskCard(title).getByTestId('task-card-description')
+  }
+
+  /**
+   * Nombre de notes mentionnées par la description d'une carte, absent sans mention.
+   * @param title Titre exact de la tâche
+   */
+  cardNotesBadge(title: string): Locator {
+    return this.taskCard(title).getByTestId('task-card-notes')
+  }
+
+  /**
+   * Pastille d'une mention de note dans l'aperçu de la description.
+   * @param title Texte affiché de la mention
+   */
+  descriptionMention(title: string): Locator {
+    return this.descriptionPreview.locator('a.note-mention', { hasText: title })
+  }
+
+  /**
+   * Suggestion de l'éditeur Markdown, repérée par son libellé.
+   * @param label Libellé de la suggestion (titre de note, « Créer la note « … » »)
+   */
+  descriptionSuggestion(label: string): Locator {
+    return this.descriptionSuggestions.filter({ hasText: label })
   }
 
   /**

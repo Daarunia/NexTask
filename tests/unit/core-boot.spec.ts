@@ -3,8 +3,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FastifyInstance } from 'fastify'
-import { initCore } from '@core/config'
-import { setSettingsProvider, type ServerSettings } from '@core/settings'
+import { configureCore } from '@core/runtime'
+import type { DataSettings } from '@core/shared/settings.schema'
 import { setLocaleProvider } from '@core/i18n'
 import { setupDatabase } from '@core/database/setupDatabase'
 import { applySeeds } from '@core/database/seedDatabase'
@@ -23,7 +23,7 @@ const PRISMA = path.join(__dirname, '../../src/core/prisma')
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nextask-core-'))
 
 let locale: Locale = 'fr'
-let current: ServerSettings = {
+let current: DataSettings = {
   taskVersions: ['1.0'],
   defaultTaskVersion: '1.0',
   newTaskPosition: 'bottom',
@@ -37,17 +37,20 @@ let current: ServerSettings = {
 let app: FastifyInstance
 
 beforeAll(async () => {
-  initCore({
+  configureCore({
     appVersion: '0.0.0-test',
     isDev: false,
     isTest: false,
-    dbPath: path.join(tmp, 'nextask.db'),
-    isCustomDb: false,
-    backupsPath: path.join(tmp, 'backups'),
-    migrationsPath: path.join(PRISMA, 'migrations'),
-    seedsPath: path.join(PRISMA, 'seeds'),
+    paths: {
+      database: path.join(tmp, 'nextask.db'),
+      customDatabase: false,
+      migrations: path.join(PRISMA, 'migrations'),
+      seeds: path.join(PRISMA, 'seeds'),
+      backups: path.join(tmp, 'backups'),
+    },
+    settings: { get: (key) => current[key], all: () => current },
+    staticAsset: () => undefined,
   })
-  setSettingsProvider(() => current)
   setLocaleProvider(() => locale)
 
   setupDatabase()

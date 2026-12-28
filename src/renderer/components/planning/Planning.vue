@@ -58,13 +58,16 @@
       @open="openTask"
       @duplicate="duplicateTask"
       @toggle-tag="toggleTaskTag"
+      @priority="setPriority"
       @start-date="setStartDate"
+      @due-date="setDueDate"
       @move="moveToStage"
       @move-board="moveTaskToBoard"
       @archive="askArchiveTask"
     />
 
     <KanbanTaskDialog
+      v-if="KanbanTaskDialog"
       v-model="showDialog"
       :stageId="stageDialog ?? 0"
       :editTask="editTask"
@@ -111,7 +114,6 @@ import PlanningCard from './PlanningCard.vue'
 import PlanningPanel from './PlanningPanel.vue'
 import PlanningToolbar from './PlanningToolbar.vue'
 import KanbanCardMenu from '../kanban/KanbanCardMenu.vue'
-import KanbanTaskDialog from '../kanban/KanbanTaskDialog.vue'
 import { currentLocale } from '../../i18n'
 import { useBoardStore } from '../../stores/Board'
 import { useBoardFilterStore } from '../../stores/BoardFilter'
@@ -120,11 +122,12 @@ import { useSettingsStore } from '../../stores/Settings'
 import { useStageStore } from '../../stores/Stage'
 import { useTaskStore } from '../../stores/Task'
 import type { TagSelection } from '../../types/tag.types'
-import type { Task } from '../../types/task.types'
+import type { Task, TaskReminder } from '../../types/task.types'
 import { setDragging } from '../../utils/dnd.helper'
 import { isEditableTarget, isInOverlay } from '../../utils/keyboard.helper'
 import { getLogger } from '../../utils/logger'
 import { useNow } from '../../utils/now.helper'
+import { useOnDemandComponent } from '../../utils/onDemand.helper'
 import {
   creationStageId,
   dayKey,
@@ -204,6 +207,13 @@ const creationMode = ref(true)
 const defaultTagsDialog = ref<TagSelection[]>([])
 const initialStartDate = ref<Date | null>(null)
 
+// Dialogue de tâche (formulaire, validation, calendrier) chargé à sa première ouverture
+const KanbanTaskDialog = useOnDemandComponent(
+  () => showDialog.value,
+  () => import('../kanban/KanbanTaskDialog.vue'),
+  () => (showDialog.value = false),
+)
+
 // Séries, pour leurs occurrences à venir
 const seriesList = ref<RecurrenceListItem[]>([])
 
@@ -244,12 +254,13 @@ function activeTask(taskId: number): Task | undefined {
 }
 
 /**
- * Occurrences à venir des séries sur la période affichée. Elles n'ont ni tags ni
- * état : masquées avec ces filtres, et filtrées par leur titre pour le texte.
+ * Occurrences à venir des séries sur la période affichée. Leurs tags, leur état et
+ * leur priorité ne sont pas connus : masquées avec ces filtres, et filtrées par leur titre pour le texte.
  */
 const projectedEvents = computed<EventInput[]>(() => {
   const [start, end] = [rangeStart.value, rangeEnd.value]
-  if (!start || !end || boardFilter.tagIds.length || boardFilter.statuses.length) return []
+  if (!start || !end) return []
+  if (boardFilter.tagIds.length || boardFilter.statuses.length || boardFilter.priorities.length) return []
 
   const events: EventInput[] = []
   for (const listed of seriesList.value) {
@@ -396,7 +407,7 @@ function onEventDragStop(info: EventDragStopInfo) {
 
   const { clientX, clientY } = info.jsEvent
   const task = cardTask(info.event.id)
-  if (task && panel.value?.isInUnscheduledZone(clientX, clientY)) reschedule(task, null)
+  if (task && panel.value?.isInUnscheduledZone(clientX, clientY)) void reschedule(task, null)
 }
 
 /**
@@ -411,7 +422,7 @@ function onEventDrop(info: EventDropInfo) {
     return
   }
 
-  reschedule(task, movedStartDate(new Date(task.startDate), info.event.start), info.revert)
+  void reschedule(task, movedStartDate(new Date(task.startDate), info.event.start), info.revert)
 }
 
 /**
@@ -423,7 +434,7 @@ function onExternalDrop(info: DropInfo) {
   const task = activeTask(Number(info.draggedEl.dataset.planningTaskId))
   if (!task) return
 
-  reschedule(
+  void reschedule(
     task,
     task.startDate ? movedStartDate(new Date(task.startDate), info.date) : dayStartDate(info.date, new Date()),
   )
@@ -431,8 +442,9 @@ function onExternalDrop(info: DropInfo) {
 
 /**
  * Change la date d'une tâche déplacée, sans toucher au modèle de sa série. Le toast
- * propose de l'annuler, en lui rendant aussi la date de son rappel : déjà notifiée,
+ * propose de l'annuler, en lui rendant aussi son rappel, envoyé ou reporté : déjà notifiée,
  * une tâche repoussée puis remise à sa date passée ne notifie pas une seconde fois.
+ * Une échéance que la nouvelle date dépassait, décalée par le serveur, est rendue aussi.
  * @param task Tâche déplacée, telle qu'avant le déplacement
  * @param date Nouvelle date, `null` pour la retirer
  * @param revert Remet la carte à sa place dans la grille, en cas d'échec
@@ -440,10 +452,14 @@ function onExternalDrop(info: DropInfo) {
  */
 async function reschedule(task: Task, date: Date | null, revert?: () => void): Promise<boolean> {
   const previousDate = task.startDate ? new Date(task.startDate) : null
-  const previousNotifiedAt = task.notifiedAt ?? null
+  const previousDueDate = task.dueDate ?? null
+  let previousReminder: TaskReminder
+  let dueDateMoved: boolean
 
   try {
-    await taskStore.setTaskStartDate(task.id, date)
+    previousReminder = await taskStore.getTaskReminder(task.id)
+    const moved = await taskStore.setTaskStartDate(task.id, date)
+    dueDateMoved = (moved.dueDate ?? null) !== previousDueDate
   } catch {
     revert?.()
     showError(t('board.dateFailed'))
@@ -454,7 +470,12 @@ async function reschedule(task: Task, date: Date | null, revert?: () => void): P
     detail: task.title,
     undo: async () => {
       try {
-        await taskStore.setTaskStartDate(task.id, previousDate, previousNotifiedAt)
+        await taskStore.setTaskStartDate(
+          task.id,
+          previousDate,
+          previousReminder,
+          dueDateMoved ? previousDueDate : undefined,
+        )
       } catch {
         showError(t('board.undoFailed'))
       }
@@ -469,6 +490,8 @@ const {
   updateTagCounts,
   toggleTaskTag,
   setStartDate,
+  setDueDate,
+  setPriority,
   moveTaskToBoard,
   archiveTask,
   askArchiveTask,
@@ -682,7 +705,7 @@ function onCardKeydown(event: KeyboardEvent) {
 
   const date = new Date(task.startDate)
   if (!event.altKey) focusNeighbor(card, dayKey(date), event.key)
-  else if (!event.repeat) moveCardByKey(task, date, MOVE_DAYS[event.key])
+  else if (!event.repeat) void moveCardByKey(task, date, MOVE_DAYS[event.key])
 }
 
 /**
@@ -796,7 +819,7 @@ onMounted(() => {
 
   globalThis.addEventListener('keydown', onGlobalKeydown)
   openRequestedTask()
-  loadSeries()
+  void loadSeries()
 })
 
 onBeforeUnmount(() => {

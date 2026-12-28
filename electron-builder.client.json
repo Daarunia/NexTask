@@ -6,6 +6,7 @@
   },
   "artifactName": "NexTask-Client-${version}-${os}-${arch}.${ext}",
   "npmRebuild": false,
+  "electronLanguages": ["en", "fr", "es", "pt", "zh"],
   "publish": {
     "provider": "github",
     "owner": "Daarunia",
@@ -45,7 +46,7 @@
     {
       "from": "build/main/",
       "to": "main",
-      "filter": ["**/*", "!backend/local.js", "!database/**", "!system/databaseLocation.js"]
+      "filter": ["**/*", "!backend/local.js", "!coreRuntime.js", "!database/**", "!system/databaseLocation.js"]
     },
     {
       "from": "build/core/",

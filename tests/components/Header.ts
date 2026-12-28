@@ -14,6 +14,7 @@ export class Header {
   readonly viewMenuButton: Locator
   readonly viewMenu: Locator
   readonly checklistsButton: Locator
+  readonly notesButton: Locator
   readonly archivesButton: Locator
   readonly settingsButton: Locator
   readonly paletteButton: Locator
@@ -38,6 +39,7 @@ export class Header {
     this.viewMenuButton = this.rail.getByTestId('btn-board-view-menu')
     this.viewMenu = page.getByTestId('board-view-menu')
     this.checklistsButton = this.rail.getByTestId('btn-checklists')
+    this.notesButton = this.rail.getByTestId('btn-notes')
     this.archivesButton = this.rail.getByTestId('btn-archives')
     this.settingsButton = this.rail.getByTestId('btn-settings')
 
@@ -99,6 +101,10 @@ export class Header {
 
   async goChecklists() {
     await this.checklistsButton.click()
+  }
+
+  async goNotes() {
+    await this.notesButton.click()
   }
 
   async goArchives() {

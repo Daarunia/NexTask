@@ -27,6 +27,7 @@ export interface Tag {
 export interface Task {
   id: number
   title: string
+  version: string
   stageId: number | null
   isHistorized: boolean
   tags: Tag[]

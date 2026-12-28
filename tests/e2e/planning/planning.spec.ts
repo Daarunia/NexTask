@@ -234,6 +234,33 @@ test.describe('replanifier', () => {
     expect(res.count).toBe(0)
   })
 
+  test('annule un déplacement en rendant le rappel reporté entre-temps', async ({
+    electronApp,
+    page,
+    planningPage,
+    undoToast,
+  }) => {
+    const past = localDate(-1, 9)
+    const task = await createTask(page.request, 'Reportée', past)
+    await page.reload()
+    await planningPage.open()
+    await expect(planningPage.eventOn(localDate(-1), 'Reportée')).toBeVisible()
+
+    // Rappel envoyé puis reporté pendant que le planning est affiché : son cache l'ignore
+    await desktop(electronApp, 'runNotifications')
+    const { notifiedAt } = await getTask(page.request, task.id)
+    expect(await desktop(electronApp, 'snoozeNotification', String(notifiedAt), 'oneHour')).toBe(1)
+    const { remindAt } = await getTask(page.request, task.id)
+    expect(remindAt).toBeTruthy()
+
+    await planningPage.drag(planningPage.eventOn(localDate(-1), 'Reportée'), planningPage.cell(localDate(NEAR)))
+    await expect.poll(async () => (await getTask(page.request, task.id)).remindAt).toBeNull()
+
+    await undoToast.undo('Reportée')
+    await expect.poll(async () => (await getTask(page.request, task.id)).startDate).toBe(past.toISOString())
+    expect(await getTask(page.request, task.id)).toMatchObject({ notifiedAt, remindAt })
+  })
+
   test('un enregistrement refusé ramène la carte à sa place', async ({ page, planningPage }) => {
     await createTask(page.request, 'Refusée', localDate(0, 10))
     await page.reload()

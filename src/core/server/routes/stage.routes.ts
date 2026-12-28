@@ -1,11 +1,19 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import { stageSchema } from '../schemas/stageSchema.js'
-import { idParam, errorResponse, messageResponse, requiredLabel } from '../schemas/common.js'
+import { idParam, errorResponse, messageResponse, requiredLabel, type IdParams } from '../schemas/common.js'
 import { taskInclude } from '../helpers/task.helper.js'
 import { onArchiveStatesChanged } from '../helpers/recurrence.helper.js'
 import { firstBoard } from '../helpers/board.helper.js'
 import { TAG_COLORS } from '../../shared/tag.constants.js'
+
+/** Colonne à mettre à jour par PATCH /stages/batch. */
+interface StageBatchItem {
+  id: number
+  name?: string
+  position?: number
+}
 
 /**
  * Plugin de routes Fastify pour la gestion des stages (Stage)
@@ -17,9 +25,9 @@ import { TAG_COLORS } from '../../shared/tag.constants.js'
  * - PATCH  /stages/:id   → Modifie une stage existante
  * - DELETE /stages/:id   → Supprime une stage existante et historise ses tâches
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function stagesRoutes(fastify) {
+export default async function stagesRoutes(fastify: FastifyInstance) {
   /**
    * GET /stages
    *
@@ -58,7 +66,7 @@ export default async function stagesRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Objet Stage ou erreur
    */
-  fastify.get(
+  fastify.get<{ Params: IdParams }>(
     '/stages/:id',
     {
       schema: {
@@ -98,7 +106,7 @@ export default async function stagesRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object|{error: string}>} Objet Stage mis à jour ou erreur
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/stages/:id',
     {
       schema: {
@@ -152,7 +160,7 @@ export default async function stagesRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<{message: string}|{error: string}>} Message de succès ou erreur
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/stages/:id',
     {
       schema: {
@@ -176,7 +184,7 @@ export default async function stagesRoutes(fastify) {
           })
           await tx.task.updateMany({
             where: { stageId: id },
-            data: { isHistorized: true, historizationDate: now, stageId: null },
+            data: { isHistorized: true, historizationDate: now, stageId: null, remindAt: null },
           })
           await tx.stage.delete({ where: { id } })
 
@@ -276,7 +284,7 @@ export default async function stagesRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Array<Object>|{error: string}>} Tableau des stages mis à jour ou message d'erreur
    */
-  fastify.patch(
+  fastify.patch<{ Body: StageBatchItem[] }>(
     '/stages/batch',
     {
       schema: {

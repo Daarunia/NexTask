@@ -1,8 +1,9 @@
+import type { FastifyInstance } from 'fastify'
 import Logger from '../../logger.js'
 import { prisma } from '../prismaClient.js'
 import { Prisma } from '../../prisma/generated/prisma/client.js'
 import { tagSchema, tagNameSchema } from '../schemas/tagSchema.js'
-import { idParam, errorResponse, messageResponse } from '../schemas/common.js'
+import { idParam, errorResponse, messageResponse, type IdParams } from '../schemas/common.js'
 import { findTagByName, nextTagColor, tagKey } from '../helpers/tag.helper.js'
 import { TAG_COLORS, type TagColor } from '../../shared/tag.constants.js'
 
@@ -29,9 +30,9 @@ function toTagResponse(tag: { id: number; name: string; color: string; _count: {
  * - PATCH  /tags/:id   → Renomme et/ou recolore un tag
  * - DELETE /tags/:id   → Supprime un tag et le retire de toutes les tâches
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function tagRoutes(fastify) {
+export default async function tagRoutes(fastify: FastifyInstance) {
   /**
    * GET /tags
    *
@@ -127,7 +128,7 @@ export default async function tagRoutes(fastify) {
    * @returns {Promise<Object|{error: string}>} Tag mis à jour avec `taskCount`,
    *   404 si le tag n'existe pas, 409 si le nom est déjà pris
    */
-  fastify.patch(
+  fastify.patch<{ Params: IdParams }>(
     '/tags/:id',
     {
       schema: {
@@ -195,7 +196,7 @@ export default async function tagRoutes(fastify) {
    * @returns {Promise<{message: string}|{error: string}>} Message de succès, 404 si
    *   le tag n'existe pas, 500 pour toute autre erreur
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/tags/:id',
     {
       schema: {

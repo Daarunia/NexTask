@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron')
+import { contextBridge, ipcRenderer } from 'electron'
 
 contextBridge.exposeInMainWorld('electronAPI', {
   sendMessage: (message: string) => ipcRenderer.send('message', message),
@@ -6,7 +6,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
 
 // Connexion à l'API, lue une fois au chargement de la fenêtre (rechargée par le
 // main quand elle change) : adresse (API locale ou serveur de NexTask Client),
-// en-tête du jeton, édition et ses fonctions, état de la connexion. Appel
+// en-tête du jeton (jamais en argument de la fenêtre, lisible par les autres
+// processus), édition et ses fonctions, état de la connexion. Appel
 // synchrone : le renderer en a besoin avant ses premières requêtes
 const serverInfo = ipcRenderer.sendSync('server:info')
 contextBridge.exposeInMainWorld('server', {
@@ -14,7 +15,7 @@ contextBridge.exposeInMainWorld('server', {
   edition: serverInfo.edition,
   capabilities: serverInfo.capabilities,
   status: serverInfo.status,
-  // En-têtes de chaque requête vers l'API (jeton de NexTask Client)
+  // En-têtes de chaque requête vers l'API (jeton de l'API locale, tiré à chaque lancement, ou du serveur)
   headers: () => (serverInfo.authorization ? { Authorization: serverInfo.authorization } : {}),
   // Nouvel essai, connexion et déconnexion (NexTask Client)
   check: () => ipcRenderer.invoke('server:check'),
@@ -24,7 +25,7 @@ contextBridge.exposeInMainWorld('server', {
 
 contextBridge.exposeInMainWorld('settings', {
   getAll: () => ipcRenderer.invoke('settings:getAll'),
-  set: (key: string, value: any) => ipcRenderer.invoke('settings:set', key, value),
+  set: (key: string, value: unknown) => ipcRenderer.invoke('settings:set', key, value),
   reset: () => ipcRenderer.invoke('settings:reset'),
 })
 
@@ -36,6 +37,16 @@ contextBridge.exposeInMainWorld('appLocale', {
     const listener = (_event: unknown, state: unknown) => callback(state)
     ipcRenderer.on('i18n:changed', listener)
     return () => ipcRenderer.removeListener('i18n:changed', listener)
+  },
+})
+
+// Fenêtre masquée dans la zone de notification (cf. system/windowRelease) : le
+// main demande si elle peut être fermée sans perdre de saisie
+contextBridge.exposeInMainWorld('appWindow', {
+  onIdleCheck: (isIdle: () => boolean) => {
+    const listener = (_event: unknown, requestId: number) => ipcRenderer.send('window:idle', requestId, isIdle())
+    ipcRenderer.on('window:isIdle', listener)
+    return () => ipcRenderer.removeListener('window:isIdle', listener)
   },
 })
 
@@ -87,6 +98,13 @@ contextBridge.exposeInMainWorld('database', {
   useDefault: () => ipcRenderer.invoke('database:useDefault'),
 })
 
+// Lancement en cours : accélération matérielle appliquée (cf. system/hardwareAcceleration)
+// et redémarrage de l'app (cf. system/relaunch)
+contextBridge.exposeInMainWorld('appLaunch', {
+  getHardwareAcceleration: () => ipcRenderer.invoke('app:launchHardwareAcceleration'),
+  relaunch: () => ipcRenderer.invoke('app:relaunch'),
+})
+
 // Section « À propos » des Paramètres : version et liens externes (cf. system/about)
 contextBridge.exposeInMainWorld('about', {
   getVersion: () => ipcRenderer.invoke('about:version'),
@@ -119,8 +137,10 @@ contextBridge.exposeInMainWorld('recurrence', {
 })
 
 // Rappels (cf. scheduler/notificationScheduler) : tâche à ouvrir après un clic
-// sur une notification qui n'annonçait qu'elle
+// sur une notification qui n'annonçait qu'elle, envoyée à la page ou demandée
+// par elle à son montage si la fenêtre a été recréée pour ce clic
 contextBridge.exposeInMainWorld('notifications', {
+  takePendingTask: () => ipcRenderer.invoke('tasks:takePending'),
   onOpenTask: (callback: (taskId: number) => void) => {
     const listener = (_event: unknown, taskId: number) => callback(taskId)
     ipcRenderer.on('tasks:open', listener)

@@ -22,7 +22,7 @@ test("ouvre l'écran de tâche en création avec les valeurs par défaut", async
   await expect(taskBoard.titleInput).toHaveValue('')
   // Description vide : éditeur ouvert, texte d'aide affiché
   await expect(taskBoard.descriptionPlaceholder).toBeVisible()
-  await expect(taskBoard.versionSelect).toContainText('1.5.0')
+  await expect(taskBoard.versionInput).toHaveValue('1.5.0')
   // La date de début est vide par défaut (champ optionnel)
   await expect(taskBoard.startDateInput).toHaveValue('')
 

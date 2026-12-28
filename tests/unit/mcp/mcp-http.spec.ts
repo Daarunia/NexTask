@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { startMcpServer } from '@core/server/mcp/index'
-import { MCP_PATH } from '@core/shared/mcp.constants'
 import { iconFrom } from '@core/server/mcp/server'
+import { MCP_PATH } from '@core/shared/mcp.constants'
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client'
 import { BOARDS, STAGES, type CallResult } from './fake-api'
 

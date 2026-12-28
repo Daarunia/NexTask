@@ -85,7 +85,7 @@ import { useErrorToast } from '../utils/toast.helper.js'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 
-// Paramètres chargés et appliqués par App.vue, l'en-tête ne fait que les lire
+// Paramètres chargés et appliqués par AppShell.vue, l'en-tête ne fait que les lire
 const settings = useSettingsStore()
 const { t } = useI18n()
 const showError = useErrorToast()

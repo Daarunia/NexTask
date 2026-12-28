@@ -16,6 +16,7 @@ import type { BackendTestHooks } from '../system/testBridge.js'
 export interface DueReminder {
   id: number
   title: string
+  notifiedAt: Date // horodatage du rappel tel qu'enregistré, qui désigne ses tâches à un report
 }
 
 /** Destinataires de ce que le backend annonce au reste du main. */
@@ -90,6 +91,15 @@ export interface Backend {
    * @param now Horodatage de référence (fixé par les tests ; le serveur ne le suit qu'en mode test)
    */
   claimReminders(now: Date): Promise<DueReminder[]>
+
+  /**
+   * Reporte un rappel affiché, depuis un bouton de sa notification.
+   *
+   * @param notifiedAt Horodatage du rappel (cf. DueReminder)
+   * @param remindAt Date du prochain rappel
+   * @returns Nombre de tâches reportées
+   */
+  snoozeReminders(notifiedAt: Date, remindAt: Date): Promise<number>
 
   /** Gestionnaires IPC propres à l'édition (emplacement de la base, connexion au serveur). */
   registerIpc(reloadWindows: () => void): void

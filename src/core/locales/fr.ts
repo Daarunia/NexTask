@@ -35,6 +35,7 @@ export const fr = {
     duplicateTagName: 'Plusieurs tags portent le nom « {name} »',
     duplicateTask: 'Tâche {id} présente plusieurs fois',
     duplicateRecurrence: 'Série {id} présente plusieurs fois',
+    duplicateNote: 'Note {id} présente plusieurs fois',
     duplicateBoard: 'Tableau {id} présent plusieurs fois',
     duplicateBoardName: 'Plusieurs tableaux portent le nom « {name} »',
     stageUnknownBoard: 'La colonne {id} référence un tableau absent du fichier',
@@ -51,6 +52,7 @@ export const fr = {
     templateChecklistClamped: 'Modèle « {name} » ramené à {maxItems} points de {maxLength} caractères au plus',
     templateNameTruncated: 'Nom de modèle raccourci à {maxLength} caractères (« {name} »)',
     duplicateTemplateName: 'Plusieurs modèles portent le nom « {name} », seul le premier est importé',
+    duplicateSavedFilterName: 'Plusieurs filtres enregistrés portent le nom « {name} », seul le premier est importé',
     documentFileMissing: 'Document « {name} » de la tâche {id} absent du fichier, non importé',
   } satisfies Record<ImportProblemCode, string>,
 }

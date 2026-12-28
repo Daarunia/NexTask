@@ -67,13 +67,15 @@
     <!-- Contenu du parent entre les points et la saisie (note des points cochés masqués) -->
     <slot name="after-items"></slot>
 
-    <!-- Saisie d'un nouveau point, ajouté en fin de liste -->
+    <!-- Saisie d'un nouveau point, ajouté en fin de liste. Pas encore dans la liste, son
+         texte n'est couvert par aucun enregistrement (data-autosave, cf. windowIdle.helper) -->
     <label v-if="canAdd" class="new-item">
       <i class="pi pi-plus" aria-hidden="true"></i>
       <input
         ref="newInput"
         v-model="newText"
         data-testid="checklist-new-item"
+        :data-autosave="newText.trim() ? 'pending' : undefined"
         type="text"
         spellcheck="false"
         :maxlength="CHECKLIST_ITEM_MAX_LENGTH"
@@ -270,7 +272,7 @@ function onItemKeydown(event: KeyboardEvent, index: number) {
     const items = [...props.modelValue]
     items.splice(index + 1, 0, next)
     emit('update:modelValue', items)
-    focusItem(next.key)
+    void focusItem(next.key)
   } else if (event.key === 'Backspace' && item.text === '') {
     event.preventDefault()
     event.stopPropagation()
@@ -278,8 +280,8 @@ function onItemKeydown(event: KeyboardEvent, index: number) {
     const before = props.modelValue.slice(0, index).findLast(isVisible)
     const neighbor = before ?? props.modelValue.slice(index + 1).find(isVisible)
     removeItem(index)
-    if (neighbor) focusItem(neighbor.key)
-    else focusNew()
+    if (neighbor) void focusItem(neighbor.key)
+    else void focusNew()
   } else if (event.key === 'Escape') {
     // Annule la saisie sans fermer le dialogue qui contient l'éditeur
     event.preventDefault()

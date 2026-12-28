@@ -84,6 +84,9 @@ describe('jeton', () => {
     expect(check('Bearer secret')).toBe(true)
     expect(check('bearer  secret ')).toBe(true)
     expect(check('Bearer secrets')).toBe(false)
+    // Même longueur, puis même nombre de caractères mais pas d'octets
+    expect(check('Bearer secreT')).toBe(false)
+    expect(check('Bearer sécret')).toBe(false)
     expect(check('secret')).toBe(false)
     expect(check(undefined)).toBe(false)
   })

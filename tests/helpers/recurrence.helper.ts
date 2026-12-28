@@ -2,6 +2,7 @@ import { expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
 import type { RecurrenceInput, RecurrenceSummary } from '@core/shared/recurrence.constants'
 import type { ChecklistItemInput } from '@core/shared/checklist.constants'
+import type { TaskPriority } from '@core/shared/task.constants'
 import { API } from './api.helper'
 
 /**
@@ -18,13 +19,16 @@ export interface RecurringTask {
   title: string
   description: string
   version: string
+  priority: TaskPriority
   position: number
   stageId: number | null
   boardId: number | null
   isHistorized: boolean
   historizationDate: string | null
   startDate: string | null
+  dueDate: string | null
   notifiedAt: string | null
+  remindAt: string | null
   recurrenceId: number | null
   occurrenceDate: string | null
   recurrence: RecurrenceSummary | null
@@ -104,7 +108,7 @@ export async function stageIds(request: APIRequestContext): Promise<Record<strin
 /**
  * Crée une tâche récurrente via POST /tasks, et la renvoie.
  * @param request Contexte de requête Playwright
- * @param data Titre, date de début, règle, et au besoin colonne, version, tags et points de checklist
+ * @param data Titre, date de début, règle, et au besoin échéance, colonne, version, priorité, tags et points de checklist
  */
 export async function createRecurringTask(
   request: APIRequestContext,
@@ -112,8 +116,10 @@ export async function createRecurringTask(
     title: string
     startDate: Date
     recurrence: RecurrenceInput
+    dueDate?: string
     stageId?: number
     version?: string
+    priority?: TaskPriority
     tags?: string[]
     position?: number
     checklistItems?: ChecklistItemInput[]
@@ -130,6 +136,8 @@ export async function createRecurringTask(
       startDate: data.startDate.toISOString(),
       tags: data.tags ?? [],
       recurrence: data.recurrence,
+      ...(data.priority && { priority: data.priority }),
+      ...(data.dueDate && { dueDate: data.dueDate }),
       ...(data.checklistItems && { checklistItems: data.checklistItems }),
     },
   })

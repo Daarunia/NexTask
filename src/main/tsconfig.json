@@ -1,6 +1,7 @@
 {
-  // Compile le main et src/core ensemble (core n'importe rien du main, cf.
-  // src/core/tsconfig.json). rootDir = src, d'où build/main et build/core côte à côte.
+  // Compile le main et src/core ensemble (rootDir = src, d'où build/main et
+  // build/core côte à côte). core n'importe rien du main : il reçoit chemins,
+  // paramètres et textes au démarrage (cf. src/core/runtime.ts, src/main/coreRuntime.ts, src/core/tsconfig.json).
   "compilerOptions": {
     "target": "esnext",
     "module": "nodenext",
@@ -11,7 +12,6 @@
     "forceConsistentCasingInFileNames": true,
     "rootDir": "..",
     "outDir": "../../build",
-    "noImplicitAny": false,
     "types": ["node", "electron"]
   },
   "include": ["**/*.ts", "../core/**/*.ts"],

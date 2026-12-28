@@ -3,6 +3,7 @@ import Logger from 'electron-log'
 import { IS_TEST, staticAsset } from '../constants.js'
 import { settingsStore } from '../stores/settings.js'
 import { QUICK_ADD_ACCELERATOR } from './quickAdd.js'
+import { HIDDEN_ARG } from './relaunch.helper.js'
 import { onLocaleChanged, t } from '../i18n.js'
 
 /**
@@ -14,9 +15,6 @@ import { onLocaleChanged, t } from '../i18n.js'
  * Rien n'est créé en mode test : pas d'icône système ni d'inscription au
  * démarrage de l'OS pendant les tests E2E.
  */
-
-// Argument ajouté au lancement à l'ouverture de session quand l'app doit démarrer réduite
-const HIDDEN_ARG = '--hidden'
 
 // Icône de la zone de notification, selon les conventions de chaque OS
 let trayIconName = 'favicon-32.png'
@@ -133,8 +131,14 @@ function syncLoginItem(): void {
  *
  * @param showWindow Réaffiche la fenêtre principale (menu et clic sur l'icône)
  * @param openQuickAdd Ouvre la fenêtre d'ajout rapide (menu de l'icône)
+ * @param onTrayRemoved Appelé au retrait de l'icône : une fenêtre masquée ou
+ *   libérée ne pourrait plus être rouverte
  */
-export function setupSystemIntegration(showWindow: () => void, openQuickAdd: () => void): void {
+export function setupSystemIntegration(
+  showWindow: () => void,
+  openQuickAdd: () => void,
+  onTrayRemoved: () => void,
+): void {
   // Un vrai « Quitter » (menu de l'icône, fin de session…) ferme la fenêtre pour de bon
   app.on('before-quit', () => {
     quitting = true
@@ -143,7 +147,11 @@ export function setupSystemIntegration(showWindow: () => void, openQuickAdd: () 
   syncTray(settingsStore.get('closeToTray'), showWindow, openQuickAdd)
   syncLoginItem()
 
-  settingsStore.onDidChange('closeToTray', (enabled) => syncTray(enabled ?? false, showWindow, openQuickAdd))
+  settingsStore.onDidChange('closeToTray', (enabled) => {
+    const hadTray = tray !== null
+    syncTray(enabled ?? false, showWindow, openQuickAdd)
+    if (hadTray && tray === null) onTrayRemoved()
+  })
   settingsStore.onDidChange('launchAtStartup', syncLoginItem)
   settingsStore.onDidChange('startMinimized', syncLoginItem)
 

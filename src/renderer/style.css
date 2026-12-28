@@ -100,3 +100,54 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Suggestions de l'éditeur Markdown (notes proposées par [[), rattachées au body :
+   au-dessus des dialogues et des volets PrimeVue, aux couleurs du thème */
+.cm-tooltip.cm-tooltip-autocomplete {
+  z-index: 5000;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 8px;
+  background-color: var(--p-overlay-popover-background);
+  color: var(--p-text-color);
+  box-shadow: var(--p-overlay-popover-shadow);
+  overflow: hidden;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul {
+  font-family: inherit;
+  max-height: 16rem;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  padding: 4px 10px;
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background-color: var(--p-highlight-background);
+  color: var(--p-highlight-color);
+}
+
+.cm-tooltip.cm-tooltip-autocomplete > ul > completion-section {
+  padding: 6px 10px 2px;
+  border-bottom: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--p-text-muted-color);
+}
+
+/* Icônes des suggestions de notes (PrimeIcons) : fichier, et + pour la création */
+.cm-completionIcon-note::after,
+.cm-completionIcon-note-create::after {
+  font-family: 'primeicons', sans-serif;
+  font-size: 0.8em;
+}
+
+.cm-completionIcon-note::after {
+  content: '\e991';
+}
+
+.cm-completionIcon-note-create::after {
+  content: '\e9eb';
+}

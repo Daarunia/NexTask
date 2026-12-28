@@ -6,6 +6,14 @@ import { settingsStore } from '../stores/settings.js'
 import type { NotificationStyle } from '../../core/shared/settings.constants.js'
 import { backend } from '../backend/backend.js'
 import { t, tn } from '../i18n.js'
+import {
+  buildReminderToastXml,
+  parseSnoozeArguments,
+  reminderNotificationId,
+  SNOOZE_DELAYS,
+  snoozeDate,
+  type SnoozeDelay,
+} from './notificationSnooze.helper.js'
 
 /**
  * Planificateur de notifications.
@@ -20,6 +28,10 @@ import { t, tn } from '../i18n.js'
  *
  * Un clic sur la notification ramène la fenêtre principale, et ouvre la tâche
  * si elle est seule annoncée (cf. onNotificationClicked).
+ *
+ * Ses boutons reportent le rappel de toutes les tâches annoncées : la date du
+ * report est gardée dans `remindAt`, sans toucher à `startDate`. Une fois
+ * atteinte, la tâche est annoncée de nouveau et `remindAt` vidé.
  *
  * Les rappels sont réclamés auprès du backend : la base locale, ou le serveur
  * de NexTask Client (POST /reminders/claim). En local, chaque tick commence
@@ -65,9 +77,46 @@ export function handleNotificationClick(taskIds: number[]): void {
   clickListener?.(taskIds)
 }
 
-// Échappe les caractères spéciaux XML pour une insertion sûre dans le toast.
-function escapeXml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+/**
+ * Reporte le rappel des tâches annoncées par une notification, désignées par
+ * l'horodatage de ce rappel (cf. core/scheduler/reminders.ts).
+ *
+ * @param delay Report choisi
+ * @param notifiedAt Horodatage du rappel (`notifiedAt` des tâches annoncées)
+ * @param now Moment du clic
+ * @returns Nombre de tâches reportées
+ */
+async function snoozeReminders(delay: SnoozeDelay, notifiedAt: Date, now: Date): Promise<number> {
+  return backend().snoozeReminders(notifiedAt, snoozeDate(delay, now))
+}
+
+/**
+ * Activation d'un toast Windows : reporte le rappel si elle vient d'un bouton
+ * de report. Exporté pour les tests, qui ne peuvent pas cliquer une
+ * notification OS (cf. snoozeNotification du pont de test).
+ *
+ * @param args Arguments d'activation (cf. snoozeArguments)
+ * @param now Moment du clic
+ * @returns Nombre de tâches reportées
+ */
+export async function handleNotificationActivation(args: string, now: Date = new Date()): Promise<number> {
+  const request = parseSnoozeArguments(args)
+  return request ? snoozeReminders(request.delay, request.notifiedAt, now) : 0
+}
+
+/**
+ * Suit les boutons des toasts Windows, y compris ceux envoyés avant un
+ * redémarrage de l'app et restés dans le Centre de notifications. À appeler
+ * une fois la base prête : Electron transmet aussitôt une activation qui
+ * aurait lancé l'app. Les clics simples n'y sont pas traités, ils passent par
+ * l'événement `click` de la notification.
+ */
+export function setupNotificationActions(): void {
+  if (IS_TEST || process.platform !== 'win32') return
+
+  Notification.handleActivation(({ arguments: args }) => {
+    handleNotificationActivation(args).catch((err) => Logger.error('[scheduler] Échec du report du rappel :', err))
+  })
 }
 
 /**
@@ -76,8 +125,14 @@ function escapeXml(text: string): string {
  * @param tasks Tâches échues à annoncer
  * @param title Titre de la notification, dans la langue de l'interface
  * @param style Style choisi dans les paramètres (seul Windows en tient compte)
+ * @param notifiedAt Horodatage du rappel, qui désigne ses tâches à un report
  */
-function notify(tasks: { id: number; title: string }[], title: string, style: NotificationStyle): void {
+function notify(
+  tasks: { id: number; title: string }[],
+  title: string,
+  style: NotificationStyle,
+  notifiedAt: Date,
+): void {
   const lines = tasks.slice(0, CAP).map((t) => `• ${t.title}`)
   if (tasks.length > CAP) {
     lines.push(tn('notifications.more', tasks.length - CAP))
@@ -85,31 +140,37 @@ function notify(tasks: { id: number; title: string }[], title: string, style: No
 
   const body = lines.join('\n')
 
-  const notification = new Notification({ title, body, icon: ICON })
+  const snoozeLabels: Record<SnoozeDelay, string> = {
+    tenMinutes: t('notifications.snooze.tenMinutes'),
+    oneHour: t('notifications.snooze.oneHour'),
+    tomorrow: t('notifications.snooze.tomorrow'),
+  }
 
-  // Sur Windows, style « reminder » : on remplace le toast par défaut (qui
-  // disparaît de l'écran après quelques secondes, même s'il reste dans le Centre
-  // de notifications) par un toast XML en scénario "reminder". Il reste affiché
-  // à l'écran tant que l'utilisateur ne l'a pas fermé ou n'a pas cliqué dessus.
-  // Style « default » : le toast classique est gardé tel quel.
-  if (process.platform === 'win32' && style === 'reminder') {
-    const imageTag = ICON
-      ? `<image placement="appLogoOverride" hint-crop="circle" src="file:///${ICON.replaceAll('\\', '/')}"/>`
-      : ''
-    notification.toastXml = `
-      <toast scenario="reminder">
-        <visual>
-          <binding template="ToastGeneric">
-            <text>${escapeXml(title)}</text>
-            <text>${escapeXml(body)}</text>
-            ${imageTag}
-          </binding>
-        </visual>
-        <actions>
-          <action activationType="system" arguments="dismiss" content="${escapeXml(t('notifications.dismiss'))}"/>
-        </actions>
-      </toast>
-    `
+  // Boutons natifs sur macOS et Linux, ignorés par les environnements qui n'en
+  // affichent pas. Windows prend ceux du XML ci-dessous.
+  const notification = new Notification({
+    id: reminderNotificationId(notifiedAt),
+    title,
+    body,
+    icon: ICON,
+    actions: SNOOZE_DELAYS.map((delay) => ({ type: 'button', text: snoozeLabels[delay] })),
+  })
+
+  // Sur Windows, le toast est décrit en XML dans les deux styles : ses boutons
+  // portent ainsi le rappel à reporter, et marchent encore après un redémarrage.
+  // Style « reminder » : il reste affiché à l'écran tant que l'utilisateur ne
+  // l'a pas fermé ou n'a pas cliqué dessus. Style « default » : il disparaît
+  // après quelques secondes, et reste dans le Centre de notifications.
+  if (process.platform === 'win32') {
+    notification.toastXml = buildReminderToastXml({
+      title,
+      body,
+      icon: ICON ?? '',
+      notifiedAt,
+      persistent: style === 'reminder',
+      snoozeLabels,
+      dismissLabel: t('notifications.dismiss'),
+    })
   }
 
   // En mode test on ne fait pas surgir de vraie notification OS (le passage est
@@ -124,7 +185,19 @@ function notify(tasks: { id: number; title: string }[], title: string, style: No
     handleNotificationClick(taskIds)
   })
   notification.on('close', release)
-  notification.on('failed', release)
+  notification.on('failed', (_event, error) => {
+    Logger.error('[scheduler] Notification non affichée :', error)
+    release()
+  })
+  notification.on('action', ({ actionIndex }) => {
+    release()
+    // Sous Windows, le report est déjà traité par setupNotificationActions
+    const delay = SNOOZE_DELAYS[actionIndex]
+    if (process.platform === 'win32' || !delay) return
+    snoozeReminders(delay, notifiedAt, new Date()).catch((err) =>
+      Logger.error('[scheduler] Échec du report du rappel :', err),
+    )
+  })
 
   shownNotifications.add(notification)
   notification.show()
@@ -139,9 +212,9 @@ export interface NotificationCheckResult {
 }
 
 /**
- * Coeur métier : réclame les tâches échues non notifiées (marquées notifiées
- * par le backend) puis envoie la notification si les rappels sont activés.
- * Extrait pour être testable.
+ * Coeur métier : réclame les tâches échues non notifiées et celles dont le
+ * rappel reporté est atteint (marquées notifiées par le backend), puis envoie la
+ * notification si les rappels sont activés. Extrait pour être testable.
  *
  * @param now Horodatage de référence (injectable pour les tests)
  * @returns Nombre de tâches traitées, envoi ou non de la notification, son style et son titre
@@ -158,7 +231,8 @@ export async function runNotificationCheck(now: Date = new Date()): Promise<Noti
   } else if (Notification.isSupported()) {
     style = settingsStore.get('notificationStyle')
     title = tn('notifications.title', dueTasks.length)
-    notify(dueTasks, title, style)
+    // Horodatage du backend : celui du serveur dans NexTask Client, seul à désigner ces tâches
+    notify(dueTasks, title, style, dueTasks[0].notifiedAt)
   } else {
     Logger.warn('[scheduler] Notifications OS non supportées, marquage sans affichage')
   }

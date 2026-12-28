@@ -8,6 +8,8 @@ import { useTaskStore } from '../stores/Task'
 import type { Tag, TagSelection } from '../types/tag.types'
 import type { Task } from '../types/task.types'
 import type { SeriesPlacement } from '@core/shared/recurrence.constants'
+import { DEFAULT_TASK_PRIORITY, type TaskPriority } from '@core/shared/task.constants'
+import { isDueBeforeStart } from '@core/shared/dueDate.helper'
 import { useDangerConfirm } from './confirm.helper'
 import { getLogger } from './logger'
 import { compareTagNames } from './tag.helper'
@@ -41,8 +43,8 @@ export interface TaskCardSource {
 
 /**
  * Actions d'une carte communes au Kanban et au Planning, avec leurs toasts et
- * leurs annulations : archivage, duplication, tags, date de début et envoi vers
- * un autre tableau. À appeler dans le setup d'un composant (toasts et i18n
+ * leurs annulations : archivage, duplication, tags, priorité, date de début, échéance et
+ * envoi vers un autre tableau. À appeler dans le setup d'un composant (toasts et i18n
  * reposent sur l'injection Vue).
  * @param source Cartes de la vue
  */
@@ -133,7 +135,7 @@ export function useTaskActions(source: TaskCardSource) {
 
   /**
    * Change la date de début d'une carte depuis son menu, puis l'affiche telle
-   * qu'enregistrée.
+   * qu'enregistrée, avec son échéance si le serveur l'a décalée.
    * @param task Tâche de la carte
    * @param startDate Nouvelle date, `null` pour la retirer
    */
@@ -143,10 +145,48 @@ export function useTaskActions(source: TaskCardSource) {
       source.update(task.id, (current) => ({
         ...current,
         startDate: updated.startDate,
+        dueDate: updated.dueDate,
         notifiedAt: updated.notifiedAt,
       }))
     } catch {
       showError(t('board.dateFailed'))
+    }
+  }
+
+  /**
+   * Change l'échéance d'une carte depuis son menu, puis l'affiche telle
+   * qu'enregistrée. Un jour antérieur au début de la tâche est refusé, avec son motif.
+   * @param task Tâche de la carte
+   * @param dueDate Nouvelle échéance (`YYYY-MM-DD`), `null` pour la retirer
+   */
+  async function setDueDate(task: Task, dueDate: string | null) {
+    if (isDueBeforeStart(task.startDate ? new Date(task.startDate) : null, dueDate)) {
+      showError(t('board.dueDateFailed'), t('task.validation.dueBeforeStart'))
+      return
+    }
+
+    try {
+      const updated = await taskStore.setTaskDueDate(task.id, dueDate)
+      source.update(task.id, (current) => ({ ...current, dueDate: updated.dueDate }))
+    } catch {
+      showError(t('board.dueDateFailed'))
+    }
+  }
+
+  /**
+   * Change la priorité d'une carte depuis son menu, puis l'affiche telle
+   * qu'enregistrée. Sans effet si la carte a déjà cette priorité.
+   * @param task Tâche de la carte
+   * @param priority Nouvelle priorité
+   */
+  async function setPriority(task: Task, priority: TaskPriority) {
+    if ((task.priority ?? DEFAULT_TASK_PRIORITY) === priority) return
+
+    try {
+      const updated = await taskStore.setTaskPriority(task.id, priority)
+      source.update(task.id, (current) => ({ ...current, priority: updated.priority }))
+    } catch {
+      showError(t('board.priorityFailed'))
     }
   }
 
@@ -311,6 +351,8 @@ export function useTaskActions(source: TaskCardSource) {
     changeTaskTags,
     toggleTaskTag,
     setStartDate,
+    setDueDate,
+    setPriority,
     moveTaskToBoard,
     archiveTask,
     askArchiveTask,

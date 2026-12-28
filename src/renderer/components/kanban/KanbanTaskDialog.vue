@@ -1,14 +1,36 @@
 <template>
-  <!-- Largeur prévue pour la barre d'outils de l'éditeur Markdown de la description -->
-  <!-- Échap passe par requestClose, qui protège une saisie non enregistrée -->
+  <!-- Largeur prévue pour la barre d'outils de l'éditeur Markdown de la description,
+       élargie à la main par les bords (cf. useDialogWidthResize) -->
+  <!-- Échap et un clic sur le fond passent par requestClose, qui protège une saisie
+       non enregistrée. Le fond ne ferme que si le clic y commence (sélection de texte
+       relâchée dehors sans effet) -->
   <Dialog
     :visible="visible"
     :modal="true"
+    :dismissable-mask="true"
+    :pt="dialogPt"
     :show-header="false"
     :draggable="true"
-    class="max-w-2xl w-full"
+    :class="dialogWidth ? undefined : 'max-w-2xl w-full'"
+    :style="dialogWidth ? { width: `${dialogWidth}px`, maxWidth: 'calc(100vw - 2rem)' } : undefined"
     @update:visible="onDialogVisible"
   >
+    <!-- Bords gauche et droit, glissés ou aux flèches : élargissent le dialogue -->
+    <DialogResizeHandle
+      v-for="side in RESIZE_SIDES"
+      :key="side"
+      :data-testid="`task-dialog-resize-${side}`"
+      :side="side"
+      :value="dialogWidth ?? TASK_DIALOG_DEFAULT_WIDTH"
+      :min="TASK_DIALOG_DEFAULT_WIDTH"
+      :max="TASK_DIALOG_MAX_WIDTH"
+      :aria-label="t('task.dialog.resizeWidth')"
+      :title="t('task.dialog.resizeWidthHint')"
+      @pointerdown="widthResize.start($event, side)"
+      @dblclick="widthResize.reset()"
+      @keydown="widthResize.onKeydown($event, side)"
+    />
+
     <!-- Le contenu du Dialog est démonté à la fermeture, donc le formulaire repart
          de initialValues à chaque ouverture, sans erreur résiduelle -->
     <!-- Raccourcis d'enregistrement écoutés en capture : avant l'éditeur Markdown,
@@ -133,6 +155,7 @@
           <label for="version" class="field-label">
             <i class="pi pi-bookmark" aria-hidden="true"></i>{{ t('task.dialog.version') }}
           </label>
+          <!-- Versions des paramètres proposées, toute autre version saisie au clavier -->
           <Select
             id="version"
             name="version"
@@ -140,9 +163,17 @@
             :options="versions"
             optionLabel="label"
             optionValue="value"
+            editable
             :placeholder="t('task.dialog.versionPlaceholder')"
+            :pt="{ label: { maxlength: TASK_VERSION_MAX_LENGTH, spellcheck: false, autocomplete: 'off' } }"
           />
-          <Message v-if="$form.version?.invalid" severity="error" size="small" variant="simple">
+          <Message
+            v-if="$form.version?.invalid"
+            data-testid="task-version-error"
+            severity="error"
+            size="small"
+            variant="simple"
+          >
             {{ $form.version.error?.message }}
           </Message>
         </div>
@@ -171,6 +202,58 @@
           >
             {{ $form.startDate.error?.message }}
           </Message>
+        </div>
+
+        <!-- Échéance : un jour, sans heure -->
+        <div class="flex flex-col gap-1 min-w-0">
+          <label for="dueDate" class="field-label">
+            <i class="pi pi-hourglass" aria-hidden="true"></i>{{ t('task.dueDate.label') }}
+          </label>
+          <DatePicker
+            inputId="dueDate"
+            name="dueDate"
+            data-testid="task-duedate-input"
+            showButtonBar
+            :placeholder="t('task.dialog.dueDatePlaceholder')"
+          />
+          <Message
+            v-if="$form.dueDate?.invalid"
+            severity="error"
+            size="small"
+            variant="simple"
+            data-testid="task-duedate-error"
+          >
+            {{ $form.dueDate.error?.message }}
+          </Message>
+        </div>
+
+        <!-- Priorité, au clavier comme les autres listes -->
+        <div class="flex flex-col gap-1 min-w-0">
+          <label id="priority-label" for="priority" class="field-label">
+            <i class="pi pi-flag" aria-hidden="true"></i>{{ t('task.priority.label') }}
+          </label>
+          <Select
+            inputId="priority"
+            name="priority"
+            data-testid="task-priority-select"
+            :options="priorities"
+            optionLabel="label"
+            optionValue="value"
+            ariaLabelledby="priority-label"
+          >
+            <template #value="{ value }">
+              <span v-if="value" class="flex items-center gap-2">
+                <i :class="[PRIORITY_ICONS[value as TaskPriority], 'text-xs']" aria-hidden="true"></i>
+                {{ t(`task.priority.${value}`) }}
+              </span>
+            </template>
+            <template #option="{ option }">
+              <span class="flex items-center gap-2">
+                <i :class="[PRIORITY_ICONS[option.value as TaskPriority], 'text-xs']" aria-hidden="true"></i>
+                {{ option.label }}
+              </span>
+            </template>
+          </Select>
         </div>
 
         <!-- Répéter : valeur du formulaire = RecurrenceFormValue. Toute la largeur
@@ -257,7 +340,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, onMounted, nextTick, PropType, type Component } from 'vue'
+import { ref, shallowRef, computed, watch, nextTick, PropType, type Component } from 'vue'
 import { Form, FormField, type FormSubmitEvent } from '@primevue/forms'
 import { zodResolver } from '@primevue/forms/resolvers/zod'
 import Dialog from 'primevue/dialog'
@@ -271,6 +354,7 @@ import KanbanTagSelect from './KanbanTagSelect.vue'
 import KanbanRecurrenceFields from './KanbanRecurrenceFields.vue'
 import KanbanTaskChecklist from './KanbanTaskChecklist.vue'
 import TaskDocuments from '../TaskDocuments.vue'
+import DialogResizeHandle from '../DialogResizeHandle.vue'
 import { type ChecklistEditorItem, newChecklistEditorItem } from '../ChecklistItemsEditor.vue'
 import { Task, TaskInput, TaskUpdateInput } from '../../types/task.types'
 import { TagSelection } from '../../types/tag.types'
@@ -287,8 +371,17 @@ import { isConfirmOpen, useDangerConfirm } from '../../utils/confirm.helper'
 import { useConfirm } from 'primevue/useconfirm'
 import { compareTagNames } from '../../utils/tag.helper'
 import { infoTooltip } from '../../utils/tooltip.helper'
+import { PRIORITY_ICONS } from '../../constants/priority.constants'
+import { DEFAULT_TASK_PRIORITY, TASK_PRIORITIES, type TaskPriority } from '@core/shared/task.constants'
 import { toChecklistInput } from '../../utils/checklist.helper'
 import { dayLabel } from '../../utils/date.helper'
+import { dayKey, parseDayKey } from '@core/shared/day.helper'
+import { type DialogResizeSide, useDialogWidthResize } from '../../utils/dialogWidth.helper'
+import {
+  TASK_DIALOG_DEFAULT_WIDTH,
+  TASK_DIALOG_MAX_WIDTH,
+  TASK_VERSION_MAX_LENGTH,
+} from '@core/shared/settings.constants'
 import {
   defaultRecurrenceValue,
   sameRecurrenceInput,
@@ -298,20 +391,17 @@ import {
 } from '../../utils/recurrence.helper'
 import { useI18n } from 'vue-i18n'
 
-// Éditeur Markdown (md-editor-v3 et CodeMirror) dans un chunk à part, pour ne pas
-// alourdir le démarrage : préchargé au montage, et attendu avant d'ouvrir le
-// dialogue. Le formulaire s'affiche d'un bloc, sans que la description apparaisse
-// après coup et décale les champs suivants (et le popover des tags ouvert dessus).
+// Éditeur Markdown (md-editor-v3 et CodeMirror) dans un chunk à part, chargé à la
+// première ouverture du dialogue pour ne pas occuper de mémoire avant, et attendu
+// avant de l'afficher. Le formulaire s'affiche d'un bloc, sans que la description
+// apparaisse après coup et décale les champs suivants (et le popover des tags
+// ouvert dessus).
 const KanbanMarkdownEditor = shallowRef<Component | null>(null)
 
 /** Charge l'éditeur Markdown une seule fois. */
 async function loadMarkdownEditor() {
   KanbanMarkdownEditor.value ??= (await import('./KanbanMarkdownEditor.vue')).default
 }
-
-onMounted(() => {
-  loadMarkdownEditor().catch((error) => logger.error("Chargement de l'éditeur Markdown impossible", error))
-})
 
 // Props
 const props = defineProps({
@@ -359,9 +449,22 @@ const settings = useSettingsStore()
 const { t } = useI18n()
 
 // State
-const visible = ref(props.modelValue)
+const visible = ref(false) // suit modelValue, une fois l'éditeur prêt
 const stageId = ref(props.stageId)
 const position = ref(props.position)
+
+// Largeur élargie à la main, null pour la largeur par défaut. Relue des paramètres
+// à chaque ouverture, enregistrée à la fin de chaque geste.
+const RESIZE_SIDES: DialogResizeSide[] = ['left', 'right']
+const dialogWidth = ref<number | null>(settings.taskDialogWidth)
+const widthResize = useDialogWidthResize(dialogWidth, (width) => {
+  settings.set('taskDialogWidth', width).catch((error: unknown) => {
+    logger.warn('Largeur du dialogue de tâche non enregistrée :', error)
+  })
+})
+watch(visible, (open) => {
+  if (open) dialogWidth.value = settings.taskDialogWidth
+})
 
 // Valeurs de départ du formulaire, relues par <Form> à chaque ouverture
 const initialValues = ref<TaskFormValues>(defaultValues())
@@ -376,6 +479,9 @@ const versions = computed(() => {
   if (!props.creationMode && current && !list.includes(current)) list.push(current)
   return list.map((version) => ({ label: version, value: version }))
 })
+
+// Priorités proposées, calculées pour suivre la langue de l'interface
+const priorities = computed(() => TASK_PRIORITIES.map((value) => ({ label: t(`task.priority.${value}`), value })))
 
 const resolver = zodResolver(taskFormSchema)
 
@@ -503,20 +609,39 @@ function onDuplicate() {
 // Bouton Annuler, ancre de la confirmation d'abandon demandée au clavier
 const cancelButton = ref<{ $el: HTMLElement } | null>(null)
 
-/**
- * Le Dialog demande sa fermeture (Échap).
- * @param open Nouvel état demandé
- */
-function onDialogVisible(open: boolean) {
-  if (!open) requestClose()
+// Clic commencé sur le fond, que le Dialog referme au relâchement (cf. onDialogVisible)
+let backdropPressed = false
+
+// Fond du Dialog : ses gestionnaires s'ajoutent à ceux de PrimeVue, appelés avant
+const dialogPt = {
+  mask: {
+    onMousedown: (event: MouseEvent) => {
+      backdropPressed = event.target === event.currentTarget
+    },
+    onMouseup: () => {
+      backdropPressed = false
+    },
+  },
 }
 
 /**
- * Fermeture demandée par la croix, Annuler ou Échap. Une saisie non
- * enregistrée n'est abandonnée qu'après confirmation, dans une bulle ancrée sur
- * le bouton cliqué (Annuler pour Échap). Échap referme d'abord une bulle déjà
- * ouverte, le dialogue reste alors affiché.
- * @param event Clic sur la croix ou Annuler, absent pour Échap
+ * Le Dialog demande sa fermeture (Échap ou clic sur le fond). Après un clic
+ * sur le fond, la demande attend la fin du clic : la bulle de confirmation,
+ * ouverte avant, le prendrait pour un clic extérieur et se refermerait.
+ * @param open Nouvel état demandé
+ */
+function onDialogVisible(open: boolean) {
+  if (open) return
+  if (backdropPressed) setTimeout(() => requestClose())
+  else requestClose()
+}
+
+/**
+ * Fermeture demandée par la croix, Annuler, Échap ou un clic sur le fond. Une
+ * saisie non enregistrée n'est abandonnée qu'après confirmation, dans une bulle
+ * ancrée sur le bouton cliqué (Annuler pour Échap et le fond). Échap referme
+ * d'abord une bulle déjà ouverte, le dialogue reste alors affiché.
+ * @param event Clic sur la croix ou Annuler, absent pour Échap et le fond
  */
 function requestClose(event?: MouseEvent) {
   if (!event && isConfirmOpen()) {
@@ -582,7 +707,8 @@ async function startNextTask() {
   document.getElementById('inputValue')?.focus()
 }
 
-// Sync ouverture / fermeture
+// Sync ouverture / fermeture. Le dialogue est monté à sa première ouverture,
+// modelValue déjà vrai : d'où `immediate`
 watch(
   () => props.modelValue,
   async (val) => {
@@ -599,7 +725,9 @@ watch(
           title: props.editTask.title,
           description: props.editTask.description,
           version: props.editTask.version,
+          priority: props.editTask.priority ?? DEFAULT_TASK_PRIORITY,
           startDate,
+          dueDate: props.editTask.dueDate ? parseDayKey(props.editTask.dueDate) : null,
           tags: toTagSelection(props.editTask),
           checklistItems: toChecklistItems(props.editTask),
           recurrence: toRecurrenceValue(series.value, startDate),
@@ -607,7 +735,7 @@ watch(
         }
       }
 
-      // Éditeur prêt avant l'affichage (déjà chargé au montage, sauf ouverture très rapide)
+      // Éditeur prêt avant l'affichage (chargé une fois, à la première ouverture)
       try {
         await loadMarkdownEditor()
       } catch (error) {
@@ -619,6 +747,7 @@ watch(
 
     visible.value = val
   },
+  { immediate: true },
 )
 
 watch(visible, (val) => {
@@ -633,7 +762,9 @@ function defaultValues(): TaskFormValues {
     title: '',
     description: '',
     version: settings.defaultTaskVersion,
+    priority: DEFAULT_TASK_PRIORITY,
     startDate: props.initialStartDate,
+    dueDate: null,
     tags: props.defaultTags.map((tag) => ({ ...tag })),
     checklistItems: [],
     recurrence: defaultRecurrenceValue(),
@@ -763,7 +894,7 @@ function onSubmit({ valid, values }: FormSubmitEvent) {
     return
   }
 
-  saveTask(values as TaskFormValues, another)
+  void saveTask(values as TaskFormValues, another)
 }
 
 /**
@@ -791,6 +922,7 @@ async function saveTask(values: TaskFormValues, another = false) {
     const selection = (await tagSelectRef.value?.settle()) ?? values.tags
     const tagNames = toTagNames(selection)
     const recurrenceInput = toRecurrenceInput(values.recurrence, values.startDate)
+    const dueDate = values.dueDate ? dayKey(values.dueDate) : null
 
     let savedTask: Task | undefined
     let stopped: Pick<RecurrenceSummary, 'id' | 'status'> | null = null
@@ -800,11 +932,13 @@ async function saveTask(values: TaskFormValues, another = false) {
         stageId: stageId.value,
         title: values.title,
         version: values.version,
+        priority: values.priority,
         position: position.value,
         description: values.description,
         isHistorized: false,
         historizationDate: undefined,
         startDate: values.startDate,
+        dueDate,
         tags: tagNames,
         checklistItems: toChecklistInput(values.checklistItems),
         ...(recurrenceInput && { recurrence: recurrenceInput }),
@@ -820,10 +954,12 @@ async function saveTask(values: TaskFormValues, another = false) {
         stageId: stageId.value,
         title: values.title,
         version: values.version,
+        priority: values.priority,
         description: values.description,
         isHistorized: props.editTask.isHistorized,
         historizationDate: props.editTask.historizationDate,
         startDate: values.startDate,
+        dueDate,
         tags: tagNames,
         // Toujours envoyée, seule une liste de textes modifiée part dans la série (applyToSeries)
         checklistItems: toChecklistInput(values.checklistItems),

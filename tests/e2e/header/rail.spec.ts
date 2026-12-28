@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test'
 import type { ElectronApplication } from 'playwright'
 import { test, expect } from '../../fixtures/test'
-import { API } from '../../helpers/api.helper'
 import { desktop } from '../../helpers/desktop.helper'
 
 /**
@@ -13,10 +12,9 @@ import { desktop } from '../../helpers/desktop.helper'
 /**
  * Ouvre la fenêtre d'ajout rapide, comme le raccourci global (cf. task-quick-add.spec.ts).
  * @param electronApp App Electron lancée
- * @param page Fenêtre principale
  * @returns Page de la fenêtre d'ajout rapide, prête à la saisie
  */
-async function openQuickAdd(electronApp: ElectronApplication, page: Page): Promise<Page> {
+async function openQuickAdd(electronApp: ElectronApplication): Promise<Page> {
   const [win] = await Promise.all([electronApp.waitForEvent('window'), desktop(electronApp, 'openQuickAdd')])
   await expect(win.getByTestId('quick-add-title')).toBeVisible()
   return win
@@ -125,6 +123,7 @@ test.describe('Rail de navigation', () => {
     await expect(header.homeButton).toHaveAttribute('aria-label', 'Kanban')
     await expect(header.viewMenuButton).toHaveAttribute('aria-label', 'Mode d’affichage')
     await expect(header.checklistsButton).toHaveAttribute('aria-label', 'Checklists')
+    await expect(header.notesButton).toHaveAttribute('aria-label', 'Notes')
     await expect(header.archivesButton).toHaveAttribute('aria-label', 'Archives')
     await expect(header.settingsButton).toHaveAttribute('aria-label', 'Paramètres')
 
@@ -132,13 +131,14 @@ test.describe('Rail de navigation', () => {
     await expect(page.getByRole('tooltip')).toHaveText('Archives')
   })
 
-  test('garde le tableau, les checklists, les archives puis les paramètres en bas', async ({ header }) => {
+  test('garde le tableau, les checklists, les notes, les archives puis les paramètres en bas', async ({ header }) => {
     const links = header.rail.getByRole('link')
-    await expect(links).toHaveCount(4)
+    await expect(links).toHaveCount(5)
     await expect(links.nth(0)).toHaveAttribute('data-testid', 'btn-home')
     await expect(links.nth(1)).toHaveAttribute('data-testid', 'btn-checklists')
-    await expect(links.nth(2)).toHaveAttribute('data-testid', 'btn-archives')
-    await expect(links.nth(3)).toHaveAttribute('data-testid', 'btn-settings')
+    await expect(links.nth(2)).toHaveAttribute('data-testid', 'btn-notes')
+    await expect(links.nth(3)).toHaveAttribute('data-testid', 'btn-archives')
+    await expect(links.nth(4)).toHaveAttribute('data-testid', 'btn-settings')
 
     // Paramètres poussés au bas du rail
     const rail = await header.rail.boundingBox()
@@ -146,10 +146,10 @@ test.describe('Rail de navigation', () => {
     expect(rail && settings && rail.y + rail.height - (settings.y + settings.height)).toBeLessThan(20)
   })
 
-  test("n'apparaît pas dans la fenêtre d'ajout rapide", async ({ electronApp, page, header }) => {
+  test("n'apparaît pas dans la fenêtre d'ajout rapide", async ({ electronApp, header }) => {
     await expect(header.rail).toBeVisible()
 
-    const quickAdd = await openQuickAdd(electronApp, page)
+    const quickAdd = await openQuickAdd(electronApp)
 
     await expect(quickAdd.getByTestId('app-rail')).toHaveCount(0)
     await expect(quickAdd.getByTestId('btn-home')).toHaveCount(0)

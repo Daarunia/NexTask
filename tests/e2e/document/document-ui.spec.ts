@@ -172,7 +172,6 @@ test.describe('section Documents du dialogue de tâche', () => {
   })
 
   test('à la création, invite à enregistrer la tâche avant d’y joindre des documents', async ({
-    electronApp,
     taskBoard,
     taskDocuments,
   }) => {

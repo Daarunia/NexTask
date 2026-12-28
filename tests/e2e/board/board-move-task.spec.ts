@@ -125,8 +125,9 @@ test.describe('Envoi vers un autre tableau', () => {
 
     // Entrée juste après « Déplacer vers », une ligne par autre tableau, le tableau sans colonne grisé
     await taskBoard.openCardMenu('Voyageuse')
+    // Entrées de premier niveau, enfants directs de la liste racine (PrimeVue 5.0.6 ne pose plus aria-level)
     const names = await taskBoard.cardMenu
-      .locator('[role="menuitem"][aria-level="1"]')
+      .locator('.p-contextmenu-root-list > [role="menuitem"]')
       .evaluateAll((items) => items.map((item) => item.getAttribute('aria-label')))
     expect(names.slice(names.indexOf('Déplacer vers'), names.indexOf('Déplacer vers') + 2)).toEqual([
       'Déplacer vers',

@@ -18,6 +18,11 @@ export const idParam = {
   required: ['id'],
 }
 
+/** Paramètres d'une route validée par `idParam`, l'`id` déjà converti en entier par Fastify. */
+export interface IdParams {
+  id: number
+}
+
 // Libellé obligatoire. Fastify répond 400 sinon.
 export const requiredLabel = {
   type: 'string',

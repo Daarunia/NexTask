@@ -3,34 +3,20 @@ import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type { FastifyInstance } from 'fastify'
 import Logger from 'electron-log'
 import { setLogger } from '../../core/logger.js'
-import { initCore } from '../../core/config.js'
-import { setSettingsProvider } from '../../core/settings.js'
-import { getApiUrl, startServer } from '../../core/server/index.js'
+import { DOCS_PREFIX, getApiUrl, startServer } from '../../core/server/index.js'
+import { registerApiAccess, type ApiAccess } from '../../core/server/helpers/apiAccess.helper.js'
 import { generateToken } from '../../core/server/helpers/auth.helper.js'
-import { startMcpServer } from '../../core/server/mcp/index.js'
-import { iconFrom, type McpIcon } from '../../core/server/mcp/server.js'
+import type { iconFrom, McpIcon } from '../../core/server/mcp/server.js'
 import { setupDatabase } from '../../core/database/setupDatabase.js'
 import { applySeeds } from '../../core/database/seedDatabase.js'
-import { claimDueReminders } from '../../core/scheduler/reminders.js'
+import { claimDueReminders, snoozeReminders } from '../../core/scheduler/reminders.js'
 import { onOccurrencesCreated, runRecurrenceGeneration } from '../../core/scheduler/recurrenceGeneration.js'
 import { startMaintenanceScheduler, stopMaintenanceScheduler } from '../../core/scheduler/maintenanceScheduler.js'
 import { EDITION_CAPABILITIES } from '../../core/shared/edition.constants.js'
-import {
-  API_PORT,
-  APP_VERSION,
-  BACKUPS_PATH,
-  DATA_PATH,
-  DEV_RENDERER_URL,
-  IS_DEV,
-  IS_TEST,
-  MIGRATIONS_PATH,
-  SEEDS_PATH,
-  STATIC_DIR,
-  staticAsset,
-} from '../constants.js'
-import { DB_PATH, IS_CUSTOM_DB } from '../database/location.js'
+import { API_PORT, DATA_PATH, DEV_RENDERER_URL, IS_DEV, IS_TEST, staticAsset, TEST_API_TOKEN } from '../constants.js'
+import { setupCoreRuntime } from '../coreRuntime.js'
+import { DB_PATH } from '../database/location.js'
 import { getLocale, t } from '../i18n.js'
-import { settingsStore } from '../stores/settings.js'
 import {
   ensureDatabaseAvailable,
   getDatabaseLocation,
@@ -56,22 +42,8 @@ import path from 'node:path'
 // appel à core : sans ce branchement, ses messages seraient ignorés
 setLogger(Logger)
 
-// Configuration de core, avant tout appel à core (base, serveur, schedulers)
-initCore({
-  appVersion: APP_VERSION,
-  isDev: IS_DEV,
-  isTest: IS_TEST,
-  dbPath: DB_PATH,
-  isCustomDb: IS_CUSTOM_DB,
-  backupsPath: BACKUPS_PATH,
-  migrationsPath: MIGRATIONS_PATH,
-  seedsPath: SEEDS_PATH,
-  staticDir: STATIC_DIR,
-})
-
-// Réglages lus par core (versions, position des nouvelles tâches, purge,
-// sauvegardes), relus à chaque appel : un changement dans l'interface est suivi
-setSettingsProvider(() => settingsStore.store)
+// Environnement de core (chemins, réglages), avant tout appel à core (base, serveur, schedulers)
+setupCoreRuntime()
 
 // Dossiers ouverts depuis les Paramètres : données de l'app et dossier de la base
 setFolderPaths({ data: DATA_PATH, database: path.dirname(DB_PATH) })
@@ -104,15 +76,36 @@ async function prepareDatabase(): Promise<boolean> {
 // API locale à l'écoute, appelée sans réseau par le serveur MCP
 let apiServer: FastifyInstance | null = null
 
+// Jeton de l'API locale, exigé de tous les appelants (cf. registerApiAccess) :
+// aléatoire à chaque lancement, imposé par les tests E2E qui appellent l'API
+const apiToken = TEST_API_TOKEN ?? generateToken()
+
+/** En-têtes d'un appel à l'API locale : le jeton. */
+function apiHeaders(): { authorization: string } {
+  return { authorization: `Bearer ${apiToken}` }
+}
+
 /**
  * Démarre l'API locale : port fixe en dev et en test, libre en prod. Seul le
  * serveur Vite a une origine à autoriser (le renderer packagé est en file://).
+ * Elle n'écoute que la machine, et contrôle l'hôte et le jeton avant toute route.
  *
  * @returns Faux si l'API n'a pas démarré (port déjà pris en dev ou en test)
  */
 async function startLocalServer(): Promise<boolean> {
   try {
-    apiServer = await startServer({ port: API_PORT, corsOrigins: DEV_RENDERER_URL ? [DEV_RENDERER_URL] : [] })
+    let access: ApiAccess | undefined
+    apiServer = await startServer({
+      port: API_PORT,
+      corsOrigins: DEV_RENDERER_URL ? [DEV_RENDERER_URL] : [],
+      setup: (fastify) => {
+        access = registerApiAccess(fastify, { token: apiToken, publicPrefixes: IS_DEV ? [DOCS_PREFIX] : [] })
+      },
+    })
+    // Port connu une fois à l'écoute : aucun hôte n'est accepté avant
+    access?.setPort(Number(new URL(getApiUrl()).port))
+    // Demandé par les essais d'appel de la documentation
+    if (IS_DEV) Logger.info(`Jeton de l'API : ${apiToken}`)
     return true
   } catch (err) {
     // Sans serveur, la fenêtre n'aurait aucune donnée (ou celles du logiciel
@@ -130,24 +123,40 @@ let icons: McpIcon[] | null = null
  * Icônes de l'app annoncées aux assistants : vectorielle, et PNG pour les
  * clients qui ne lisent que ce format. Une icône absente (build de dev sans
  * fichiers statiques) est omise.
+ *
+ * @param toIcon Fabrique d'icône du serveur MCP, importé à la demande
  */
-function appIcons(): McpIcon[] {
+function appIcons(toIcon: typeof iconFrom): McpIcon[] {
   icons ??= [
     { name: 'icon.svg', mimeType: 'image/svg+xml', sizes: ['any'] },
     { name: 'icon-256.png', mimeType: 'image/png', sizes: ['256x256'] },
   ].flatMap(({ name, mimeType, sizes }) => {
     const file = staticAsset(name)
-    return file ? [iconFrom(fs.readFileSync(file), mimeType, sizes)] : []
+    return file ? [toIcon(fs.readFileSync(file), mimeType, sizes)] : []
   })
   return icons
 }
 
-/** Accès MCP sur l'API locale, appelée par inject() (cf. core/server/mcp). */
+/**
+ * Accès MCP sur l'API locale, appelée par inject() (cf. core/server/mcp). Le
+ * serveur (SDK MCP et zod) n'est importé qu'à son démarrage : l'accès est
+ * désactivé par défaut, l'app n'en garde alors rien en mémoire.
+ */
 const localMcp: McpHost = {
   generateToken,
   async start(options) {
     if (!apiServer) throw new Error('API locale pas encore démarrée')
-    return startMcpServer({ ...options, target: apiServer, icons: appIcons() })
+    const [{ startMcpServer }, { iconFrom }] = await Promise.all([
+      import('../../core/server/mcp/index.js'),
+      import('../../core/server/mcp/server.js'),
+    ])
+    return startMcpServer({
+      ...options,
+      target: apiServer,
+      // Hôte du serveur compris : inject() poserait sinon `Host: localhost:80`, refusé
+      targetHeaders: { ...apiHeaders(), host: new URL(getApiUrl()).host },
+      icons: appIcons(iconFrom),
+    })
   },
 }
 
@@ -167,13 +176,13 @@ const localBackend: Backend = {
   info: () => ({
     edition: 'local',
     url: getApiUrl(),
-    authorization: null,
+    authorization: apiHeaders().authorization,
     capabilities: EDITION_CAPABILITIES.local,
     status: 'connected',
   }),
 
-  // API de la machine : ni jeton, ni langue (core suit celle de l'interface)
-  headers: () => ({}),
+  // Jeton seul : pas de langue, core suit celle de l'interface
+  headers: apiHeaders,
 
   // Maintenance quotidienne (sauvegarde, purge des archives), au démarrage puis chaque jour
   startBackground: startMaintenanceScheduler,
@@ -189,6 +198,7 @@ const localBackend: Backend = {
   },
 
   claimReminders: (now) => claimDueReminders(now),
+  snoozeReminders,
 
   registerIpc() {
     // Emplacement de la base (cf. system/databaseLocation) : lu par les Paramètres,

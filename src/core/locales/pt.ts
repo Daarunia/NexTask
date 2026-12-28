@@ -25,6 +25,7 @@ export const pt: CoreMessages = {
     duplicateTagName: 'Várias etiquetas se chamam “{name}”',
     duplicateTask: 'A tarefa {id} aparece várias vezes',
     duplicateRecurrence: 'A série {id} aparece várias vezes',
+    duplicateNote: 'A nota {id} aparece várias vezes',
     duplicateBoard: 'O quadro {id} aparece várias vezes',
     duplicateBoardName: 'Vários quadros se chamam “{name}”',
     stageUnknownBoard: 'A coluna {id} faz referência a um quadro ausente do arquivo',
@@ -40,6 +41,7 @@ export const pt: CoreMessages = {
     templateChecklistClamped: 'Modelo “{name}” reduzido a {maxItems} itens de no máximo {maxLength} caracteres',
     templateNameTruncated: 'Nome de modelo encurtado para {maxLength} caracteres (“{name}”)',
     duplicateTemplateName: 'Vários modelos se chamam “{name}”, apenas o primeiro é importado',
+    duplicateSavedFilterName: 'Vários filtros guardados se chamam “{name}”, apenas o primeiro é importado',
     documentFileMissing: 'O documento “{name}” da tarefa {id} não está no arquivo e não foi importado',
   },
 }

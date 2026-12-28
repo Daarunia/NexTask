@@ -1,5 +1,10 @@
 import { config, type StaticTextDefaultValue, type ToolbarNames } from 'md-editor-v3'
+import { tooltips } from '@codemirror/view'
 import type { Locale } from '@core/shared/settings.constants'
+import { descriptionExcerpt } from '@core/shared/description.helper'
+import { useNoteStore } from '../stores/Note'
+import { t } from '../i18n'
+import { NOTE_MENTION_CLASS, noteMentionPlugin, type NoteMentionInfo } from './noteMention.helper'
 
 /**
  * Configuration de md-editor-v3, l'éditeur Markdown des descriptions de tâche.
@@ -43,6 +48,7 @@ export const MARKDOWN_EDITOR_TOOLBARS: ToolbarNames[] = [
   'codeRow',
   'code',
   'link',
+  0, // Mentionner une note, bouton défini par KanbanMarkdownEditor
   'table',
   '=',
   'revoke',
@@ -162,10 +168,37 @@ const PORTUGUESE: StaticTextDefaultValue = {
   },
 }
 
+/** Longueur de l'extrait d'une note dans l'infobulle de sa mention. */
+const MENTION_EXCERPT_LENGTH = 200
+
+/**
+ * Ce que l'aperçu affiche d'une note mentionnée : titre à jour et extrait au
+ * survol, ou mention d'une note supprimée. Rien tant que les notes ne sont
+ * pas chargées (cf. KanbanMarkdownEditor, qui les charge).
+ * @param id Id de la note mentionnée
+ */
+function noteMentionInfo(id: number): NoteMentionInfo | null {
+  const store = useNoteStore()
+  if (!store.isLoaded) return null
+  const note = store.getNoteById(id)
+  if (!note) return { missing: true, tooltip: t('notes.mentionMissing') }
+  const excerpt = descriptionExcerpt(note.content, MENTION_EXCERPT_LENGTH)
+  return {
+    missing: false,
+    title: note.title,
+    tooltip: excerpt
+      ? `${note.title}
+
+${excerpt}`
+      : note.title,
+  }
+}
+
 /**
  * Configure md-editor-v3 pour toute l'app, une seule fois avant le premier
  * affichage : libellés des langues que md-editor-v3 ne fournit pas, liens
- * ouverts hors de l'app, et rendu sans les cases à cocher (`- [ ]` reste du texte).
+ * ouverts hors de l'app, mentions de notes en pastilles (cf. noteMentionPlugin)
+ * et rendu sans les cases à cocher (`- [ ]` reste du texte).
  * Appelée au chargement de ce module, importé seulement par KanbanMarkdownEditor.vue
  * (chargé à la demande par KanbanTaskDialog).
  */
@@ -181,16 +214,26 @@ function setupMarkdownEditor() {
     // Lien en nouvelle fenêtre : le main le confie au navigateur par défaut,
     // sans tenter de naviguer dans la page de l'app
     markdownItConfig: (md) => {
+      noteMentionPlugin(md, noteMentionInfo)
       const defaultLinkOpen = md.renderer.rules.link_open
       md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
-        tokens[idx].attrSet('target', '_blank')
-        tokens[idx].attrSet('rel', 'noopener noreferrer')
+        // Une mention de note reste dans l'app, son clic ouvre la note (cf. KanbanMarkdownEditor)
+        if (!tokens[idx].attrGet('class')?.includes(NOTE_MENTION_CLASS)) {
+          tokens[idx].attrSet('target', '_blank')
+          tokens[idx].attrSet('rel', 'noopener noreferrer')
+        }
         return defaultLinkOpen
           ? defaultLinkOpen(tokens, idx, options, env, self)
           : self.renderToken(tokens, idx, options)
       }
     },
     markdownItPlugins: (plugins) => plugins.filter((plugin) => plugin.type !== 'taskList'),
+    // Bulles de l'éditeur (suggestions de notes) rattachées au document : le champ,
+    // dont la hauteur est plafonnée, les couperait sinon
+    codeMirrorExtensions: (extensions) => [
+      ...extensions,
+      { type: 'bodyTooltips', extension: tooltips({ parent: document.body }) },
+    ],
   })
 }
 

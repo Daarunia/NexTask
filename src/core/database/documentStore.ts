@@ -5,7 +5,7 @@ import type { Readable } from 'node:stream'
 import Database from 'better-sqlite3'
 import Logger from '../logger.js'
 import { prisma } from '../server/prismaClient.js'
-import { config } from '../config.js'
+import { coreRuntime } from '../runtime.js'
 import { SHA256_PATTERN } from '../shared/document.constants.js'
 import { documentsDirFor } from './databaseFile.js'
 
@@ -23,7 +23,7 @@ import { documentsDirFor } from './databaseFile.js'
 
 /** Dossier des documents de la base ouverte. */
 export function documentsPath(): string {
-  return documentsDirFor(config().dbPath)
+  return documentsDirFor(coreRuntime().paths.database)
 }
 
 /** Envois en cours, renommés une fois leur empreinte connue. */

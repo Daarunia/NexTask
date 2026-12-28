@@ -3,10 +3,12 @@ import taskRoutes from './routes/task.routes.js'
 import stageRoutes from './routes/stage.routes.js'
 import boardRoutes from './routes/board.routes.js'
 import tagRoutes from './routes/tag.routes.js'
+import savedFilterRoutes from './routes/savedFilter.routes.js'
 import checklistTemplateRoutes from './routes/checklistTemplate.routes.js'
 import recurrenceRoutes from './routes/recurrence.routes.js'
 import dataRoutes from './routes/data.routes.js'
 import documentRoutes from './routes/document.routes.js'
+import noteRoutes from './routes/note.routes.js'
 import reminderRoutes from './routes/reminder.routes.js'
 import type { TestResetHooks } from './routes/test.routes.js'
 import fastifyCors from '@fastify/cors'
@@ -14,28 +16,32 @@ import { applyDatabasePragmas } from './prismaClient.js'
 import { registerRateLimit } from './helpers/rateLimit.helper.js'
 import { clearStaleDocumentUploads } from '../database/documentStore.js'
 import type { AddressInfo } from 'node:net'
-import { config } from '../config.js'
+import { coreRuntime } from '../runtime.js'
 import Logger from '../logger.js'
-import { API_VERSION } from '../shared/api.constants.js'
-import { existsSync, readFileSync } from 'node:fs'
-import path from 'node:path'
+import { API_HOST, API_VERSION } from '../shared/api.constants.js'
+import { readFileSync } from 'node:fs'
 
 /**
  * Lit un asset de la marque, en tolérant son absence (build de développement
  * sans copie des fichiers statiques).
  *
- * @param name Nom du fichier dans le dossier des assets (cf. CoreConfig.staticDir)
+ * @param name Nom du fichier dans le dossier des assets
  * @returns Contenu du fichier, ou `null`
  */
 function readBrandAsset(name: string): Buffer | null {
-  const { staticDir } = config()
-  const filePath = staticDir ? path.join(staticDir, name) : null
-  return filePath && existsSync(filePath) ? readFileSync(filePath) : null
+  const filePath = coreRuntime().staticAsset(name)
+  return filePath ? readFileSync(filePath) : null
 }
+
+/** Préfixe de la documentation Swagger, servie sans jeton en dev (cf. main/backend/local.ts). */
+export const DOCS_PREFIX = '/docs'
 
 /**
  * Enregistre Swagger et sa page de documentation sur `/docs`. Plugins chargés
  * dynamiquement, ce sont des dépendances de dev absentes de l'app packagée.
+ *
+ * La page s'ouvre sans jeton ; ses essais d'appel le demandent (bouton
+ * « Authorize »), jeton écrit dans les logs du dev au démarrage.
  */
 async function registerApiDocs(fastify: FastifyInstance) {
   const { default: swagger } = await import('@fastify/swagger')
@@ -46,8 +52,12 @@ async function registerApiDocs(fastify: FastifyInstance) {
       info: {
         title: 'NexTask API',
         description: 'API pour gérer les tâches',
-        version: config().appVersion,
+        version: coreRuntime().appVersion,
       },
+      components: {
+        securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
+      },
+      security: [{ bearerAuth: [] }],
     },
   })
 
@@ -63,7 +73,7 @@ async function registerApiDocs(fastify: FastifyInstance) {
 
   // ---- point d'accés Swagger ----
   await fastify.register(swaggerUI, {
-    routePrefix: '/docs',
+    routePrefix: DOCS_PREFIX,
     uiConfig: {
       docExpansion: 'full',
       deepLinking: false,
@@ -72,7 +82,7 @@ async function registerApiDocs(fastify: FastifyInstance) {
       title: 'NexTask — API',
       favicon: favicons,
     },
-    ...(logo ? { logo: { type: 'image/svg+xml', content: logo, href: '/docs' } } : {}),
+    ...(logo ? { logo: { type: 'image/svg+xml', content: logo, href: DOCS_PREFIX } } : {}),
     staticCSP: true,
     transformStaticCSP: (header) => header,
   })
@@ -80,11 +90,6 @@ async function registerApiDocs(fastify: FastifyInstance) {
 
 // URL du serveur une fois à l'écoute (port choisi par le système en prod)
 let apiUrl: string | null = null
-
-/** Vrai une fois le serveur à l'écoute. */
-export function isServerStarted(): boolean {
-  return apiUrl !== null
-}
 
 /**
  * URL du serveur Fastify, pour les appels faits depuis le main et pour le
@@ -117,7 +122,7 @@ export interface BuildOptions {
 export interface ServerOptions extends BuildOptions {
   /** Port d'écoute, 0 pour un port choisi par le système. */
   port: number
-  /** Interface d'écoute, localhost par défaut (toutes les interfaces : `0.0.0.0`). */
+  /** Interface d'écoute, la machine seule par défaut (toutes les interfaces : `0.0.0.0`). */
   host?: string
 }
 
@@ -133,7 +138,7 @@ export async function buildServer({
   testHooks = {},
   setup,
 }: BuildOptions): Promise<FastifyInstance> {
-  const { isDev, isTest } = config()
+  const { isDev, isTest } = coreRuntime()
   const fastify = Fastify({ logger: isDev ? true : { level: 'error' } })
 
   // Pragmas SQLite (WAL, etc.) avant de servir les premières requêtes.
@@ -158,7 +163,8 @@ export async function buildServer({
   // Limitation des requêtes, avant les routes qu'elle doit couvrir
   await registerRateLimit(fastify, { exemptAll: isTest })
 
-  // Hooks de celui qui démarre core, avant les routes qu'ils doivent couvrir
+  // Hooks de celui qui démarre core (jeton, langue), avant les routes qu'ils doivent
+  // couvrir et après CORS : un refus garde ses en-têtes CORS, lisible par le renderer en dev
   await setup?.(fastify)
 
   // Sonde de santé : version de l'app et du contrat de l'API, que le client
@@ -181,7 +187,7 @@ export async function buildServer({
         },
       },
     },
-    async () => ({ status: 'ok', version: config().appVersion, apiVersion: API_VERSION }),
+    async () => ({ status: 'ok', version: coreRuntime().appVersion, apiVersion: API_VERSION }),
   )
 
   // Documentation de l'API, en dev seulement : en prod le port est choisi par
@@ -196,10 +202,12 @@ export async function buildServer({
   await fastify.register(stageRoutes)
   await fastify.register(boardRoutes)
   await fastify.register(tagRoutes)
+  await fastify.register(savedFilterRoutes)
   await fastify.register(checklistTemplateRoutes)
   await fastify.register(recurrenceRoutes)
   await fastify.register(dataRoutes)
   await fastify.register(documentRoutes)
+  await fastify.register(noteRoutes)
   await fastify.register(reminderRoutes)
 
   // Routes de reset et de pilotage réservées aux tests E2E. Chargées à la
@@ -224,15 +232,15 @@ export async function buildServer({
  * @returns Le serveur à l'écoute, à fermer par `close()`
  * @throws Si le serveur n'a pas pu démarrer (port déjà pris en dev ou en test)
  */
-export async function startServer({ port, host, ...buildOptions }: ServerOptions): Promise<FastifyInstance> {
+export async function startServer({ port, host = API_HOST, ...buildOptions }: ServerOptions): Promise<FastifyInstance> {
   const fastify = await buildServer(buildOptions)
 
   try {
     await fastify.listen({ port, host })
     const address = fastify.server.address() as AddressInfo
-    apiUrl = `http://localhost:${address.port}`
+    apiUrl = `http://${host === API_HOST ? API_HOST : 'localhost'}:${address.port}`
     Logger.info(`Fastify API -> ${apiUrl}`)
-    if (config().isDev) Logger.info(`Swagger UI -> ${apiUrl}/docs`)
+    if (coreRuntime().isDev) Logger.info(`Swagger UI -> ${apiUrl}${DOCS_PREFIX}`)
   } catch (err) {
     fastify.log.error(err)
     throw err

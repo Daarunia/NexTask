@@ -16,8 +16,8 @@ import { createMcpServer, type McpIcon } from './server.js'
  * Un serveur Fastify à part, à l'écoute de la seule machine (`127.0.0.1`) et
  * protégé par un jeton, sert `/mcp` en Streamable HTTP sans état (SDK v2,
  * `createMcpHandler`) : chaque requête crée son serveur MCP, dont les outils
- * appellent l'API intégrée par `inject()`. L'API intégrée garde son port libre
- * et son absence de jeton.
+ * appellent l'API intégrée par `inject()`, avec le jeton et l'hôte de l'API
+ * (cf. `targetHeaders`) : son contrôle d'accès vaut aussi pour eux.
  */
 
 /** Taille maximale d'une requête MCP (une note jointe compte jusqu'à 200 Ko). */
@@ -97,6 +97,11 @@ export async function mcpRoutes(fastify: FastifyInstance, { createContext, versi
 export interface McpServerOptions {
   /** Instance qui porte l'API, appelée par les outils. */
   target: FastifyInstance
+  /**
+   * En-têtes de chaque appel à l'API (jeton, hôte) : `inject()` passe par son
+   * contrôle d'accès comme une requête réseau, sans passe-droit à protéger.
+   */
+  targetHeaders?: Record<string, string>
   /** Port d'écoute, 0 pour un port choisi par le système (tests). */
   port: number
   /** Jeton exigé dans l'en-tête Authorization. */
@@ -130,6 +135,7 @@ export const MCP_RATE_LIMIT_MAX = 300
  */
 export async function startMcpServer({
   target,
+  targetHeaders,
   port,
   token,
   version,
@@ -160,7 +166,7 @@ export async function startMcpServer({
   await fastify.register(mcpRoutes, {
     version,
     icons,
-    createContext: () => ({ api: injectApi(target, { onWrite }), now: () => new Date() }),
+    createContext: () => ({ api: injectApi(target, { headers: targetHeaders, onWrite }), now: () => new Date() }),
   })
 
   await fastify.listen({ port, host: MCP_HOST })

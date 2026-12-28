@@ -1,7 +1,5 @@
 import { test, expect } from '../../fixtures/test'
 import type { ElectronApplication } from 'playwright'
-import type { APIRequestContext } from '@playwright/test'
-import { API } from '../../helpers/api.helper'
 import { desktop } from '../../helpers/desktop.helper'
 
 /**
@@ -179,7 +177,7 @@ test('signale sur la carte une tâche avec une description', async ({ page, task
   await expect(page.locator('.p-tooltip.info-tooltip')).toContainText('Point clé')
 })
 
-test("ouvre un lien hors de l'app, sans quitter le tableau", async ({ electronApp, page, taskBoard }) => {
+test("ouvre un lien hors de l'app, sans quitter le tableau", async ({ electronApp, taskBoard }) => {
   const url = 'https://example.com/doc'
 
   await taskBoard.openCreateDialog(COLUMN)

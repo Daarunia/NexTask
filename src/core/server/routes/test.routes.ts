@@ -1,17 +1,17 @@
+import type { FastifyInstance } from 'fastify'
 import fs from 'node:fs'
 import { prisma } from '../prismaClient.js'
-import { config } from '../../config.js'
-import { coreLocale } from '../../i18n.js'
 import { readSeedFiles } from '../../database/seedDatabase.js'
 import {
   clearDocumentFiles,
   clearStaleDocumentUploads,
-  documentsPath,
   documentUploadsPath,
+  documentsPath,
 } from '../../database/documentStore.js'
 import { runRecurrenceGeneration } from '../../scheduler/recurrenceGeneration.js'
 import { runArchivePurge } from '../../scheduler/archivePurge.js'
 import { runDatabaseBackup } from '../../scheduler/databaseBackup.js'
+import { coreRuntime, currentLocale } from '../../runtime.js'
 import Logger from '../../logger.js'
 import { FILE_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW } from '../helpers/rateLimit.helper.js'
 
@@ -45,10 +45,10 @@ export interface TestResetHooks {
  * - POST /test/document-row       → crée une ligne de document sans fichier ni limite
  * - POST /test/clear-document-uploads → retire les envois de documents interrompus, comme au démarrage
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
- * @param {TestResetHooks} hooks Remise à zéro propre à celui qui démarre core
+ * @param fastify Instance de Fastify
+ * @param hooks Remise à zéro propre à celui qui démarre core
  */
-export default async function testRoutes(fastify, hooks: TestResetHooks = {}) {
+export default async function testRoutes(fastify: FastifyInstance, hooks: TestResetHooks = {}) {
   /**
    * POST /test/reset
    *
@@ -105,13 +105,17 @@ export default async function testRoutes(fastify, hooks: TestResetHooks = {}) {
       await prisma.stage.deleteMany()
       // Tableaux en dernier, car les colonnes les référencent
       await prisma.board.deleteMany()
+      // Notes indépendantes des autres tables, leurs mentions sont du texte
+      await prisma.note.deleteMany()
+      // Filtres enregistrés, leurs liens avec les tags étant partis avec ceux-ci
+      await prisma.savedFilter.deleteMany()
 
       // Remise à zéro de celui qui démarre core avant les seeds (réglages en
       // base du serveur autonome)
       await hooks.beforeSeeds?.()
 
       // Rejoue les seeds initiaux (mêmes fichiers .sql que le boot)
-      for (const { sql } of readSeedFiles(coreLocale())) {
+      for (const { sql } of readSeedFiles(currentLocale())) {
         // Exécute chaque instruction du fichier SQL individuellement
         const statements = sql
           .split(';')
@@ -130,7 +134,7 @@ export default async function testRoutes(fastify, hooks: TestResetHooks = {}) {
       if (!seedTemplates) await prisma.checklist.deleteMany({ where: { taskId: null } })
 
       // Sauvegardes des tests précédents retirées (dossier propre au mode test)
-      fs.rmSync(config().backupsPath, { recursive: true, force: true })
+      fs.rmSync(coreRuntime().paths.backups, { recursive: true, force: true })
 
       // Fichiers des documents des tests précédents, leurs lignes étant parties avec les tâches
       await clearDocumentFiles()
@@ -335,8 +339,9 @@ export default async function testRoutes(fastify, hooks: TestResetHooks = {}) {
       },
     },
     async () => {
-      const entries = fs.existsSync(documentsPath())
-        ? fs.readdirSync(documentsPath(), { recursive: true, withFileTypes: true })
+      const directory = documentsPath()
+      const entries = fs.existsSync(directory)
+        ? fs.readdirSync(directory, { recursive: true, withFileTypes: true })
         : []
       const stored = entries.filter((entry) => entry.isFile())
       const uploads = stored.filter((entry) => entry.parentPath === documentUploadsPath()).length
@@ -344,7 +349,7 @@ export default async function testRoutes(fastify, hooks: TestResetHooks = {}) {
         documents: await prisma.document.count(),
         files: stored.length - uploads,
         uploads,
-        directory: documentsPath(),
+        directory,
       }
     },
   )

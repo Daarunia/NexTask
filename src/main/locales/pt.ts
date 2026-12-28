@@ -14,6 +14,7 @@ export const pt: MainMessages = {
     title: { one: 'Tarefa para começar ({count})', other: 'Tarefas para começar ({count})' },
     more: { one: '… e mais {count}', other: '… e mais {count}' },
     dismiss: 'Fechar',
+    snooze: { tenMinutes: '+10 min', oneHour: '+1 h', tomorrow: 'Amanhã' },
   },
   startup: {
     errorTitle: 'O NexTask não pode iniciar',

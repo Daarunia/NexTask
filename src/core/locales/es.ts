@@ -25,6 +25,7 @@ export const es: CoreMessages = {
     duplicateTagName: 'Varias etiquetas se llaman «{name}»',
     duplicateTask: 'La tarea {id} aparece varias veces',
     duplicateRecurrence: 'La serie {id} aparece varias veces',
+    duplicateNote: 'La nota {id} aparece varias veces',
     duplicateBoard: 'El tablero {id} aparece varias veces',
     duplicateBoardName: 'Varios tableros se llaman «{name}»',
     stageUnknownBoard: 'La columna {id} hace referencia a un tablero que no está en el archivo',
@@ -42,6 +43,7 @@ export const es: CoreMessages = {
       'Plantilla «{name}» reducida a {maxItems} elementos de {maxLength} caracteres como máximo',
     templateNameTruncated: 'Nombre de plantilla acortado a {maxLength} caracteres («{name}»)',
     duplicateTemplateName: 'Varias plantillas se llaman «{name}», solo se importa la primera',
+    duplicateSavedFilterName: 'Varios filtros guardados se llaman «{name}», solo se importa el primero',
     documentFileMissing: 'El documento «{name}» de la tarea {id} falta en el archivo y no se importó',
   },
 }

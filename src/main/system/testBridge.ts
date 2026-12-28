@@ -3,10 +3,12 @@ import { TEST_BRIDGE_GLOBAL } from '../../core/shared/test.constants.js'
 import type { UpdateStatus } from '../../core/shared/update.constants.js'
 import { getLocale } from '../i18n.js'
 import {
+  handleNotificationActivation,
   handleNotificationClick,
   runNotificationCheck,
   type NotificationCheckResult,
 } from '../scheduler/notificationScheduler.js'
+import { snoozeArguments, type SnoozeDelay } from '../scheduler/notificationSnooze.helper.js'
 import { settingsStore } from '../stores/settings.js'
 import { clearOpenedLinks, getOpenedLinks, type OpenedLink } from './about.js'
 import {
@@ -18,6 +20,7 @@ import {
 import { clearOpenedUrls, getOpenedUrls } from './externalLinks.js'
 import { clearOpenedFolders, getOpenedFolders, type OpenedFolder } from './folders.js'
 import { closeQuickAdd, openQuickAdd } from './quickAdd.js'
+import { resetRelaunchForTest, wasRelaunchRequested } from './relaunch.js'
 import { trayMenuLabels } from './systemIntegration.js'
 import { resetUpdateForTest, simulateUpdateStatus, wasInstallRequested } from './updater.js'
 
@@ -54,12 +57,24 @@ export interface DesktopTestBridge {
   runNotifications(now?: string): Promise<NotificationCheckResult>
   /** Clic sur une notification de rappel annonçant ces tâches. */
   clickNotification(taskIds: number[]): void
+  /**
+   * Bouton de report d'une notification de rappel : même traitement que
+   * l'activation transmise par Windows, arguments compris.
+   *
+   * @param notifiedAt Horodatage ISO du rappel (`notifiedAt` des tâches annoncées)
+   * @param delay Report choisi
+   * @param now Moment du clic, en ISO (défaut : maintenant)
+   * @returns Nombre de tâches reportées
+   */
+  snoozeNotification(notifiedAt: string, delay: SnoozeDelay, now?: string): Promise<number>
   /** Dossiers dont l'ouverture a été demandée depuis la remise à zéro. */
   openedFolders(): OpenedFolder[]
   /** Documents dont l'ouverture a été demandée (copie écrite, rien ne s'ouvre). */
   openedDocuments(): OpenedDocument[]
   /** Emplacement de la base enregistré et redémarrage demandé (app locale seulement). */
   databaseLocation(): { storedPath: string | null; relaunchRequested: boolean }
+  /** Vrai si un redémarrage de l'app a été demandé (jamais fait en test). */
+  relaunchRequested(): boolean
   /** Liens « À propos » dont l'ouverture a été demandée. */
   openedLinks(): OpenedLink[]
   /** Liens cliqués dans une page, envoyés au navigateur par défaut. */
@@ -98,17 +113,23 @@ export function installTestBridge(hooks: BackendTestHooks = {}): void {
       // Mise à jour simulée par un test précédent
       resetUpdateForTest()
 
+      // Redémarrage demandé par un test précédent
+      resetRelaunchForTest()
+
       await hooks.reset?.()
       return { locale: getLocale() }
     },
     runNotifications: (now) => runNotificationCheck(now ? new Date(now) : new Date()),
     clickNotification: (taskIds) => handleNotificationClick(taskIds),
+    snoozeNotification: (notifiedAt, delay, now) =>
+      handleNotificationActivation(snoozeArguments(delay, new Date(notifiedAt)), now ? new Date(now) : new Date()),
     openedFolders: () => getOpenedFolders(),
     openedDocuments: () => getOpenedDocuments(),
     databaseLocation: () => {
       if (!hooks.databaseLocation) throw new Error("Pas d'emplacement de base dans cette édition")
       return hooks.databaseLocation()
     },
+    relaunchRequested: () => wasRelaunchRequested(),
     openedLinks: () => getOpenedLinks(),
     openedUrls: () => getOpenedUrls(),
     trayMenu: () => trayMenuLabels(),

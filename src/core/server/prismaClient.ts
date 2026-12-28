@@ -1,20 +1,18 @@
 import { PrismaBetterSqlite3 } from '@prisma/adapter-better-sqlite3'
 import { PrismaClient } from '../prisma/generated/prisma/client.js'
-import { config } from '../config.js'
+import { coreRuntime } from '../runtime.js'
 
 let client: PrismaClient | null = null
 
 /**
- * Client Prisma, créé au premier usage sur la base de la configuration de core
- * (test.db, dev.db, app.db ou celle de l'emplacement choisi par
- * l'utilisateur), le même fichier que celui migré par setupDatabase.
- *
- * @throws Si core n'est pas encore initialisé (cf. initCore)
+ * Client Prisma, créé au premier usage sur la base de l'environnement de core
+ * (cf. configureCore) : même fichier que celui migré par setupDatabase (test.db,
+ * dev.db, app.db ou celui de l'emplacement choisi par l'utilisateur).
  */
-function getClient(): PrismaClient {
+function connectedClient(): PrismaClient {
   if (!client) {
-    const { dbPath, isDev } = config()
-    const adapter = new PrismaBetterSqlite3({ url: `file:${dbPath}` })
+    const { paths, isDev } = coreRuntime()
+    const adapter = new PrismaBetterSqlite3({ url: `file:${paths.database}` })
     // En dev on veut voir les requêtes ; en prod on ne garde que les erreurs.
     client = new PrismaClient({ adapter, log: isDev ? ['query'] : ['error'] })
   }
@@ -22,16 +20,18 @@ function getClient(): PrismaClient {
 }
 
 /**
- * Client Prisma partagé par core. Les modules l'importent comme une constante
- * (`prisma.task.findMany(…)`) ; chaque accès passe au client réel, créé au
- * premier usage, ce qui laisse `initCore()` s'exécuter après les imports.
- * Les méthodes sont liées au client réel pour garder leur `this`.
+ * Client Prisma partagé par core et le main. Importé avant que l'hôte ait
+ * configuré core, il ne crée le vrai client qu'au premier accès : chaque
+ * propriété y est lue, ses méthodes `$…` (`$transaction`, `$queryRawUnsafe`…)
+ * liées à lui.
  */
-export const prisma = new Proxy({} as PrismaClient, {
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, property) {
-    const real = getClient()
-    const value = Reflect.get(real, property, real)
-    return typeof value === 'function' ? value.bind(real) : value
+    const target = connectedClient()
+    const value = Reflect.get(target, property, target)
+    return typeof value === 'function' && typeof property === 'string' && property.startsWith('$')
+      ? value.bind(target)
+      : value
   },
 })
 
@@ -44,7 +44,8 @@ export const prisma = new Proxy({} as PrismaClient, {
  * avec un dossier cloud. La base tient alors en un seul fichier.
  */
 export async function applyDatabasePragmas(): Promise<void> {
-  await prisma.$queryRawUnsafe(`PRAGMA journal_mode = ${config().isCustomDb ? 'DELETE' : 'WAL'}`)
+  const { customDatabase } = coreRuntime().paths
+  await prisma.$queryRawUnsafe(`PRAGMA journal_mode = ${customDatabase ? 'DELETE' : 'WAL'}`)
   await prisma.$queryRawUnsafe('PRAGMA synchronous = NORMAL')
   await prisma.$queryRawUnsafe('PRAGMA busy_timeout = 5000')
 }

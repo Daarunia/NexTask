@@ -102,7 +102,19 @@ const remoteBackend: Backend = {
     })
     if (response.status === 401) status = 'unauthorized'
     if (!response.ok) throw new Error(`Rappels non réclamés (HTTP ${response.status})`)
-    return (await response.json()) as DueReminder[]
+    const claimed = (await response.json()) as (Omit<DueReminder, 'notifiedAt'> & { notifiedAt: string })[]
+    return claimed.map((reminder) => ({ ...reminder, notifiedAt: new Date(reminder.notifiedAt) }))
+  },
+
+  async snoozeReminders(notifiedAt, remindAt) {
+    const response = await apiFetch('/reminders/snooze', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ notifiedAt: notifiedAt.toISOString(), remindAt: remindAt.toISOString() }),
+    })
+    if (response.status === 401) status = 'unauthorized'
+    if (!response.ok) throw new Error(`Rappel non reporté (HTTP ${response.status})`)
+    return ((await response.json()) as { count: number }).count
   },
 
   registerIpc(reloadWindows) {

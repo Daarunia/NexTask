@@ -1,24 +1,57 @@
-# Pages : publication du site vitrine (dossier docs/) uniquement à chaque tag vX.Y.Z
+# Pages : compile le site VitePress (docs/) et le publie à chaque push sur main qui le modifie.
+# Demande la source « GitHub Actions » dans les réglages Pages du dépôt ; l'environnement
+# github-pages n'accepte que main.
 name: Pages
 
 on:
   push:
-    tags: ['v*.*.*']
-  # Republication manuelle, par exemple pour corriger le site sans sortir de version
+    branches: [main]
+    paths:
+      - docs/**
+      - .github/workflows/pages.yml
+  # Republication manuelle, par exemple après un changement des réglages Pages
   workflow_dispatch:
 
-# Un seul déploiement à la fois, le plus récent l'emporte
+# Un seul déploiement à la fois, sans interrompre celui en cours
 concurrency:
   group: pages
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm 12
+        run: npm install -g npm@12.2.3
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build site
+        run: npm run docs:build
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs/.vitepress/dist
+
   deploy:
+    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # Droits requis par actions/deploy-pages
     permissions:
-      contents: read
       pages: write
       id-token: write
     environment:
@@ -26,14 +59,5 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/configure-pages@v6
-
-      # Le site est déjà statique, on publie docs/ tel quel
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: docs
-
       - id: deployment
         uses: actions/deploy-pages@v5

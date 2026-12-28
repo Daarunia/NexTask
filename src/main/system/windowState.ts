@@ -16,6 +16,11 @@ import type { WindowState } from '../../core/shared/settings.constants.js'
 // Délai sans redimensionnement ni déplacement avant d'enregistrer
 const SAVE_DELAY = 500
 
+// Écart sous lequel la fenêtre n'a pas bougé : sur un écran à 125 ou 150 %, une
+// taille restaurée est arrondie d'un pixel ou deux. Enregistré à chaque
+// réouverture, l'écart s'ajouterait au précédent et la fenêtre grandirait.
+const ROUNDING_TOLERANCE = 2
+
 // Largeur et hauteur minimales de la fenêtre qui doivent rester sur un écran
 const MIN_VISIBLE = 100
 
@@ -34,12 +39,27 @@ function isOnScreen(bounds: Rectangle): boolean {
 }
 
 /**
- * État à restaurer au démarrage : la dernière taille et position, si le
- * paramètre le demande et qu'elles tombent sur un écran existant. Sinon null,
- * et la fenêtre s'ouvre maximisée.
+ * Vrai si deux états sont identiques, aux arrondis près.
+ *
+ * @param a Premier état
+ * @param b Second état
  */
-export function getRestorableWindowState(): WindowState | null {
-  if (IS_TEST || settingsStore.get('windowMode') !== 'last') return null
+function isSameState(a: WindowState, b: WindowState): boolean {
+  const bounds = ['x', 'y', 'width', 'height'] as const
+  return a.maximized === b.maximized && bounds.every((key) => Math.abs(a[key] - b[key]) <= ROUNDING_TOLERANCE)
+}
+
+/**
+ * État à restaurer à la création de la fenêtre : la dernière taille et
+ * position, si le paramètre le demande et qu'elles tombent sur un écran
+ * existant. Sinon null, et la fenêtre s'ouvre maximisée.
+ *
+ * @param reopened Fenêtre rouverte pendant la session (libérée dans la zone de
+ *   notification) : elle revient telle qu'on l'a laissée, quel que soit le
+ *   paramètre, qui ne vaut que pour le démarrage
+ */
+export function getRestorableWindowState(reopened = false): WindowState | null {
+  if (IS_TEST || (!reopened && settingsStore.get('windowMode') !== 'last')) return null
 
   const state = settingsStore.get('windowState')
   if (!state) return null
@@ -77,7 +97,7 @@ export function trackWindowState(win: BrowserWindow): void {
     const maximized = win.isMinimized() ? (previous?.maximized ?? true) : win.isMaximized()
     const state: WindowState = { ...win.getNormalBounds(), maximized }
 
-    if (previous && JSON.stringify(previous) === JSON.stringify(state)) return
+    if (previous && isSameState(previous, state)) return
     settingsStore.set('windowState', state)
     Logger.debug('[window] Taille et position enregistrées', state)
   }

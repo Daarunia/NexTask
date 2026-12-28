@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { i18n } from '../../src/renderer/i18n'
+import { i18n, loadCatalog } from '../../src/renderer/i18n'
 import {
   checklistProgress,
+  isChecklistComplete,
   progressLabel,
   withItemChecked,
   withSavedItem,
@@ -13,6 +14,22 @@ import type { TaskChecklist } from '../../src/renderer/types/checklist.types'
  * cartes et des Archives (nombre de points cochés et libellé accessible), et
  * coche d'un point depuis la carte.
  */
+
+// Catalogues hors français, importés à la demande dans l’app
+i18n.global.setLocaleMessage('en', await loadCatalog('en'))
+
+describe('isChecklistComplete', () => {
+  test('vrai si tous les points sont cochés', () => {
+    expect(isChecklistComplete({ items: [{ isChecked: true }, { isChecked: true }] })).toBe(true)
+    expect(isChecklistComplete({ items: [{ isChecked: true }, { isChecked: false }] })).toBe(false)
+  })
+
+  test('faux sans point ni checklist', () => {
+    expect(isChecklistComplete({ items: [] })).toBe(false)
+    expect(isChecklistComplete(null)).toBe(false)
+    expect(isChecklistComplete(undefined)).toBe(false)
+  })
+})
 
 describe('checklistProgress', () => {
   test('compte les points cochés et le total', () => {

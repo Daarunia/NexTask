@@ -1,9 +1,7 @@
 import fs from 'node:fs'
 import { test, expect } from '../../fixtures/test'
 import type { ElectronApplication } from 'playwright'
-import type { APIRequestContext } from '@playwright/test'
 import type { UpdateStatus } from '@core/shared/update.constants'
-import { API } from '../../helpers/api.helper'
 import { desktop } from '../../helpers/desktop.helper'
 
 /**
@@ -45,18 +43,18 @@ test('affiche la version de package.json', async ({ header, settingsPage }) => {
   await expect(settingsPage.appVersion).toHaveText(version)
 })
 
-test('aucun lien ouvert au départ', async ({ electronApp, page }) => {
+test('aucun lien ouvert au départ', async ({ electronApp }) => {
   expect(await openedLinks(electronApp)).toEqual([])
 })
 
-test('ouvre les notes de version sur GitHub', async ({ electronApp, page, header, settingsPage }) => {
+test('ouvre les notes de version sur GitHub', async ({ electronApp, header, settingsPage }) => {
   await header.goSettings()
   await settingsPage.openReleaseNotesButton.click()
 
   await expect.poll(() => openedLinks(electronApp)).toEqual([{ kind: 'releases', url: `${REPOSITORY}/releases` }])
 })
 
-test('ouvre la liste des logiciels tiers sur GitHub', async ({ electronApp, page, header, settingsPage }) => {
+test('ouvre la liste des logiciels tiers sur GitHub', async ({ electronApp, header, settingsPage }) => {
   await header.goSettings()
   await settingsPage.openNoticesButton.click()
 
@@ -78,7 +76,7 @@ test.describe('mise à jour automatique', () => {
     await expect(settingsPage.autoUpdateSwitch).not.toBeChecked()
   })
 
-  test('désactivée : la recherche reste possible à la demande', async ({ electronApp, page, header, settingsPage }) => {
+  test('désactivée : la recherche reste possible à la demande', async ({ electronApp, header, settingsPage }) => {
     await header.goSettings()
     await settingsPage.autoUpdateSwitch.click()
     await setUpdateStatus(electronApp, { state: 'idle' })
@@ -94,7 +92,7 @@ test.describe('mise à jour automatique', () => {
     await expect(settingsPage.checkUpdateButton).toBeDisabled()
   })
 
-  test('affiche l’avancement du téléchargement', async ({ electronApp, page, header, settingsPage }) => {
+  test('affiche l’avancement du téléchargement', async ({ electronApp, header, settingsPage }) => {
     await header.goSettings()
     await setUpdateStatus(electronApp, { state: 'downloading', version: '9.9.9', percent: 42 })
 
@@ -102,7 +100,7 @@ test.describe('mise à jour automatique', () => {
     await expect(settingsPage.checkUpdateButton).toBeDisabled()
   })
 
-  test('recherche possible une fois à jour', async ({ electronApp, page, header, settingsPage }) => {
+  test('recherche possible une fois à jour', async ({ electronApp, header, settingsPage }) => {
     await header.goSettings()
     await setUpdateStatus(electronApp, { state: 'up-to-date' })
 
@@ -121,7 +119,7 @@ test.describe('mise à jour automatique', () => {
     await expect.poll(() => installRequested(electronApp)).toBe(true)
   })
 
-  test('propose le redémarrage dans les Paramètres', async ({ electronApp, page, header, settingsPage }) => {
+  test('propose le redémarrage dans les Paramètres', async ({ electronApp, header, settingsPage }) => {
     await header.goSettings()
     await setUpdateStatus(electronApp, { state: 'downloaded', version: '9.9.9' })
 

@@ -1,4 +1,3 @@
-import type { APIRequestContext } from '@playwright/test'
 import { test, expect } from '../../fixtures/test'
 import type { ElectronApplication } from 'playwright'
 import { API } from '../../helpers/api.helper'
@@ -352,7 +351,7 @@ test.describe('Génération', () => {
     expect(await runRecurrences(page.request, plusMinutes(localDate(3), 1))).toMatchObject({ created: 0 })
   })
 
-  test("unicité : deux passages simultanés ne créent qu'une occurrence", async ({ electronApp, page }) => {
+  test("unicité : deux passages simultanés ne créent qu'une occurrence", async ({ page }) => {
     const origin = await createRecurringTask(page.request, {
       title: 'Unique',
       startDate: localDate(1),

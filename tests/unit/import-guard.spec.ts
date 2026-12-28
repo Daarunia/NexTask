@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
-import { forbiddenMainImports, LOCAL_ONLY_MAIN_MODULES } from '../../scripts/private/import-guard.js'
+import { forbiddenMainImports, LOCAL_ONLY_MAIN_MODULES } from '../../scripts/private/import-guard.ts'
 
 /**
  * Garde-fou des imports du main (pre-commit) : NexTask Client ne doit charger

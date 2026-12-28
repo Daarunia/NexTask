@@ -10,7 +10,11 @@ import {
   RECURRENCE_LEAD_DAYS_MAX,
 } from '@core/shared/recurrence.constants'
 import { startOfLocalDay } from '@core/shared/recurrence.helper'
+import { TASK_VERSION_MAX_LENGTH } from '@core/shared/settings.constants'
 import { CHECKLIST_ITEM_MAX_LENGTH, CHECKLIST_MAX_ITEMS } from '@core/shared/checklist.constants'
+import { TASK_PRIORITIES } from '@core/shared/task.constants'
+import { dayKey } from '@core/shared/day.helper'
+import { isDueBeforeStart } from '@core/shared/dueDate.helper'
 import { t } from '../i18n'
 
 // Messages d'erreur traduits à la validation (fonctions), dans la langue active à ce moment
@@ -94,6 +98,17 @@ function checkRecurrence(values: { startDate: Date | null; recurrence: Recurrenc
 }
 
 /**
+ * Contrôle de l'échéance, qui ne peut pas précéder le jour de début. L'erreur est
+ * rattachée au champ `dueDate`.
+ * @param values Valeurs du formulaire
+ * @param ctx Contexte zod
+ */
+function checkDueDate(values: { startDate: Date | null; dueDate: Date | null }, ctx: z.RefinementCtx) {
+  if (!isDueBeforeStart(values.startDate, values.dueDate && dayKey(values.dueDate))) return
+  ctx.addIssue({ code: 'custom', path: ['dueDate'], message: t('task.validation.dueBeforeStart') })
+}
+
+/**
  * Tags choisis dans le formulaire (cf. TagSelection). Le sélecteur crée les
  * tags immédiatement, chaque tag a donc un `id` (sans `id`, tag à créer).
  * Chaque nom est nettoyé (trim) puis doit faire de 1 à 30 caractères, comme
@@ -139,8 +154,10 @@ const checklistItemsSchema = z
  * Règles de validation du formulaire de tâche (KanbanTaskDialog).
  *
  * Le titre est nettoyé (trim) avant contrôle, donc un titre composé uniquement
- * d'espaces est refusé, et la valeur enregistrée est la version nettoyée.
- * Une tâche répétée doit avoir une date de début (cf. checkRecurrence).
+ * d'espaces est refusé, et la valeur enregistrée est la version nettoyée. La
+ * version, choisie dans les paramètres ou saisie librement, est nettoyée de même.
+ * Une tâche répétée doit avoir une date de début (cf. checkRecurrence), et
+ * l'échéance ne la précède pas (cf. checkDueDate).
  */
 export const taskFormSchema = z
   .object({
@@ -152,15 +169,24 @@ export const taskFormSchema = z
     description: z.string(),
     version: z
       .string({ error: () => t('task.validation.versionRequired') })
-      .min(1, { error: () => t('task.validation.versionRequired') }),
+      .trim()
+      .min(1, { error: () => t('task.validation.versionRequired') })
+      .max(TASK_VERSION_MAX_LENGTH, {
+        error: () => t('task.validation.versionTooLong', { max: TASK_VERSION_MAX_LENGTH }),
+      }),
+    priority: z.enum(TASK_PRIORITIES),
     startDate: z.date().nullable(),
+    dueDate: z.date().nullable(), // jour, heure ignorée
     tags: tagSelectionsSchema,
     checklistItems: checklistItemsSchema,
     recurrence: recurrenceFieldsSchema,
     // « Appliquer aux prochaines occurrences » (modification d'une occurrence)
     applyToSeries: z.boolean().default(true),
   })
-  .superRefine(checkRecurrence)
+  .superRefine((values, ctx) => {
+    checkRecurrence(values, ctx)
+    checkDueDate(values, ctx)
+  })
 
 /** Valeurs du formulaire de tâche, une fois validées. */
 export type TaskFormValues = z.infer<typeof taskFormSchema>

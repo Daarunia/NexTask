@@ -25,6 +25,7 @@ export const zh: CoreMessages = {
     duplicateTagName: '多个标签名为“{name}”',
     duplicateTask: '任务 {id} 出现多次',
     duplicateRecurrence: '系列 {id} 出现多次',
+    duplicateNote: '笔记 {id} 出现多次',
     duplicateBoard: '看板 {id} 出现多次',
     duplicateBoardName: '多个看板名为“{name}”',
     stageUnknownBoard: '列 {id} 引用了文件中不存在的看板',
@@ -39,6 +40,7 @@ export const zh: CoreMessages = {
     templateChecklistClamped: '模板“{name}”已缩减为最多 {maxItems} 项，每项最多 {maxLength} 个字符',
     templateNameTruncated: '模板名称已缩短为 {maxLength} 个字符（“{name}”）',
     duplicateTemplateName: '多个模板名为“{name}”，仅导入第一个',
+    duplicateSavedFilterName: '多个已保存的筛选名为“{name}”，仅导入第一个',
     documentFileMissing: '任务 {id} 的文档“{name}”不在文件中，未导入',
   },
 }

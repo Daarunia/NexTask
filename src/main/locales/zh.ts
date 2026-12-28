@@ -14,6 +14,7 @@ export const zh: MainMessages = {
     title: { one: '待开始的任务（{count}）', other: '待开始的任务（{count}）' },
     more: { one: '… 还有 {count} 个', other: '… 还有 {count} 个' },
     dismiss: '关闭',
+    snooze: { tenMinutes: '+10 分钟', oneHour: '+1 小时', tomorrow: '明天' },
   },
   startup: {
     errorTitle: 'NexTask 无法启动',

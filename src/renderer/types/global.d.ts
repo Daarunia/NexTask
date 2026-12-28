@@ -17,7 +17,7 @@ declare global {
     edition: Edition
     capabilities: EditionCapabilities
     status: ServerStatus // état au chargement de la fenêtre
-    headers: () => Record<string, string> // jeton de NexTask Client
+    headers: () => Record<string, string> // jeton de l'API locale ou du serveur
     check: () => Promise<ServerStatus> // nouvel essai, fenêtres rechargées si le serveur revient
     connect: (url: string, token: string) => Promise<ServerConnectResult> // fenêtres rechargées si connecté
     disconnect: () => Promise<void> // jeton oublié, fenêtres rechargées
@@ -34,6 +34,11 @@ declare global {
   var appLocale: {
     getState: () => Promise<LocaleState>
     onChanged: (callback: (state: LocaleState) => void) => () => void // renvoie le désabonnement
+  }
+
+  // Fenêtre masquée : le main demande si elle peut être fermée sans rien perdre
+  var appWindow: {
+    onIdleCheck: (isIdle: () => boolean) => () => void // renvoie le désabonnement
   }
 
   // Export et import des données, fichier choisi dans une boîte de dialogue native
@@ -68,6 +73,12 @@ declare global {
     useDefault: () => Promise<DatabaseLocationResult> // revient à l'emplacement par défaut
   }
 
+  // Lancement en cours de l'app
+  var appLaunch: {
+    getHardwareAcceleration: () => Promise<boolean> // valeur du paramètre au lancement
+    relaunch: () => Promise<void> // redémarre l'app peu après la réponse
+  }
+
   // Section « À propos » : version de l'app et liens ouverts dans le navigateur
   var about: {
     getVersion: () => Promise<string>
@@ -90,6 +101,7 @@ declare global {
 
   // Rappels : tâche à ouvrir après un clic sur sa notification
   var notifications: {
+    takePendingTask: () => Promise<number | null> // tâche cliquée avant le montage de la page
     onOpenTask: (callback: (taskId: number) => void) => () => void // renvoie le désabonnement
   }
 

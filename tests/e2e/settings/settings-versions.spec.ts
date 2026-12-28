@@ -31,7 +31,7 @@ test.describe('Versions de tâche', () => {
     await taskBoard.createTask('A faire', { title: 'Tâche 2.0', version: '2.0.0' })
 
     await taskBoard.openEditDialog('Tâche 2.0')
-    await expect(taskBoard.versionSelect).toContainText('2.0.0')
+    await expect(taskBoard.versionInput).toHaveValue('2.0.0')
   })
 
   test('refuse une version vide ou déjà proposée', async ({ header, settingsPage }) => {
@@ -52,7 +52,7 @@ test.describe('Versions de tâche', () => {
 
     await header.goHome()
     await taskBoard.openCreateDialog('A faire')
-    await expect(taskBoard.versionSelect).toContainText('1.4.4')
+    await expect(taskBoard.versionInput).toHaveValue('1.4.4')
   })
 
   test('retirer la version par défaut reporte le défaut sur la dernière version', async ({ header, settingsPage }) => {
@@ -80,7 +80,7 @@ test.describe('Versions de tâche', () => {
 
     await header.goHome()
     await taskBoard.openEditDialog('Ancienne version')
-    await expect(taskBoard.versionSelect).toContainText('1.4.4')
+    await expect(taskBoard.versionInput).toHaveValue('1.4.4')
   })
 
   test('les versions sont conservées après un rechargement', async ({ page, header, settingsPage }) => {

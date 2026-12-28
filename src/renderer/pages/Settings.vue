@@ -3,13 +3,37 @@
     <div class="mx-auto flex max-w-4xl gap-8 px-8 py-6">
       <!-- Sommaire collant, masqué sur fenêtre étroite -->
       <SettingsNav
-        :sections="navSections"
+        :sections="visibleNavSections"
         :container="root"
         class="sticky top-6 hidden w-56 shrink-0 self-start md:block"
       />
 
       <div class="flex min-w-0 flex-1 flex-col gap-6">
         <h1 class="text-2xl">{{ t('settings.title') }}</h1>
+
+        <!-- Recherche sur les titres, libellés et descriptions des réglages -->
+        <IconField>
+          <InputIcon class="pi pi-search" />
+          <InputText
+            ref="searchInput"
+            v-model="search"
+            data-testid="settings-search"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            :placeholder="t('settings.search.placeholder')"
+            :aria-label="t('settings.search.placeholder')"
+            class="w-full"
+          />
+        </IconField>
+        <p
+          v-if="!visibleNavSections.length"
+          data-testid="settings-search-empty"
+          class="text-sm"
+          style="color: var(--p-text-muted-color)"
+        >
+          {{ t('settings.search.noMatch') }}
+        </p>
 
         <!-- Une section par famille de réglages -->
         <SettingsSection
@@ -260,6 +284,9 @@
               :allowEmpty="false"
             />
           </SettingsRow>
+
+          <!-- Appliquée au lancement : la ligne propose de redémarrer si besoin -->
+          <HardwareAccelerationSetting />
         </SettingsSection>
 
         <SettingsSection :title="t('settings.data.title')" id="settings-section-data" testId="settings-data">
@@ -389,6 +416,9 @@
 import { computed, onMounted, ref, type WritableComputedRef } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
+import IconField from 'primevue/iconfield'
+import InputIcon from 'primevue/inputicon'
+import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'
 import SelectButton from 'primevue/selectbutton'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -400,12 +430,15 @@ import RecurrencesSetting from '../components/settings/RecurrencesSetting.vue'
 import DatabaseLocationSetting from '../components/settings/DatabaseLocationSetting.vue'
 import ServerSetting from '../components/settings/ServerSetting.vue'
 import DocumentsSetting from '../components/settings/DocumentsSetting.vue'
+import HardwareAccelerationSetting from '../components/settings/HardwareAccelerationSetting.vue'
 import DataTransferSetting from '../components/settings/DataTransferSetting.vue'
 import ResetSettingsSetting from '../components/settings/ResetSettingsSetting.vue'
 import AboutSection from '../components/settings/AboutSection.vue'
 import ShortcutsSection from '../components/settings/ShortcutsSection.vue'
 import McpSection from '../components/settings/McpSection.vue'
 import SettingsNav, { type SettingsNavSection } from '../components/settings/SettingsNav.vue'
+import { provideSettingsSearch } from '../utils/settingsSearch.helper'
+import { useSearchShortcut } from '../utils/searchShortcut.helper'
 import PrimaryColorPicker from '../components/PrimaryColorPicker.vue'
 import { useSettingsStore } from '../stores/Settings'
 import { useErrorToast } from '../utils/toast.helper'
@@ -436,12 +469,12 @@ const { t } = useI18n()
 // Conteneur qui défile, suivi par le sommaire
 const root = ref<HTMLElement | null>(null)
 
-// Entrées du sommaire, dans l'ordre des sections de la page. Libellés et
-// options calculés pour suivre la langue de l'interface.
 // Fonctions de l'édition : emplacement de la base, dossier des données et accès
 // MCP en local, serveur dans NexTask Client
 const capabilities = globalThis.server.capabilities
 
+// Entrées du sommaire, dans l'ordre des sections de la page. Libellés et
+// options calculés pour suivre la langue de l'interface.
 const navSections = computed<SettingsNavSection[]>(() => [
   { id: 'settings-section-appearance', label: t('settings.appearance.title'), icon: 'pi-palette' },
   { id: 'settings-section-tasks', label: t('settings.tasks.title'), icon: 'pi-check-square' },
@@ -455,6 +488,17 @@ const navSections = computed<SettingsNavSection[]>(() => [
   { id: 'settings-section-shortcuts', label: t('settings.shortcuts.title'), icon: 'pi-th-large' },
   { id: 'settings-section-about', label: t('settings.about.navLabel'), icon: 'pi-info-circle' },
 ])
+
+// Recherche dans les réglages, appliquée par chaque section et chaque ligne
+const search = ref('')
+const sectionVisible = provideSettingsSearch(search)
+
+// Sommaire réduit aux sections qui correspondent à la recherche
+const visibleNavSections = computed(() => navSections.value.filter((section) => sectionVisible(section.id)))
+
+// Champ de recherche (InputText, dont l'élément racine est l'input), focalisé par Ctrl+F
+const searchInput = ref<{ $el: HTMLInputElement } | null>(null)
+useSearchShortcut(() => searchInput.value?.$el)
 
 // « Système » précise la langue qu'il donne sur ce poste, les autres sont
 // écrites dans leur propre langue
@@ -573,7 +617,7 @@ const quickAddDescription = computed(() => {
 
 /** Ouvre la page des tâches archivées. */
 function openArchives() {
-  router.push({ name: 'Archives' })
+  void router.push({ name: 'Archives' })
 }
 
 /**

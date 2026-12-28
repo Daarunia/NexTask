@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { test as setup } from '@playwright/test'
 import pc from 'picocolors'
-import { compileMain } from '../scripts/server-utils.js'
+import { compileMain } from '../scripts/server-utils.ts'
 import { IS_REMOTE } from './helpers/api.helper'
 import { docker, REMOTE_IMAGE, removeRemoteContainers } from './helpers/remote.helper'
 

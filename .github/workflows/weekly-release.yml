@@ -1,0 +1,111 @@
+# Release patch hebdomadaire des montées de version de Dependabot. Chaque lundi, si tous les
+# commits de main depuis la dernière release sont des bumps de dépendances et que la CI de main
+# est verte, pose le commit « chore: release X.Y.Z » et le tag vX.Y.Z, qui lance release.yml
+# (tests puis publication). develop doit ensuite récupérer main (git merge origin/main), ce que
+# npm run release exige avant une release manuelle.
+#
+# Pousse avec le jeton d'une GitHub App (variable RELEASE_APP_ID, secret RELEASE_APP_PRIVATE_KEY) :
+# un push fait avec GITHUB_TOKEN ne déclencherait pas release.yml, et l'App doit figurer dans
+# les contournements du ruleset de main pour y pousser le commit de release.
+name: Weekly release
+
+on:
+  schedule:
+    # Lundi 5 h 17 UTC (6 h 17 à Paris l'hiver, 7 h 17 l'été). Hors de l'heure pile, où GitHub
+    # retarde ou abandonne le plus souvent les exécutions planifiées.
+    - cron: '17 5 * * 1'
+  # Lancement manuel, à blanc par défaut : décision et version affichées, rien de poussé
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: 'À blanc (rien de poussé)'
+        type: boolean
+        default: true
+
+# Une seule release hebdomadaire à la fois
+concurrency:
+  group: weekly-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+      # Historique complet et tags pour retrouver la dernière release. Le jeton de l'App reste
+      # dans la config git du checkout : c'est lui qui pousse le commit et le tag.
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
+
+      # Aucune dépendance à installer : les scripts n'utilisent que Node et git
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Check unreleased commits
+        id: commits
+        run: node scripts/weekly-release-check.ts
+
+      # Pas de release d'un commit dont la CI (format, build de l'installateur, E2E) n'a pas réussi.
+      # Un push sur main ne lance pas tests.yml : la CI du commit est celle de la PR dont il est
+      # le commit de fusion, ou un lancement manuel de tests.yml sur main.
+      - name: Check CI of main
+        id: ci
+        if: steps.commits.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git rev-parse HEAD)
+          passed_on() {
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?head_sha=$1" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success")] | length'
+          }
+          PR_HEAD=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq "[.[] | select(.merge_commit_sha == \"$SHA\") | .head.sha][0] // empty")
+          if [ "$(passed_on "$SHA")" -gt 0 ]; then
+            echo "CI réussie sur $SHA."
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$PR_HEAD" ] && [ "$(passed_on "$PR_HEAD")" -gt 0 ]; then
+            echo "CI réussie sur $PR_HEAD, tête de la PR fusionnée en $SHA."
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Pas de CI réussie sur $SHA, release reportée à la semaine prochaine."
+            echo "passed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Commit au nom du bot de l'App, dont l'id donne l'adresse noreply
+      - name: Configure git identity
+        if: steps.ci.outputs.passed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
+        run: |
+          USER_ID=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
+
+      - name: Release patch
+        if: steps.ci.outputs.passed == 'true' && !inputs.dry-run
+        run: node scripts/bump-version.ts patch --tag --yes
+
+      - name: Dry run
+        if: steps.ci.outputs.passed == 'true' && inputs.dry-run
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "À blanc : release patch depuis $VERSION, rien de poussé."

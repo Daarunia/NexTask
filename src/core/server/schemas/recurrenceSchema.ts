@@ -8,6 +8,7 @@ import {
   RECURRENCE_LEAD_DAYS_MAX,
   RECURRENCE_STATUSES,
 } from '../../shared/recurrence.constants.js'
+import { TASK_PRIORITIES } from '../../shared/task.constants.js'
 
 // Date optionnelle (null = absente)
 const nullableDate = { type: ['string', 'null'], format: 'date-time' }
@@ -138,6 +139,11 @@ export const exportedRecurrenceSchema = {
     title: { type: 'string' },
     description: { type: 'string' },
     version: { type: 'string' },
+    // Absente des exports antérieurs aux priorités (aucune à l'import)
+    priority: { type: 'string', enum: [...TASK_PRIORITIES] },
+    // Écart entre le début et l'échéance, en jours, absent des exports antérieurs aux
+    // échéances (aucune à l'import). Borné à l'étendue des dates représentables
+    dueOffsetDays: { type: ['integer', 'null'], minimum: 0, maximum: 3_660_000 },
     // null si la colonne du modèle a été supprimée (première colonne utilisée)
     stageId: { type: ['integer', 'null'] },
     // Tableau des occurrences, absent des exports antérieurs aux tableaux, null si le

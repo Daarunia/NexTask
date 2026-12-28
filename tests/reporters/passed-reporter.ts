@@ -1,3 +1,4 @@
+import { stripVTControlCharacters } from 'node:util'
 import path from 'node:path'
 import type {
   FullConfig,
@@ -115,7 +116,7 @@ ${red(indent(error.message ?? error.value ?? 'Erreur inconnue'))}
  * arrivent colorées : couleurs retirées hors terminal (sortie redirigée).
  */
 function indent(text: string): string {
-  const plain = useColors ? text : text.replace(/\u001B\[[0-9;]*m/g, '')
+  const plain = useColors ? text : stripVTControlCharacters(text)
   return plain
     .split('\n')
     .map((line) => `    ${line}`)

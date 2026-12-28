@@ -57,9 +57,9 @@ export default defineConfig({
   workers: isRemote ? Math.min(REMOTE_MAX_WORKERS, machineWorkers()) : machineWorkers(),
   // Un seul serveur pour le renderer de toutes les instances, démarré avant les
   // tests et arrêté après. Il sert le renderer construit par le projet « setup »
-  // (cf. scripts/test-renderer.js), jamais le serveur Vite du dev.
+  // (cf. scripts/test-renderer.ts), jamais le serveur Vite du dev.
   webServer: {
-    command: `node scripts/test-renderer.js ${TEST_RENDERER_PORT}`,
+    command: `node scripts/test-renderer.ts ${TEST_RENDERER_PORT}`,
     url: `http://localhost:${TEST_RENDERER_PORT}/__ready`,
     reuseExistingServer: false,
   },

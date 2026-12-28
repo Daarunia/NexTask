@@ -1,9 +1,10 @@
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { Readable } from 'node:stream'
+import type { FastifyInstance, FastifyReply } from 'fastify'
 import type { Prisma } from '../../prisma/generated/prisma/client.js'
 import { prisma } from '../prismaClient.js'
-import { idParam } from '../schemas/common.js'
+import { idParam, type IdParams } from '../schemas/common.js'
 import { documentErrorResponse, documentUsageSchema, sha256Param, storedFileSchema } from '../schemas/documentSchema.js'
 import { taskSchema } from '../schemas/taskSchema.js'
 import { taskInclude } from '../helpers/task.helper.js'
@@ -23,16 +24,24 @@ import {
   sanitizeDocumentName,
   uniqueDocumentName,
 } from '../../shared/document.helper.js'
-import { settings } from '../../settings.js'
+import { appSettings } from '../../runtime.js'
 import Logger from '../../logger.js'
 import { FILE_RATE_LIMIT_MAX, RATE_LIMIT_WINDOW } from '../helpers/rateLimit.helper.js'
 
 // Délai des transactions d'ajout, celui par défaut (5 s) pouvant manquer sur un lecteur réseau
 const TRANSACTION_TIMEOUT_MS = 30_000
 
-/** Réponses d'erreur d'une route, toutes de la même forme. */
-function errorResponses(...statuses: number[]) {
-  return Object.fromEntries(statuses.map((status) => [status, documentErrorResponse]))
+/**
+ * Réponses d'une route : celles du succès, puis les erreurs, toutes de la même
+ * forme. Typées par code quelconque, le statut d'un refus n'étant connu qu'à
+ * l'exécution : un objet étalé dans un littéral perdrait sa signature d'index,
+ * et `reply.code` n'accepterait plus que le code du succès.
+ *
+ * @param success Réponses du succès, par code
+ * @param errors Codes des erreurs possibles
+ */
+function routeResponses(success: Record<number, object>, ...errors: number[]): Record<number, object> {
+  return { ...success, ...Object.fromEntries(errors.map((status) => [status, documentErrorResponse])) }
 }
 
 /** Réponse de refus, à renvoyer telle quelle par une route. */
@@ -46,8 +55,8 @@ interface DocumentError {
  */
 function documentLimits(): DocumentLimits {
   return {
-    maxSizeMb: settings().documentMaxSizeMb,
-    maxPerTask: settings().documentMaxPerTask,
+    maxSizeMb: appSettings.get('documentMaxSizeMb'),
+    maxPerTask: appSettings.get('documentMaxPerTask'),
   }
 }
 
@@ -89,7 +98,7 @@ function writeError(error: unknown): DocumentError {
  * @param body Corps de la requête
  * @param refusal Refus à renvoyer
  */
-function refuse(reply: any, body: unknown, refusal: DocumentError) {
+function refuse(reply: FastifyReply, body: unknown, refusal: DocumentError) {
   if (body instanceof Readable) body.resume()
   reply.code(refusal.status)
   return refusal.body
@@ -143,9 +152,9 @@ async function attachDocument(
  * - PUT    /documents/files/:sha256   → Dépose un contenu (import)
  * - DELETE /documents/files/:sha256   → Retire un contenu déposé que rien ne référence (import refusé)
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function documentRoutes(fastify) {
+export default async function documentRoutes(fastify: FastifyInstance) {
   // Local à ce plugin. Le flux est passé tel quel : Fastify n'applique alors pas
   // `bodyLimit`, c'est writeDocumentFile qui borne la taille. Ce type déclenche
   // une requête préalable CORS, refusée à toute page web tierce. C'est pourquoi
@@ -166,7 +175,7 @@ export default async function documentRoutes(fastify) {
    *   413 si le fichier est trop volumineux, 415 si le corps n'est pas binaire,
    *   503 si le dossier est inaccessible, 507 si le disque est plein
    */
-  fastify.post(
+  fastify.post<{ Params: IdParams }>(
     '/tasks/:id/documents',
     {
       config: { rateLimit: { max: FILE_RATE_LIMIT_MAX, timeWindow: RATE_LIMIT_WINDOW } },
@@ -175,7 +184,7 @@ export default async function documentRoutes(fastify) {
         tags: ['Document'],
         params: idParam,
         querystring: { type: 'object', properties: { name: { type: 'string' } } },
-        response: { 200: taskSchema, ...errorResponses(400, 404, 409, 413, 415, 503, 507) },
+        response: routeResponses({ 200: taskSchema }, 400, 404, 409, 413, 415, 503, 507),
       },
     },
     async (req, reply) => {
@@ -280,7 +289,7 @@ export default async function documentRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns Le contenu, 404 si le document n'existe plus ou si son fichier est absent du disque
    */
-  fastify.get(
+  fastify.get<{ Params: IdParams }>(
     '/documents/:id/content',
     {
       config: { rateLimit: { max: FILE_RATE_LIMIT_MAX, timeWindow: RATE_LIMIT_WINDOW } },
@@ -289,7 +298,7 @@ export default async function documentRoutes(fastify) {
         tags: ['Document'],
         params: idParam,
         // Pas de schéma 200 : il ferait passer le flux dans le sérialiseur
-        response: errorResponses(404),
+        response: routeResponses({}, 404),
       },
     },
     async (req, reply) => {
@@ -325,7 +334,7 @@ export default async function documentRoutes(fastify) {
    * @param {import('fastify').FastifyReply} reply - Réponse Fastify
    * @returns {Promise<Object>} La tâche à jour, 404 si le document n'existe plus
    */
-  fastify.delete(
+  fastify.delete<{ Params: IdParams }>(
     '/documents/:id',
     {
       config: { rateLimit: { max: FILE_RATE_LIMIT_MAX, timeWindow: RATE_LIMIT_WINDOW } },
@@ -333,7 +342,7 @@ export default async function documentRoutes(fastify) {
         description: 'Supprime un document',
         tags: ['Document'],
         params: idParam,
-        response: { 200: taskSchema, ...errorResponses(404) },
+        response: routeResponses({ 200: taskSchema }, 404),
       },
     },
     async (req, reply) => {
@@ -371,7 +380,7 @@ export default async function documentRoutes(fastify) {
         description: 'Contenu désigné par son empreinte',
         tags: ['Document'],
         params: sha256Param,
-        response: errorResponses(404),
+        response: routeResponses({}, 404),
       },
     },
     async (req, reply) => {
@@ -408,7 +417,7 @@ export default async function documentRoutes(fastify) {
         description: 'Dépose un contenu désigné par son empreinte',
         tags: ['Document'],
         params: sha256Param,
-        response: { 200: storedFileSchema, ...errorResponses(400, 413, 415, 422, 503, 507) },
+        response: routeResponses({ 200: storedFileSchema }, 400, 413, 415, 422, 503, 507),
       },
     },
     async (req, reply) => {
@@ -451,10 +460,7 @@ export default async function documentRoutes(fastify) {
         description: 'Retire un contenu que rien ne référence',
         tags: ['Document'],
         params: sha256Param,
-        response: {
-          200: { type: 'object', properties: { message: { type: 'string' } } },
-          ...errorResponses(409),
-        },
+        response: routeResponses({ 200: { type: 'object', properties: { message: { type: 'string' } } } }, 409),
       },
     },
     async (req, reply) => {

@@ -53,9 +53,8 @@ async function switchToEnglish(
 /**
  * Ouvre la fenêtre d'ajout rapide, comme le raccourci global.
  * @param electronApp App Electron lancée
- * @param page Fenêtre principale
  */
-async function openQuickAdd(electronApp: ElectronApplication, page: Page): Promise<Page> {
+async function openQuickAdd(electronApp: ElectronApplication): Promise<Page> {
   const [win] = await Promise.all([electronApp.waitForEvent('window'), desktop(electronApp, 'openQuickAdd')])
   await expect(win.getByTestId('quick-add-title')).toBeVisible()
   return win
@@ -133,7 +132,7 @@ test('le choix est conservé après un rechargement, et revient au français', a
 test("la fenêtre d'ajout rapide suit la langue choisie", async ({ page, electronApp, header, settingsPage }) => {
   await switchToEnglish(page, settingsPage, header)
 
-  const win = await openQuickAdd(electronApp, page)
+  const win = await openQuickAdd(electronApp)
   await expect(win.getByTestId('quick-add-title')).toHaveAttribute('placeholder', 'New task…')
   await expect(win.locator('html')).toHaveAttribute('lang', 'en')
 })

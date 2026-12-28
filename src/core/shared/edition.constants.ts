@@ -6,7 +6,7 @@
  * - `client` : NexTask Client, sans API ni base, branché sur un serveur NexTask
  *   (src/server) par son adresse et son jeton.
  *
- * L'édition est fixée à la compilation (cf. scripts/private/edition.js).
+ * L'édition est fixée à la compilation (cf. scripts/private/edition.ts).
  */
 
 /** Éditions de l'app desktop. */

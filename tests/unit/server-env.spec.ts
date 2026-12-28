@@ -1,7 +1,8 @@
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { localeFromAcceptLanguage, readServerEnv, ServerEnvError, TOKEN_MIN_LENGTH } from '../../src/server/env'
-import { createTokenCheck, requestPath } from '../../src/server/auth'
+import { requestPath } from '../../src/server/auth'
+import { createTokenCheck } from '@core/server/helpers/auth.helper'
 import { formatLogLine } from '../../src/server/logger'
 
 const TOKEN = 'a'.repeat(TOKEN_MIN_LENGTH)

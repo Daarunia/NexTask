@@ -1,5 +1,5 @@
 import Logger, { setLogger } from '../core/logger.js'
-import { config } from '../core/config.js'
+import { coreRuntime } from '../core/runtime.js'
 import { releaseLock } from '../core/database/lock.js'
 import { startServer } from '../core/server/index.js'
 import { prisma } from '../core/server/prismaClient.js'
@@ -38,7 +38,7 @@ async function start(): Promise<void> {
   await prepareDatabase(env)
 
   const fastify = await startServer({ ...serverBuildOptions(env), port: env.port, host: env.host })
-  Logger.info(`NexTask ${config().appVersion} à l'écoute sur ${env.host}:${env.port}, données dans ${env.dataDir}`)
+  Logger.info(`NexTask ${coreRuntime().appVersion} à l'écoute sur ${env.host}:${env.port}, données dans ${env.dataDir}`)
 
   // Arrêtés en mode test : les tests déclenchent récurrences, purge et
   // sauvegardes par les routes /test/run-*, à des dates choisies
@@ -59,7 +59,7 @@ async function start(): Promise<void> {
       await fastify.close()
       await prisma.$disconnect()
     } finally {
-      releaseLock(config().dbPath)
+      releaseLock(coreRuntime().paths.database)
     }
   }
 

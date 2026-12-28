@@ -116,7 +116,7 @@ export function registerDocumentTools(server: McpServer, { api }: ToolContext): 
       title: 'Attach note',
       description:
         'Attach a Markdown note to a task as a document, for content too long for the description (meeting notes, ' +
-        'research, drafts). `.md` is added to a name without extension.',
+        'research, drafts). `.md` is added to a name without extension. For a note of the Notes page, use create_note.',
       inputSchema: z.object({
         taskId: z.number().int().describe('Task id'),
         name: z.string().min(1).describe('File name'),

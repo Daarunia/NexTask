@@ -4,17 +4,17 @@ import { AsyncLocalStorage } from 'node:async_hooks'
 import { fileURLToPath } from 'node:url'
 import type { FastifyInstance } from 'fastify'
 import Logger from '../core/logger.js'
-import { config, initCore } from '../core/config.js'
-import { setSettingsProvider } from '../core/settings.js'
+import { configureCore, coreRuntime } from '../core/runtime.js'
 import { setLocaleProvider } from '../core/i18n.js'
 import { setupDatabase } from '../core/database/setupDatabase.js'
 import { applySeeds } from '../core/database/seedDatabase.js'
 import { acquireLock, findForeignLock } from '../core/database/lock.js'
 import { dataSettings, loadDataSettings, resetDataSettings } from '../core/database/serverSettings.js'
 import { buildServer, type BuildOptions } from '../core/server/index.js'
+import { createTokenCheck } from '../core/server/helpers/auth.helper.js'
 import settingsRoutes from '../core/server/routes/settings.routes.js'
 import type { Locale } from '../core/shared/settings.constants.js'
-import { createTokenCheck, PUBLIC_PATHS, requestPath } from './auth.js'
+import { PUBLIC_PATHS, requestPath } from './auth.js'
 import { localeFromAcceptLanguage, ServerEnvError, type ServerEnv } from './env.js'
 
 /**
@@ -49,19 +49,22 @@ function readAppVersion(): string {
 export function initServerCore(env: ServerEnv): void {
   const prisma = path.join(ROOT, 'src', 'core', 'prisma')
 
-  initCore({
+  configureCore({
     appVersion: readAppVersion(),
     isDev: false,
     isTest: env.test,
-    dbPath: path.join(env.dataDir, DATABASE_FILE_NAME),
-    isCustomDb: false,
-    backupsPath: path.join(env.dataDir, 'backups'),
-    migrationsPath: path.join(prisma, 'migrations'),
-    seedsPath: path.join(prisma, 'seeds'),
+    paths: {
+      database: path.join(env.dataDir, DATABASE_FILE_NAME),
+      customDatabase: false,
+      migrations: path.join(prisma, 'migrations'),
+      seeds: path.join(prisma, 'seeds'),
+      backups: path.join(env.dataDir, 'backups'),
+    },
+    // Réglages « données » en base
+    settings: { get: (key) => dataSettings()[key], all: dataSettings },
+    // Documentation de l'API réservée au dev de l'app desktop
+    staticAsset: () => undefined,
   })
-
-  // Réglages « données » en base
-  setSettingsProvider(dataSettings)
 
   // Langue de la requête (Accept-Language), sinon celle du serveur (seeds, schedulers)
   setLocaleProvider(() => requestLocale.getStore() ?? env.locale)
@@ -94,7 +97,7 @@ export async function checkTestMode(env: ServerEnv): Promise<void> {
  * @param env Configuration du serveur
  */
 export async function prepareDatabase(env: ServerEnv): Promise<void> {
-  const { dbPath } = config()
+  const { database: dbPath } = coreRuntime().paths
   fs.mkdirSync(env.dataDir, { recursive: true })
 
   const lock = findForeignLock(dbPath)

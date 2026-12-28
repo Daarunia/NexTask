@@ -7,7 +7,7 @@ import { reportNetworkError, reportServerReachable, reportUnauthorized } from '.
 const baseUrl = globalThis.server.url
 
 /**
- * En-têtes de chaque requête : jeton de NexTask Client, et langue de
+ * En-têtes de chaque requête : jeton de l'API locale ou du serveur, et langue de
  * l'interface pour les textes produits par le serveur (colonnes par défaut,
  * motifs d'import). L'API locale suit la langue de l'interface sans eux.
  */
@@ -53,7 +53,18 @@ const axiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json' },
 })
 
+// Écritures en cours, y compris l'envoi d'un document dont le dialogue est refermé
+let pendingWrites = 0
+
+/** Vrai si une écriture attend encore la réponse du serveur. */
+export function hasPendingWrites(): boolean {
+  return pendingWrites > 0
+}
+
 async function request<T>(method: string, url: string, data?: unknown, options?: AxiosRequestConfig): Promise<T> {
+  const isWrite = method !== 'GET'
+  if (isWrite) pendingWrites++
+
   try {
     const response = await axiosInstance.request<T>({
       method,
@@ -64,9 +75,9 @@ async function request<T>(method: string, url: string, data?: unknown, options?:
     })
     reportServerReachable()
     return response.data
-  } catch (err: any) {
+  } catch (err) {
     // Axios error handling
-    if (err.response) {
+    if (axios.isAxiosError(err) && err.response) {
       // Jeton refusé (NexTask Client) : retour à l'écran de connexion
       if (err.response.status === 401) void reportUnauthorized()
       else reportServerReachable()
@@ -77,9 +88,11 @@ async function request<T>(method: string, url: string, data?: unknown, options?:
       )
     } else {
       // Pas de réponse : serveur injoignable (bandeau de NexTask Client)
-      if (err.request) reportNetworkError()
+      if (axios.isAxiosError(err) && err.request) reportNetworkError()
       throw err
     }
+  } finally {
+    if (isWrite) pendingWrites--
   }
 }
 

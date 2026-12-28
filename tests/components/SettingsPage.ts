@@ -10,6 +10,8 @@ export class SettingsPage {
   readonly page: Page
   readonly root: Locator
   readonly nav: Locator
+  readonly search: Locator
+  readonly searchEmpty: Locator
   readonly appearanceSection: Locator
   readonly languageSelect: Locator
   readonly modeSelect: Locator
@@ -32,6 +34,9 @@ export class SettingsPage {
   readonly quickAddSwitch: Locator
   readonly quickAddRow: Locator
   readonly windowModeSelect: Locator
+  readonly hardwareAccelerationRow: Locator
+  readonly hardwareAccelerationSwitch: Locator
+  readonly hardwareAccelerationRestartButton: Locator
   readonly tagList: Locator
   readonly tagItems: Locator
   readonly tagsEmpty: Locator
@@ -90,6 +95,10 @@ export class SettingsPage {
     // Sommaire des sections, à gauche de la page
     this.nav = this.root.getByTestId('settings-nav')
 
+    // Recherche dans les réglages, et message quand rien ne correspond
+    this.search = this.root.getByTestId('settings-search')
+    this.searchEmpty = this.root.getByTestId('settings-search-empty')
+
     // Section Apparence
     this.appearanceSection = this.root.getByTestId('settings-appearance')
     this.languageSelect = this.appearanceSection.getByTestId('setting-language')
@@ -123,6 +132,11 @@ export class SettingsPage {
 
     // Section Démarrage : fenêtre maximisée ou à sa dernière taille
     this.windowModeSelect = this.root.getByTestId('settings-window-mode')
+
+    // Section Démarrage : accélération matérielle, et redémarrage qui l'applique
+    this.hardwareAccelerationRow = this.root.getByTestId('settings-row-hardware-acceleration')
+    this.hardwareAccelerationSwitch = this.root.getByRole('switch', { name: 'Accélération matérielle' })
+    this.hardwareAccelerationRestartButton = this.root.getByTestId('btn-hardware-acceleration-restart')
 
     // Section Tags : liste des tags et leurs éditions
     this.tagList = this.root.getByTestId('settings-tag-list')
@@ -336,14 +350,25 @@ export class SettingsPage {
     await this.tagNameInput.press('Enter')
   }
 
+  /** Attend la fin du chargement des listes de la page (tags et récurrences), réussi ou non. */
+  async expectListsLoaded() {
+    for (const list of [this.tagList, this.recurrenceList]) {
+      await expect(list).toBeAttached()
+      await expect(list.getByRole('progressbar')).toHaveCount(0)
+    }
+  }
+
   /**
    * Ouvre une bulle (confirmation, palette) depuis son déclencheur, centré au
    * préalable dans la page. Les bulles PrimeVue se ferment dès que la page
    * défile : ouvertes près d'un bord, elles débordent de la fenêtre et
    * Playwright ferait défiler la page pour atteindre leurs boutons.
+   * Même effet si les tags ou les récurrences finissent de charger bulle ouverte :
+   * leur liste change de hauteur et décale la page. Ils sont donc attendus avant.
    * @param trigger Bouton qui ouvre la bulle
    */
   async openPopupFrom(trigger: Locator) {
+    await this.expectListsLoaded()
     await trigger.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await trigger.click()
   }

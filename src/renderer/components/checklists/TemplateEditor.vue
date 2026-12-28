@@ -1,5 +1,6 @@
 <template>
-  <section data-testid="template-editor" :data-template-id="template.id" class="tpl-editor">
+  <!-- data-autosave : la fenêtre masquée n'est libérée qu'une fois tout enregistré (cf. windowIdle.helper) -->
+  <section data-testid="template-editor" :data-template-id="template.id" :data-autosave="status" class="tpl-editor">
     <div class="tpl-editor-head">
       <input
         ref="nameInput"

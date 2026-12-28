@@ -2,6 +2,8 @@ import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/server'
 import { LABEL_MAX_LENGTH } from '../../../shared/validation.constants.js'
 import type { ChecklistItemInput } from '../../../shared/checklist.constants.js'
+import { TASK_PRIORITIES } from '../../../shared/task.constants.js'
+import { isDueDate } from '../../../shared/dueDate.helper.js'
 import { runTool, type ToolContext } from '../context.js'
 import { taskDetail, taskSummary } from '../format.js'
 import { firstStage, loadWorkspace, resolveBoard, resolveStage, ToolError, type Workspace } from '../resolve.js'
@@ -41,6 +43,18 @@ export function parseTaskDate(value: string): string {
     throw new ToolError(`Invalid date "${value}". Use YYYY-MM-DD, YYYY-MM-DDTHH:mm (local time) or ISO 8601.`)
   }
   return date.toISOString()
+}
+
+/**
+ * Échéance saisie par l'assistant, contrôlée ici pour un refus explicite.
+ *
+ * @param value Jour saisi
+ * @returns Le jour, tel que l'API l'attend
+ * @throws {ToolError} Jour illisible ou inexistant
+ */
+export function parseDueDate(value: string): string {
+  if (!isDueDate(value)) throw new ToolError(`Invalid dueDate "${value}". Use a real day as YYYY-MM-DD, without time.`)
+  return value
 }
 
 /**
@@ -101,6 +115,18 @@ function uniqueNames(names: readonly string[]): string[] {
 }
 
 /**
+ * Dates changées par un outil : null retire la date, une clé absente la garde.
+ *
+ * @param args Dates reçues
+ */
+function dateChanges(args: { date?: string | null; dueDate?: string | null }): Record<string, unknown> {
+  const changes: Record<string, unknown> = {}
+  if (args.date !== undefined) changes.startDate = args.date === null ? null : parseTaskDate(args.date)
+  if (args.dueDate !== undefined) changes.dueDate = args.dueDate === null ? null : parseDueDate(args.dueDate)
+  return changes
+}
+
+/**
  * Enregistre les outils d'écriture.
  *
  * @param server Serveur MCP
@@ -151,6 +177,11 @@ export function registerWriteTools(server: McpServer, { api }: ToolContext): voi
           .string()
           .optional()
           .describe('Planned date, with a reminder: YYYY-MM-DD (9:00), YYYY-MM-DDTHH:mm (local time) or ISO 8601'),
+        dueDate: z
+          .string()
+          .optional()
+          .describe('Deadline, YYYY-MM-DD without time, not before the day of `date`. No reminder'),
+        priority: z.enum(TASK_PRIORITIES).optional().describe('Default: none'),
         checklist: z.array(z.string().min(1)).optional().describe('Checklist items, unchecked'),
         checklistTemplate: refSchema.optional().describe('Checklist template name or id, items added first'),
       }),
@@ -182,6 +213,8 @@ export function registerWriteTools(server: McpServer, { api }: ToolContext): voi
           description: args.description ?? '',
           ...(args.tags ? { tags: uniqueNames(args.tags) } : {}),
           ...(args.date ? { startDate: parseTaskDate(args.date) } : {}),
+          ...(args.dueDate ? { dueDate: parseDueDate(args.dueDate) } : {}),
+          ...(args.priority ? { priority: args.priority } : {}),
           ...(items.length ? { checklistItems: items } : {}),
         })
         return taskDetail(task, workspace)
@@ -194,14 +227,17 @@ export function registerWriteTools(server: McpServer, { api }: ToolContext): voi
       title: 'Update task',
       description:
         'Change a task: title, description (replaced, or `appendToDescription` to add a paragraph at the end, e.g. ' +
-        'a journal entry), date (null removes it), tags (`tags` replaces them all, `addTags` / `removeTags` edit ' +
-        'them). Fields left out stay unchanged.',
+        'a journal entry), date (null removes it), dueDate (deadline, null removes it; to move `date` past it, send ' +
+        'both), priority (none removes it), tags (`tags` replaces them all, `addTags` / `removeTags` edit them). ' +
+        'Fields left out stay unchanged.',
       inputSchema: z.object({
         id: z.number().int().describe('Task id'),
         title: z.string().min(1).max(LABEL_MAX_LENGTH).optional(),
         description: z.string().optional().describe('New Markdown description, replaces the current one'),
         appendToDescription: z.string().min(1).optional().describe('Markdown added at the end of the description'),
         date: z.string().nullable().optional().describe('YYYY-MM-DD, YYYY-MM-DDTHH:mm, ISO 8601, or null'),
+        dueDate: z.string().nullable().optional().describe('YYYY-MM-DD without time, or null'),
+        priority: z.enum(TASK_PRIORITIES).optional(),
         tags: z.array(z.string().min(1)).optional().describe('Tag names, replace all tags'),
         addTags: z.array(z.string().min(1)).optional(),
         removeTags: z.array(z.string().min(1)).optional(),
@@ -222,7 +258,8 @@ export function registerWriteTools(server: McpServer, { api }: ToolContext): voi
           const base = current.description.trimEnd()
           body.description = base ? `${base}\n\n${args.appendToDescription}` : args.appendToDescription
         }
-        if (args.date !== undefined) body.startDate = args.date === null ? null : parseTaskDate(args.date)
+        Object.assign(body, dateChanges(args))
+        if (args.priority !== undefined) body.priority = args.priority
 
         if (args.tags || args.addTags || args.removeTags) {
           const removed = new Set((args.removeTags ?? []).map((name) => name.trim().toLowerCase()))

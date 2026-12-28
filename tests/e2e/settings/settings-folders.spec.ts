@@ -2,8 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from '../../fixtures/test'
 import type { ElectronApplication } from 'playwright'
-import type { APIRequestContext } from '@playwright/test'
-import { API, TEST_INDEX } from '../../helpers/api.helper'
+import { TEST_INDEX } from '../../helpers/api.helper'
 import { desktop } from '../../helpers/desktop.helper'
 import { testFileSuffix } from '@core/shared/test.constants'
 
@@ -22,14 +21,14 @@ function openedFolders(electronApp: ElectronApplication): Promise<{ kind: string
   return desktop(electronApp, 'openedFolders')
 }
 
-test('aucun dossier ouvert au départ', async ({ electronApp, page }) => {
+test('aucun dossier ouvert au départ', async ({ electronApp }) => {
   expect(await openedFolders(electronApp)).toEqual([])
 })
 
 test(
   'ouvre le dossier des données, qui contient la base',
   { tag: '@local' },
-  async ({ electronApp, page, header, settingsPage }) => {
+  async ({ electronApp, header, settingsPage }) => {
     await header.goSettings()
     await settingsPage.openDataFolderButton.click()
 
@@ -39,7 +38,7 @@ test(
   },
 )
 
-test('ouvre le dossier des journaux, créé au besoin', async ({ electronApp, page, header, settingsPage }) => {
+test('ouvre le dossier des journaux, créé au besoin', async ({ electronApp, header, settingsPage }) => {
   await header.goSettings()
   await settingsPage.openLogsFolderButton.click()
 

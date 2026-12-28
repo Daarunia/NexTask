@@ -1,3 +1,4 @@
+import type { FastifyInstance } from 'fastify'
 import { dataSettings, saveDataSettings } from '../../database/serverSettings.js'
 import { DATA_SETTINGS_SCHEMA, type DataSettings } from '../../shared/settings.schema.js'
 import { errorResponse } from '../schemas/common.js'
@@ -16,9 +17,9 @@ const settingsResponse = {
  * - GET   /settings → Réglages courants
  * - PATCH /settings → Change un ou plusieurs réglages
  *
- * @param {import('fastify').FastifyInstance} fastify Instance de Fastify
+ * @param fastify Instance de Fastify
  */
-export default async function settingsRoutes(fastify) {
+export default async function settingsRoutes(fastify: FastifyInstance) {
   /**
    * GET /settings
    *
@@ -45,7 +46,7 @@ export default async function settingsRoutes(fastify) {
    * @param {Object} req.body - Réglages changés
    * @returns {Promise<Object>} Réglages courants après le changement
    */
-  fastify.patch(
+  fastify.patch<{ Body: Partial<DataSettings> }>(
     '/settings',
     {
       schema: {
@@ -60,7 +61,7 @@ export default async function settingsRoutes(fastify) {
       },
     },
     async (req, reply) => {
-      const changes = req.body as Partial<DataSettings>
+      const changes = req.body
       if (Object.keys(changes).length === 0) {
         reply.code(400)
         return { error: 'Aucun réglage à changer' }

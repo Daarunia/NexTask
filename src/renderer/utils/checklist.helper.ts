@@ -24,6 +24,17 @@ export function checklistProgress(
 }
 
 /**
+ * Vrai si la checklist a des points et qu'ils sont tous cochés.
+ * @param checklist Checklist de la tâche, absente sans checklist
+ */
+export function isChecklistComplete(
+  checklist: { items: readonly Pick<ChecklistItem, 'isChecked'>[] } | null | undefined,
+): boolean {
+  const { done, total } = checklistProgress(checklist?.items)
+  return total > 0 && done === total
+}
+
+/**
  * Libellé de l'avancement (« 2 points cochés sur 6 »), pour l'infobulle et
  * l'`aria-label` du badge des cartes. Le pluriel suit le nombre de points cochés.
  * @param done Nombre de points cochés

@@ -31,3 +31,16 @@ export function testApiPort(index: number): number {
  * pour ne pas abîmer une base qu'il ne comprendrait pas.
  */
 export const API_VERSION = 1
+
+/**
+ * Interface d'écoute du serveur : la machine seule, jamais le réseau. Adresse
+ * IPv4 explicite : `localhost` peut aussi ouvrir `::1`.
+ */
+export const API_HOST = '127.0.0.1'
+
+/**
+ * Variable d'environnement qui impose le jeton de l'API aux instances lancées
+ * par les tests E2E, qui l'envoient dans leurs appels directs. Lue seulement
+ * en mode test, hors app packagée (cf. TEST_API_TOKEN dans main/constants.ts).
+ */
+export const API_TOKEN_ENV = 'NEXTASK_TEST_API_TOKEN'

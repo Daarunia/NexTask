@@ -83,7 +83,7 @@ function chooseView(view: BoardView) {
   if (view !== settings.boardView) {
     settings.set('boardView', view).catch(() => showError(t('planning.viewNotSaved')))
   }
-  router.push({ name: 'Home' })
+  void router.push({ name: 'Home' })
 }
 </script>
 

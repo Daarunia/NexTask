@@ -25,6 +25,7 @@ export const en: CoreMessages = {
     duplicateTagName: 'Several tags are named “{name}”',
     duplicateTask: 'Task {id} appears more than once',
     duplicateRecurrence: 'Series {id} appears more than once',
+    duplicateNote: 'Note {id} appears more than once',
     duplicateBoard: 'Board {id} appears more than once',
     duplicateBoardName: 'Several boards are named “{name}”',
     stageUnknownBoard: 'Column {id} refers to a board missing from the file',
@@ -40,6 +41,7 @@ export const en: CoreMessages = {
     templateChecklistClamped: 'Template “{name}” reduced to {maxItems} items of at most {maxLength} characters',
     templateNameTruncated: 'Template name shortened to {maxLength} characters (“{name}”)',
     duplicateTemplateName: 'Several templates are named “{name}”, only the first one is imported',
+    duplicateSavedFilterName: 'Several saved filters are named “{name}”, only the first one is imported',
     documentFileMissing: 'Document “{name}” of task {id} is missing from the file and was not imported',
   },
 }

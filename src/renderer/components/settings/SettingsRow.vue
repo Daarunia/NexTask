@@ -1,5 +1,5 @@
 <template>
-  <div :data-testid="testId" :class="['settings-row', { stacked }]">
+  <div v-show="visible" :data-testid="testId" :class="['settings-row', { stacked }]">
     <div class="min-w-0">
       <p class="font-medium">{{ label }}</p>
       <p v-if="description" class="settings-muted text-sm">{{ description }}</p>
@@ -13,13 +13,21 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{
+import { useSettingsSearchRow } from '../../utils/settingsSearch.helper'
+
+const props = defineProps<{
   label: string
   description?: string
   testId?: string
   // Contrôle sous le libellé, sur toute la largeur (listes, formulaires)
   stacked?: boolean
 }>()
+
+// Recherche de la page : ligne masquée si ni elle ni le titre de sa section ne correspondent
+const visible = useSettingsSearchRow(
+  () => props.label,
+  () => props.description,
+)
 </script>
 
 <style scoped>

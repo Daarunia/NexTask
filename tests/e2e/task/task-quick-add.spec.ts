@@ -84,10 +84,9 @@ async function quickAdd(
 /**
  * Ouvre la fenêtre d'ajout rapide, comme le raccourci global.
  * @param electronApp App Electron lancée
- * @param page Fenêtre principale
  * @returns Page de la fenêtre d'ajout rapide, prête à la saisie
  */
-async function openQuickAdd(electronApp: ElectronApplication, page: Page): Promise<Page> {
+async function openQuickAdd(electronApp: ElectronApplication): Promise<Page> {
   const [win] = await Promise.all([electronApp.waitForEvent('window'), desktop(electronApp, 'openQuickAdd')])
   await expect(win.getByTestId('quick-add-title')).toBeVisible()
   return win
@@ -172,10 +171,9 @@ test.describe('POST /tasks/quick-add', () => {
 test.describe("Fenêtre d'ajout rapide", () => {
   test('Entrée ajoute la tâche au tableau sans le recharger, puis ferme la fenêtre', async ({
     electronApp,
-    page,
     taskBoard,
   }) => {
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
 
     const closed = win.waitForEvent('close')
     await win.getByTestId('quick-add-title').fill('Idée soudaine')
@@ -198,7 +196,7 @@ test.describe("Fenêtre d'ajout rapide", () => {
     await page.reload()
     await expect.poll(() => taskBoard.columnTaskTitles(OTHER_COLUMN)).toEqual(['Déjà là'])
 
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
     const option = win.getByTestId('quick-add-stage').getByRole('button', { name: OTHER_COLUMN, exact: true })
     await option.click()
     await expect(option).toHaveAttribute('aria-pressed', 'true')
@@ -219,7 +217,7 @@ test.describe("Fenêtre d'ajout rapide", () => {
   test('le modèle de checklist choisi remplit la checklist de la tâche', async ({ electronApp, page, taskBoard }) => {
     await createTemplate(page.request, 'Courses', ['Pain'])
     const template = await createTemplate(page.request, 'Release', ['Changelog', 'Tests', 'Tag'])
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
 
     const option = win.getByTestId('quick-add-template').getByRole('button', { name: template.name, exact: true })
     await option.click()
@@ -237,13 +235,13 @@ test.describe("Fenêtre d'ajout rapide", () => {
   test('sans modèle avec des points, aucun choix de modèle', async ({ electronApp, page }) => {
     await createTemplate(page.request, 'Vide', [])
 
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
     await expect(win.getByTestId('quick-add-stage')).toBeVisible()
     await expect(win.getByTestId('quick-add-template')).toHaveCount(0)
   })
 
   test('Échap ferme la fenêtre sans rien ajouter', async ({ electronApp, page }) => {
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
 
     const closed = win.waitForEvent('close')
     await win.getByTestId('quick-add-title').fill('Abandonnée')
@@ -256,7 +254,7 @@ test.describe("Fenêtre d'ajout rapide", () => {
   })
 
   test('un titre vide ne crée rien et laisse la fenêtre ouverte', async ({ electronApp, page }) => {
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
 
     await win.getByTestId('quick-add-title').fill('   ')
     await win.getByTestId('quick-add-title').press('Enter')
@@ -300,7 +298,7 @@ test.describe("Fenêtre d'ajout rapide avec plusieurs tableaux", () => {
     await createBoard(page.request, 'Vide', null)
     await page.reload()
 
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
     await expect(win.getByTestId('quick-add-board').getByRole('button')).toHaveText([DEFAULT_BOARD, 'Perso'])
     await expect(option(win, 'quick-add-board', DEFAULT_BOARD)).toHaveAttribute('aria-pressed', 'true')
     await expect(option(win, 'quick-add-stage', FIRST_COLUMN)).toHaveAttribute('aria-pressed', 'true')
@@ -338,7 +336,7 @@ test.describe("Fenêtre d'ajout rapide avec plusieurs tableaux", () => {
     await boardSwitcher.select('Perso')
     await expectLastBoard(page, perso.id)
 
-    let win = await openQuickAdd(electronApp, page)
+    let win = await openQuickAdd(electronApp)
     await expect(option(win, 'quick-add-board', 'Perso')).toHaveAttribute('aria-pressed', 'true')
     await expect(option(win, 'quick-add-stage', 'Idées')).toHaveAttribute('aria-pressed', 'true')
 
@@ -350,7 +348,7 @@ test.describe("Fenêtre d'ajout rapide avec plusieurs tableaux", () => {
     await boardSwitcher.select(DEFAULT_BOARD)
     await expectLastBoard(page, await defaultBoardId(page.request))
 
-    win = await openQuickAdd(electronApp, page)
+    win = await openQuickAdd(electronApp)
     await expect(option(win, 'quick-add-board', DEFAULT_BOARD)).toHaveAttribute('aria-pressed', 'true')
     await expect(option(win, 'quick-add-stage', FIRST_COLUMN)).toHaveAttribute('aria-pressed', 'true')
   })
@@ -359,7 +357,7 @@ test.describe("Fenêtre d'ajout rapide avec plusieurs tableaux", () => {
     const solo = await createBoard(page.request, 'Solo', null, ['Unique'])
     await page.reload()
 
-    const win = await openQuickAdd(electronApp, page)
+    const win = await openQuickAdd(electronApp)
     await option(win, 'quick-add-board', 'Solo').click()
     await expect(win.getByTestId('quick-add-stage')).toHaveCount(0)
 
@@ -374,7 +372,7 @@ test.describe("Fenêtre d'ajout rapide avec plusieurs tableaux", () => {
   })
 
   test('sans autre tableau ayant des colonnes, aucun rang des tableaux', async ({ electronApp, page }) => {
-    let win = await openQuickAdd(electronApp, page)
+    let win = await openQuickAdd(electronApp)
     await expect(win.getByTestId('quick-add-stage')).toBeVisible()
     await expect(win.getByTestId('quick-add-board')).toHaveCount(0)
 
@@ -384,7 +382,7 @@ test.describe("Fenêtre d'ajout rapide avec plusieurs tableaux", () => {
 
     // Un tableau sans colonne n'est pas proposé
     await createBoard(page.request, 'Vide', null)
-    win = await openQuickAdd(electronApp, page)
+    win = await openQuickAdd(electronApp)
     await expect(win.getByTestId('quick-add-stage')).toBeVisible()
     await expect(win.getByTestId('quick-add-board')).toHaveCount(0)
   })
