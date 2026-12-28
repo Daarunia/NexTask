@@ -31,6 +31,19 @@ export class UndoToast {
   }
 
   /**
+   * Garde un toast affiché, le temps d'une suite d'actions qui peut dépasser sa durée
+   * sur une machine chargée (glisser-déposer). Le délai de fermeture est suspendu
+   * comme au survol de la pile de toasts, mais sans y amener la souris, dont le test
+   * a besoin ailleurs.
+   * @param detail Précision exacte du toast
+   */
+  async holdOpen(detail: string) {
+    const stack = this.page.locator('[data-position]').filter({ has: this.toast(detail) })
+    await stack.dispatchEvent('mouseenter')
+    await expect(stack).toHaveAttribute('data-expanded')
+  }
+
+  /**
    * Annule l'action d'un toast.
    * @param detail Précision exacte du toast
    */

@@ -350,14 +350,25 @@ export class SettingsPage {
     await this.tagNameInput.press('Enter')
   }
 
+  /** Attend la fin du chargement des listes de la page (tags et récurrences), réussi ou non. */
+  async expectListsLoaded() {
+    for (const list of [this.tagList, this.recurrenceList]) {
+      await expect(list).toBeAttached()
+      await expect(list.getByRole('progressbar')).toHaveCount(0)
+    }
+  }
+
   /**
    * Ouvre une bulle (confirmation, palette) depuis son déclencheur, centré au
    * préalable dans la page. Les bulles PrimeVue se ferment dès que la page
    * défile : ouvertes près d'un bord, elles débordent de la fenêtre et
    * Playwright ferait défiler la page pour atteindre leurs boutons.
+   * Même effet si les tags ou les récurrences finissent de charger bulle ouverte :
+   * leur liste change de hauteur et décale la page. Ils sont donc attendus avant.
    * @param trigger Bouton qui ouvre la bulle
    */
   async openPopupFrom(trigger: Locator) {
+    await this.expectListsLoaded()
     await trigger.evaluate((element) => element.scrollIntoView({ block: 'center' }))
     await trigger.click()
   }
