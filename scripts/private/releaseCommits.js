@@ -1,6 +1,7 @@
 // Commits d'une release : ceux qui suivent le tag de version précédent, hors merges, hors
-// commits déjà publiés (revenus sous un autre hash) et hors commits de release. Partagé par
-// les notes de version (release-notes.js) et la release hebdomadaire (weekly-release-check.js).
+// commits déjà publiés (revenus sous un autre hash) et hors commits de release, pour les notes
+// de version (release-notes.js). Décision de la release hebdomadaire (weekly-release-check.js),
+// qui ne compte que les commits arrivés depuis la dernière release atteignable depuis HEAD.
 
 import { execFileSync } from 'node:child_process'
 import { ROOT } from './paths.js'
@@ -12,7 +13,7 @@ export const RELEASE_COMMIT = /^chore: release \d+\.\d+\.\d+$/
 export const DEPENDENCY_COMMIT = /^(\w+\(deps\)|ci): bump /i
 
 // Exécute une commande git dans le repo et renvoie sa sortie.
-function git(args) {
+export function git(args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
 }
 
@@ -73,4 +74,21 @@ export function dependencyReleaseDecision(subjects) {
   }
 
   return { release: true, reason: `${subjects.length} montée(s) de version de dépendances à publier.` }
+}
+
+// Décide de la release hebdomadaire. subjects : sujets des commits hors merges entre le dernier
+// tag de version atteignable depuis HEAD et HEAD, du plus récent au plus ancien en ordre
+// topologique (git log --topo-order), commits de release compris. Rien n'est publié si HEAD est
+// déjà une release : tag de version posé, ou commit de release dont le tag a été supprimé ou
+// n'est pas encore posé. Sinon, seuls comptent les commits arrivés après le dernier commit de
+// release, ceux d'avant étant déjà publiés.
+export function weeklyReleaseDecision({ subjects, headSubject, headTags }) {
+  const headTag = headTags.find((tag) => VERSION_TAG.test(tag))
+  if (headTag) return { release: false, reason: `HEAD est déjà publié en ${headTag}.` }
+  if (RELEASE_COMMIT.test(headSubject)) {
+    return { release: false, reason: `HEAD est le commit de release « ${headSubject} ».` }
+  }
+
+  const lastRelease = subjects.findIndex((subject) => RELEASE_COMMIT.test(subject))
+  return dependencyReleaseDecision(lastRelease === -1 ? subjects : subjects.slice(0, lastRelease))
 }
