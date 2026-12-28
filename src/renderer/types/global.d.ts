@@ -12,6 +12,7 @@ declare global {
   // Serveur Fastify local, port choisi au démarrage en prod
   var server: {
     url: string
+    token: string // jeton de l'API pour ce lancement, en Authorization: Bearer
   }
 
   // Pont exposé par le preload

@@ -3,7 +3,7 @@ import { clipboard, ipcMain, safeStorage, type BrowserWindow } from 'electron'
 import Logger from 'electron-log'
 import Store from 'electron-store'
 import type { FastifyInstance } from 'fastify'
-import { getApiServer } from '../../core/server/index.js'
+import { getApiInjectHeaders, getApiServer } from '../../core/server/index.js'
 import { generateToken } from '../../core/server/helpers/auth.helper.js'
 import type { iconFrom, McpIcon } from '../../core/server/mcp/server.js'
 import {
@@ -182,6 +182,7 @@ async function start(): Promise<void> {
     ])
     server = await startMcpServer({
       target: getApiServer(),
+      targetHeaders: getApiInjectHeaders(),
       port: mcpPort(),
       token: await mcpToken(),
       version: APP_VERSION,

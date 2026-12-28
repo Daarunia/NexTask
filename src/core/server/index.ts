@@ -13,9 +13,20 @@ import testRoutes from './routes/test.routes.js'
 import fastifyCors from '@fastify/cors'
 import { applyDatabasePragmas } from './prismaClient.js'
 import { registerRateLimit } from './helpers/rateLimit.helper.js'
+import { registerApiAccess } from './helpers/apiAccess.helper.js'
+import { generateToken } from './helpers/auth.helper.js'
 import { clearStaleDocumentUploads } from '../database/documentStore.js'
 import type { AddressInfo } from 'node:net'
-import { API_PORT, APP_VERSION, DEV_RENDERER_URL, IS_DEV, IS_TEST, staticAsset } from '../../main/constants.js'
+import {
+  API_PORT,
+  APP_VERSION,
+  DEV_RENDERER_URL,
+  IS_DEV,
+  IS_TEST,
+  TEST_API_TOKEN,
+  staticAsset,
+} from '../../main/constants.js'
+import { API_HOST } from '../shared/api.constants.js'
 import Logger from '../logger.js'
 import { readFileSync } from 'node:fs'
 
@@ -31,9 +42,15 @@ function readBrandAsset(name: string): Buffer | null {
   return filePath ? readFileSync(filePath) : null
 }
 
+/** Préfixe de la documentation Swagger, servie sans jeton en dev (cf. registerApiAccess). */
+const DOCS_PREFIX = '/docs'
+
 /**
  * Enregistre Swagger et sa page de documentation sur `/docs`. Plugins chargés
  * dynamiquement, ce sont des dépendances de dev absentes de l'app packagée.
+ *
+ * La page s'ouvre sans jeton ; ses essais d'appel le demandent (bouton
+ * « Authorize »), jeton écrit dans les logs du dev au démarrage.
  */
 async function registerApiDocs(fastify: FastifyInstance) {
   const { default: swagger } = await import('@fastify/swagger')
@@ -46,6 +63,10 @@ async function registerApiDocs(fastify: FastifyInstance) {
         description: 'API pour gérer les tâches',
         version: APP_VERSION,
       },
+      components: {
+        securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer' } },
+      },
+      security: [{ bearerAuth: [] }],
     },
   })
 
@@ -61,7 +82,7 @@ async function registerApiDocs(fastify: FastifyInstance) {
 
   // ---- point d'accés Swagger ----
   await fastify.register(swaggerUI, {
-    routePrefix: '/docs',
+    routePrefix: DOCS_PREFIX,
     uiConfig: {
       docExpansion: 'full',
       deepLinking: false,
@@ -70,7 +91,7 @@ async function registerApiDocs(fastify: FastifyInstance) {
       title: 'NexTask — API',
       favicon: favicons,
     },
-    ...(logo ? { logo: { type: 'image/svg+xml', content: logo, href: '/docs' } } : {}),
+    ...(logo ? { logo: { type: 'image/svg+xml', content: logo, href: DOCS_PREFIX } } : {}),
     staticCSP: true,
     transformStaticCSP: (header) => header,
   })
@@ -78,6 +99,9 @@ async function registerApiDocs(fastify: FastifyInstance) {
 
 // URL du serveur une fois à l'écoute (port choisi par le système en prod)
 let apiUrl: string | null = null
+
+// Jeton du lancement, exigé de tous les appelants (cf. registerApiAccess)
+let apiToken: string | null = null
 
 /** Vrai une fois le serveur à l'écoute. */
 export function isServerStarted(): boolean {
@@ -93,6 +117,48 @@ export function isServerStarted(): boolean {
 export function getApiUrl(): string {
   if (!apiUrl) throw new Error('Serveur Fastify pas encore démarré')
   return apiUrl
+}
+
+/**
+ * Jeton de l'API pour ce lancement, transmis au renderer par le preload.
+ *
+ * @throws Si le serveur n'a pas encore démarré
+ */
+export function getApiToken(): string {
+  if (!apiToken) throw new Error('Serveur Fastify pas encore démarré')
+  return apiToken
+}
+
+/**
+ * En-têtes d'un appel à l'API depuis le main : le jeton.
+ *
+ * @throws Si le serveur n'a pas encore démarré
+ */
+export function getApiHeaders(): Record<string, string> {
+  return { authorization: `Bearer ${getApiToken()}` }
+}
+
+/**
+ * En-têtes d'un appel par `inject()` (serveur MCP) : le jeton, et l'hôte du
+ * serveur, `inject()` posant sinon `Host: localhost:80`, refusé.
+ *
+ * @throws Si le serveur n'a pas encore démarré
+ */
+export function getApiInjectHeaders(): Record<string, string> {
+  return { ...getApiHeaders(), host: new URL(getApiUrl()).host }
+}
+
+/**
+ * Appel à l'API depuis le main, jeton compris.
+ *
+ * @param path Chemin de la route, relatif au serveur (`/data/export`)
+ * @param init Options de `fetch`, en-têtes compris
+ * @throws Si le serveur n'a pas encore démarré
+ */
+export function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers)
+  for (const [name, value] of Object.entries(getApiHeaders())) headers.set(name, value)
+  return fetch(`${getApiUrl()}${path}`, { ...init, headers })
 }
 
 // Instance à l'écoute, appelée sans réseau par le serveur MCP (cf. mcp/index.ts)
@@ -138,6 +204,12 @@ export async function startServer() {
   // Limitation des requêtes, avant les routes qu'elle doit couvrir
   await registerRateLimit(fastify)
 
+  // Hôte et jeton contrôlés avant toute route (cf. apiAccess.helper.ts), après
+  // CORS : un refus garde ses en-têtes CORS, lisible par le renderer en dev.
+  // Jeton aléatoire à chaque lancement, imposé par les tests E2E qui appellent l'API
+  const token = TEST_API_TOKEN ?? generateToken()
+  const access = registerApiAccess(fastify, { token, publicPrefixes: IS_DEV ? [DOCS_PREFIX] : [] })
+
   // Documentation de l'API, en dev seulement : en prod le port est choisi par
   // le système, la page n'est donc pas joignable et ses dépendances ne sont pas
   // embarquées dans l'app
@@ -163,12 +235,15 @@ export async function startServer() {
   }
 
   try {
-    await fastify.listen({ port: API_PORT })
+    // Machine seule : jamais joignable depuis le réseau
+    await fastify.listen({ port: API_PORT, host: API_HOST })
     const { port } = fastify.server.address() as AddressInfo
-    apiUrl = `http://localhost:${port}`
+    access.setPort(port)
+    apiUrl = `http://${API_HOST}:${port}`
+    apiToken = token
     apiServer = fastify
     Logger.info(`Fastify API -> ${apiUrl}`)
-    if (IS_DEV) Logger.info(`Swagger UI -> ${apiUrl}/docs`)
+    if (IS_DEV) Logger.info(`Swagger UI -> ${apiUrl}${DOCS_PREFIX} (jeton : ${token})`)
   } catch (err) {
     fastify.log.error(err)
     throw err

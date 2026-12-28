@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from '../../fixtures/test'
-import { API } from '../../helpers/api.helper'
+import { API, API_HEADERS } from '../../helpers/api.helper'
 import {
   addDocument,
   createTask,
@@ -158,7 +158,7 @@ test.describe('Ajout', () => {
 
     const upload = fetch(`${API}/tasks/${task.id}/documents?name=coupe.bin`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
+      headers: { 'Content-Type': 'application/octet-stream', ...API_HEADERS },
       body,
       duplex: 'half',
       signal: controller.signal,
@@ -220,7 +220,7 @@ test.describe('Limites', () => {
     // Sans Content-Length : seul le comptage des octets reçus peut le refuser
     const res = await fetch(`${API}/tasks/${task.id}/documents?name=morceaux.bin`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/octet-stream' },
+      headers: { 'Content-Type': 'application/octet-stream', ...API_HEADERS },
       body: new ReadableStream({
         pull(stream) {
           if (sent === 5) {

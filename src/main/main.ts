@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, screen, session, type WebPreferences } from 'electron'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getApiUrl, isServerStarted, startServer } from '../core/server/index.js'
+import { getApiToken, getApiUrl, isServerStarted, startServer } from '../core/server/index.js'
 import { setupDatabase } from '../core/database/setupDatabase.js'
 import { applySeeds } from '../core/database/seedDatabase.js'
 import {
@@ -495,6 +495,13 @@ ipcMain.handle('tasks:takePending', (event): number | null => {
   const taskId = pendingTaskId
   pendingTaskId = null
   return taskId
+})
+
+// Jeton de l'API, lu par le preload avant le chargement de la page (appel
+// synchrone, une fois par fenêtre) : jamais en argument de la fenêtre, qu'un
+// autre processus lirait dans sa ligne de commande
+ipcMain.on('server:token', (event) => {
+  event.returnValue = getApiToken()
 })
 
 ipcMain.on('message', (event, message) => {

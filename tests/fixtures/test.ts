@@ -1,4 +1,4 @@
-import { test as base, expect, Page } from '@playwright/test'
+import { test as base, expect, type APIRequestContext, Page } from '@playwright/test'
 import { _electron as electron, ElectronApplication } from 'playwright'
 import { Header } from '../components/Header'
 import { TaskBoard } from '../components/TaskBoard'
@@ -15,14 +15,14 @@ import { RecurrenceFields } from '../components/RecurrenceFields'
 import { BoardSwitcher } from '../components/BoardSwitcher'
 import { PlanningPage } from '../components/PlanningPage'
 import { electronArgs } from '../../scripts/server-utils.js'
-import { API, TEST_INDEX } from '../helpers/api.helper'
+import { API, API_HEADERS, API_TOKEN, TEST_INDEX } from '../helpers/api.helper'
 import { TEST_RENDERER_PORT } from '../helpers/renderer.helper'
 import { TEST_INDEX_ARG, TEST_SLOTS_ARG, TEST_WORKER_PID_ARG } from '@core/shared/test.constants'
+import { API_TOKEN_ENV } from '@core/shared/api.constants'
 
 type Fixtures = {
   ui: boolean
   cleanState: void
-  electronApp: ElectronApplication
   page: Page
   header: Header
   taskBoard: TaskBoard
@@ -40,10 +40,29 @@ type Fixtures = {
   planningPage: PlanningPage
 }
 
+type WorkerFixtures = {
+  apiRequest: APIRequestContext
+  electronApp: ElectronApplication
+}
+
+/**
+ * Remplace `page.request` d'une fenêtre par le client authentifié du worker.
+ *
+ * Les appels directs des tests passent par `page.request`, sans jeton. Poser le
+ * jeton sur tout le contexte (`extraHTTPHeaders`) l'ajouterait aussi aux
+ * requêtes du renderer, et masquerait un renderer qui ne l'envoie plus.
+ *
+ * @param page Fenêtre de l'app
+ * @param request Client de l'API, jeton compris
+ */
+function authorizeApiCalls(page: Page, request: APIRequestContext): void {
+  Object.defineProperty(page, 'request', { value: request, configurable: true })
+}
+
 /**
  * Base du lancement d'un test
  */
-export const test = base.extend<Fixtures>({
+export const test = base.extend<Fixtures, WorkerFixtures>({
   /**
    * Le test passe par l'interface : `cleanState` recharge alors la page après le reset.
    * Les tests d'API pure le désactivent avec `test.use({ ui: false })` et
@@ -51,8 +70,29 @@ export const test = base.extend<Fixtures>({
    */
   ui: [true, { option: true }],
 
+  /**
+   * Client de l'API pour les appels directs des tests : jeton du worker,
+   * imposé à son app (cf. API_TOKEN_ENV).
+   */
+  apiRequest: [
+    async ({ playwright }, use) => {
+      const request = await playwright.request.newContext({ extraHTTPHeaders: API_HEADERS })
+      try {
+        await use(request)
+      } finally {
+        await request.dispose()
+      }
+    },
+    { scope: 'worker' },
+  ],
+
+  /** Fixture `request` de Playwright, jeton compris. */
+  request: async ({ apiRequest }, use) => {
+    await use(apiRequest)
+  },
+
   electronApp: [
-    async ({}, use, workerInfo) => {
+    async ({ apiRequest }, use, workerInfo) => {
       const app = await electron.launch({
         // Instance propre au worker : base, paramètres et port à part (cf. test.constants.ts).
         // Renderer construit, servi par le serveur commun à tous les workers (cf. playwright.config.ts).
@@ -66,8 +106,14 @@ export const test = base.extend<Fixtures>({
         ]),
         // Mode dev explicite (renderer chargé depuis un serveur, base dans le projet) :
         // rien ne le pose dans l'environnement hérité du worker
-        env: { ...process.env, NODE_ENV: 'development' } as Record<string, string>,
+        // Jeton de l'API imposé, connu des appels directs des tests (cf. apiRequest)
+        env: { ...process.env, NODE_ENV: 'development', [API_TOKEN_ENV]: API_TOKEN } as Record<string, string>,
       })
+
+      // Appels directs authentifiés, pour toutes les fenêtres (ajout rapide,
+      // fenêtre principale recréée…)
+      for (const window of app.windows()) authorizeApiCalls(window, apiRequest)
+      app.on('window', (window) => authorizeApiCalls(window, apiRequest))
 
       try {
         await use(app)
@@ -75,7 +121,7 @@ export const test = base.extend<Fixtures>({
         await app.close()
       }
     },
-    { scope: 'worker', auto: true, timeout: 100000 } as any,
+    { scope: 'worker', auto: true, timeout: 100000 },
   ],
 
   page: async ({ electronApp }, use) => {
