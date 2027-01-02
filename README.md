@@ -226,7 +226,8 @@ claude mcp add --transport http nextask https://<your-server>/mcp --header "Auth
 The Android app (Android 8 or later) works on the same server. Download `NexTask-Android-x.y.z.apk` from the Releases
 page, open it on the phone, allow the installation, then enter the address and token of the server.
 
-- The server must be reachable over **HTTPS** with a certificate the phone trusts: a plain `http://` address is refused.
+- A plain `http://` address works, with a warning outside the local network: the token then travels unencrypted. Prefer
+  HTTPS (reverse proxy, Tailscale) as soon as you leave home, with a certificate the phone trusts.
 - The token is encrypted by the Android Keystore and never backed up.
 - Reminders are scheduled on the phone each time the app reads its tasks. They also ring on your computers, and a task
   added elsewhere while the app is closed only rings once the app has been opened again.

@@ -22,8 +22,6 @@ export interface Connection {
 export interface SessionHost {
   /** Identifie l'app sur ses requêtes, le temps du lancement : ses propres changements ne lui reviennent pas. */
   clientId: string
-  /** Refuse une adresse en http (l'app Android ne peut pas la joindre). */
-  httpsOnly?: boolean
   /** Enregistre le serveur qui vient d'accepter la connexion. */
   save: (connection: { url: string; token: string }) => void | Promise<void>
   /** Oublie le jeton, l'adresse restant enregistrée. */
@@ -50,16 +48,11 @@ export function createServerSession(host: SessionHost) {
   // Ferme le flux des changements en cours, null sans flux
   let closeStream: (() => void) | null = null
 
-  /** Motif de refus d'une adresse avant tout appel, null si elle peut être jointe. */
-  function refusal(url: string): ServerStatus | null {
-    return host.httpsOnly && !url.startsWith('https:') ? 'insecure' : null
-  }
-
   /** Vérifie le serveur enregistré et met l'état à jour. */
   async function refreshStatus(): Promise<ServerStatus> {
     const { url, token } = connection
     if (!url || !token) status = 'missing'
-    else if (normalizeServerUrl(url)) status = refusal(url) ?? (await checkServer(url, token))
+    else if (normalizeServerUrl(url)) status = await checkServer(url, token)
     else status = 'invalid'
     Logger.info(`[serveur] ${url ?? 'aucun serveur'} : ${status}`)
     return status
@@ -146,8 +139,6 @@ export function createServerSession(host: SessionHost) {
     async connect(input: unknown, token: unknown): Promise<ServerConnectResult> {
       const url = typeof input === 'string' ? normalizeServerUrl(input) : null
       if (!url) return { status: 'invalid', url: typeof input === 'string' ? input : '' }
-      const refused = refusal(url)
-      if (refused) return { status: refused, url }
       const trimmed = typeof token === 'string' ? token.trim() : ''
       if (!trimmed) return { status: 'unauthorized', url }
 

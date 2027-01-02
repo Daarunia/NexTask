@@ -1,5 +1,4 @@
 import { App } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
 import { createServerSession } from '@core/client/serverSession'
 import { EDITION_CAPABILITIES } from '@core/shared/edition.constants'
 import { forgetToken, readConnection, saveConnection } from './connection'
@@ -16,8 +15,6 @@ const dataListeners = new Set<() => void>()
 export async function installServer(): Promise<void> {
   const session = createServerSession({
     clientId: crypto.randomUUID(),
-    // La webview est servie en https : elle ne peut pas appeler un serveur en http
-    httpsOnly: Capacitor.isNativePlatform(),
     save: saveConnection,
     forgetToken,
     dataChanged: () => dataListeners.forEach((listener) => listener()),

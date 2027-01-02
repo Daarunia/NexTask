@@ -28,7 +28,7 @@ Sans `ANDROID_KEYSTORE_BASE64`, la release se publie sans APK, avec un avertisse
 Les tests (`npm run test:mobile`) tournent dans Chromium, où les plugins Capacitor ont une version web. Restent à
 vérifier sur un appareil, avec l'APK de débogage que la CI joint à chaque PR (artefact `android-debug`) :
 
-- [ ] connexion à un serveur en HTTPS ; adresse en `http://` refusée ; toujours connecté après un redémarrage du téléphone
+- [ ] connexion à un serveur en `http://` sur le réseau local, puis en HTTPS ; toujours connecté après un redémarrage du téléphone
 - [ ] rappel : permission demandée, sonnerie à l'heure app fermée, la tâche s'ouvre au toucher
 - [ ] bouton et geste retour : calque, puis écran parent, puis sortie de l'app
 - [ ] appui long sur une carte, défilement des colonnes au doigt

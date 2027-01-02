@@ -15,7 +15,7 @@ Les versions qui ne font que mettre à jour des dépendances ne sont pas listée
 
 NexTask peut maintenant tourner sur votre propre serveur. Il se présente comme une image Docker qui garde vos données, et NexTask Client, une app à part, s'y connecte avec une adresse et un jeton. Plusieurs ordinateurs peuvent partager les mêmes tableaux, et chacun voit en direct les changements des autres. Le serveur peut aussi accueillir votre assistant IA.
 
-Il y a aussi maintenant une app Android. Elle travaille sur le même serveur : déplacez une tâche d'un appui long, ajoutez-en une en une phrase, et retrouvez planning, notes et checklists sur votre téléphone. Les rappels sonnent même app fermée. Elle s'installe avec l'APK de la page des versions ; votre serveur doit être joignable en HTTPS.
+Il y a aussi maintenant une app Android. Elle travaille sur le même serveur : déplacez une tâche d'un appui long, ajoutez-en une en une phrase, et retrouvez planning, notes et checklists sur votre téléphone. Les rappels sonnent même app fermée. Elle s'installe avec l'APK de la page des versions.
 
 Rien ne change pour NexTask, qui garde toujours tout sur votre ordinateur.
 

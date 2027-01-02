@@ -1024,8 +1024,6 @@ export const fr = {
       connected: 'Connecté.',
       missing: 'Aucun serveur enregistré.',
       invalid: 'Adresse invalide : elle doit commencer par http:// ou https://.',
-      insecure:
-        "L'app Android demande une adresse en https : place le serveur derrière un proxy HTTPS ou Tailscale Serve.",
       unreachable: 'Serveur injoignable. Vérifie son adresse et ta connexion, puis réessaie.',
       unauthorized: 'Jeton refusé par le serveur.',
       incompatible: "Ce serveur n'a pas la même version de NexTask : mets à jour le serveur ou l'app.",

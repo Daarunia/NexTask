@@ -1009,8 +1009,6 @@ export const es: MessageSchema = {
       connected: 'Conectado.',
       missing: 'Ningún servidor guardado.',
       invalid: 'Dirección no válida: debe empezar por http:// o https://.',
-      insecure:
-        'La app de Android necesita una dirección https: coloca el servidor detrás de un proxy HTTPS o de Tailscale Serve.',
       unreachable: 'Servidor inaccesible. Comprueba su dirección y tu conexión, y vuelve a intentarlo.',
       unauthorized: 'El servidor ha rechazado el token.',
       incompatible: 'Este servidor tiene otra versión de NexTask: actualiza el servidor o la app.',

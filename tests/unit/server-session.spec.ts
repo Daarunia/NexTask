@@ -100,11 +100,10 @@ describe('connexion', () => {
     expect(host.reload).not.toHaveBeenCalled()
   })
 
-  test('https exigé : une adresse en http est refusée avant d’envoyer le jeton', async () => {
-    const { session } = setup({ httpsOnly: true })
-    expect((await session.connect('http://192.168.1.10:3000', 'jeton')).status).toBe('insecure')
-    expect(await session.open({ url: 'http://192.168.1.10:3000', token: 'jeton' })).toBe('insecure')
-    expect(fakes.check).not.toHaveBeenCalled()
+  test('une adresse en http est acceptée : l’écran de connexion avertit, l’utilisateur choisit', async () => {
+    const { session } = setup()
+    const url = 'http://192.168.1.10:3000'
+    expect(await session.connect(url, 'jeton')).toEqual({ status: 'connected', url })
   })
 
   test('déconnexion : jeton oublié, adresse gardée, flux fermé', async () => {

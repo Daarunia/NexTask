@@ -987,7 +987,6 @@ export const zh: MessageSchema = {
       connected: '已连接。',
       missing: '尚未保存服务器。',
       invalid: '地址无效：必须以 http:// 或 https:// 开头。',
-      insecure: 'Android 应用需要 https 地址：请将服务器置于 HTTPS 代理或 Tailscale Serve 之后。',
       unreachable: '无法访问服务器。请检查地址和网络连接，然后重试。',
       unauthorized: '服务器拒绝了令牌。',
       incompatible: '该服务器的 NexTask 版本不同：请更新服务器或应用。',

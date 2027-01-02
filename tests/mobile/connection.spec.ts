@@ -32,3 +32,14 @@ test('affiche en direct une tâche ajoutée par un autre client', async ({ app, 
   await api.createTask('Ajoutée ailleurs')
   await expect(app.card('Ajoutée ailleurs')).toBeVisible()
 })
+
+test('une adresse en http hors du réseau local avertit sans bloquer', async ({ page }) => {
+  await page.goto('/')
+  const warning = page.getByTestId('server-connect-insecure')
+  await page.getByTestId('server-connect-url').fill('http://nextask.example')
+  await page.getByTestId('server-connect-token').fill('jeton')
+  await expect(warning).toBeVisible()
+  await expect(page.getByTestId('server-connect-submit')).toBeEnabled()
+  await page.getByTestId('server-connect-url').fill('http://192.168.1.10:3000')
+  await expect(warning).toBeHidden()
+})
