@@ -23,10 +23,12 @@ import type { StageSort } from '../../utils/boardOrder.helper'
  */
 const props = defineProps<{
   lists: Map<number, Task[]> // cartes complètes de chaque colonne, filtrées comprises
+  compact?: boolean // app Android, une colonne par écran : ajout à la place du repli et des tris
 }>()
 
 const emit = defineEmits<{
   collapse: [stage: Stage]
+  add: []
   color: [stage: Stage, color: TagColor | null]
   rename: [stage: Stage]
   sort: [stage: Stage, kind: StageSort]
@@ -66,13 +68,40 @@ function now(action: (stage: Stage) => void) {
   }
 }
 
+// Tris de la colonne, absents de l'app Android
+const sortItems = computed(() => [
+  {
+    label: t('board.sortByStartDate'),
+    icon: 'pi pi-sort-amount-down-alt',
+    command: later((stage) => emit('sort', stage, 'startDate')),
+    // Aucune date à trier
+    disabled: !selectedTasks.value.some((task) => task.startDate),
+  },
+  {
+    label: t('board.sortByDueDate'),
+    icon: 'pi pi-hourglass',
+    command: later((stage) => emit('sort', stage, 'dueDate')),
+    // Aucune échéance à trier
+    disabled: !selectedTasks.value.some((task) => task.dueDate),
+  },
+  {
+    label: t('board.sortByPriority'),
+    icon: 'pi pi-flag',
+    command: later((stage) => emit('sort', stage, 'priority')),
+    // Aucune priorité à trier
+    disabled: !selectedTasks.value.some(hasPriority),
+  },
+])
+
 // Calculé pour suivre la langue de l'interface
 const items = computed(() => [
-  {
-    label: t('board.collapseStage'),
-    icon: 'pi pi-chevron-left',
-    command: now((stage) => emit('collapse', stage)),
-  },
+  props.compact
+    ? { label: t('board.addStage'), icon: 'pi pi-plus', command: later(() => emit('add')) }
+    : {
+        label: t('board.collapseStage'),
+        icon: 'pi pi-chevron-left',
+        command: now((stage) => emit('collapse', stage)),
+      },
   {
     label: t('board.stageColor'),
     icon: 'pi pi-palette',
@@ -97,27 +126,7 @@ const items = computed(() => [
     icon: 'pi pi-pencil',
     command: later((stage) => emit('rename', stage)),
   },
-  {
-    label: t('board.sortByStartDate'),
-    icon: 'pi pi-sort-amount-down-alt',
-    command: later((stage) => emit('sort', stage, 'startDate')),
-    // Aucune date à trier
-    disabled: !selectedTasks.value.some((task) => task.startDate),
-  },
-  {
-    label: t('board.sortByDueDate'),
-    icon: 'pi pi-hourglass',
-    command: later((stage) => emit('sort', stage, 'dueDate')),
-    // Aucune échéance à trier
-    disabled: !selectedTasks.value.some((task) => task.dueDate),
-  },
-  {
-    label: t('board.sortByPriority'),
-    icon: 'pi pi-flag',
-    command: later((stage) => emit('sort', stage, 'priority')),
-    // Aucune priorité à trier
-    disabled: !selectedTasks.value.some(hasPriority),
-  },
+  ...(props.compact ? [] : sortItems.value),
   {
     label: t('board.archiveStageTasks'),
     icon: 'pi pi-box',

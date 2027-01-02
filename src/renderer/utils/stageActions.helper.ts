@@ -30,7 +30,7 @@ export function archivedPlaces(stageId: number, tasks: readonly Pick<Task, 'id' 
 /** Ce dont les actions sur les colonnes ont besoin du tableau. */
 export interface StageActionsSource {
   stages: Ref<Stage[]> // colonnes affichées
-  board: BoardLists
+  board: Pick<BoardLists, 'lists'>
   isCollapsed: (stageId: number) => boolean
   setStageCollapsed: (stageId: number, collapsed: boolean) => unknown
   // Remet une tâche archivée à sa place (cf. useTaskActions)

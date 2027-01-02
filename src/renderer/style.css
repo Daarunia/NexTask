@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import 'primeicons/primeicons.css';
 
+/* Classes du renderer trouvées aussi quand la racine de Vite est celle de l'app Android */
+@source './';
+
 html,
 body {
   @apply h-screen;

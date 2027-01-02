@@ -1,0 +1,61 @@
+apply plugin: 'com.android.application'
+
+// Version de l'app : celle de package.json. 1.18.2 donne le code 11802, qui doit croître à chaque version
+def appVersion = new groovy.json.JsonSlurper().parse(file('../../../package.json')).version
+def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
+
+// Signature de publication, fournie par la CI (cf. .github/workflows/release.yml). Sans elle, l'APK
+// de publication n'est pas signé et ne s'installe pas
+def keystorePath = System.getenv('ANDROID_KEYSTORE_PATH')
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+
+android {
+    namespace = "com.daarunia.nextask"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.daarunia.nextask"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode major * 10000 + minor * 100 + patch
+        versionName appVersion
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // S'installe à côté de l'app publiée, signée par une autre clé
+            applicationIdSuffix ".debug"
+        }
+        release {
+            // Code des plugins appelé par réflexion : gain de taille trop faible pour le risque
+            minifyEnabled false
+            if (keystorePath) signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
+

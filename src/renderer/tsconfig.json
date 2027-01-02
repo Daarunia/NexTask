@@ -21,6 +21,8 @@
     "./**/*.d.ts",
     "./**/*.tsx",
     "./**/*.vue",
+    "../mobile/**/*.ts",
+    "../mobile/**/*.vue",
     "../../types/electron.d.ts",
     "../../types/shims-vue.d.ts",
     "../../types/components.d.ts"

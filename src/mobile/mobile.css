@@ -1,0 +1,801 @@
+/* Habillage de l'app Android. Les composants partagés gardent leurs styles
+   desktop ; ceux qui changent ici passent sous `html.mobile`, plus spécifique. */
+
+:root {
+  /* Encoches et barres du système : variables posées par Capacitor, sinon celles du navigateur */
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --m-card: var(--p-surface-0);
+  --m-column: var(--p-surface-200);
+  --m-border: var(--p-content-border-color);
+  --m-selected: color-mix(in srgb, var(--p-primary-color) 18%, transparent);
+}
+
+.app-dark {
+  --m-card: var(--p-surface-800);
+  --m-column: var(--p-surface-900);
+}
+
+/* Thème clair, hors des colonnes : cartes détachées du fond blanc */
+html:not(.app-dark) :is(.page-scroll, .list-detail) {
+  --m-card: var(--p-surface-100);
+  --m-column: var(--p-surface-100);
+}
+
+html.mobile,
+html.mobile body,
+html.mobile #app {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html.mobile body {
+  -webkit-tap-highlight-color: transparent;
+  color: var(--p-text-color);
+}
+
+/* ---- Coquille ---- */
+.mobile-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding-top: var(--safe-top);
+}
+
+.mobile-main {
+  flex: 1;
+  min-height: 0;
+}
+
+.mobile-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  height: 100%;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.bottom-nav {
+  display: flex;
+  padding: 6px 4px calc(6px + var(--safe-bottom));
+  border-top: 1px solid var(--m-border);
+  background: var(--p-content-background);
+}
+
+.bottom-nav-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--p-text-muted-color);
+}
+
+.bottom-nav-icon {
+  display: grid;
+  width: 52px;
+  height: 28px;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.bottom-nav-link.active {
+  color: var(--p-primary-color);
+  font-weight: 700;
+}
+
+.bottom-nav-link.active .bottom-nav-icon {
+  background: var(--m-selected);
+}
+
+/* ---- Écrans ---- */
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 6px 8px 6px 16px;
+}
+
+.page-header > .p-button:first-child {
+  margin-left: -8px;
+}
+
+.page-header .p-button-icon-only {
+  width: 44px;
+  height: 44px;
+}
+
+.page-logo {
+  flex-shrink: 0;
+  color: var(--p-primary-color);
+}
+
+.page-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.5rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-title.small {
+  font-size: 1.25rem;
+}
+
+.page-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px calc(88px + var(--safe-bottom));
+}
+
+.page-scroll > * {
+  flex-shrink: 0;
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--m-border);
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.muted {
+  font-size: 0.8125rem;
+  color: var(--p-text-muted-color);
+}
+
+.muted-center {
+  padding: 1rem;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+
+.fab.p-button {
+  position: absolute;
+  right: 16px;
+  bottom: 20px;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 35%);
+}
+
+/* ---- Tableau ---- */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  margin: 0 12px 6px;
+  padding: 2px 4px 2px 12px;
+  border-radius: 8px;
+  background: var(--m-selected);
+  font-size: 0.8125rem;
+}
+
+.stage-tabs {
+  display: flex;
+  flex-shrink: 0;
+  overflow-x: auto;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--m-border);
+  scrollbar-width: none;
+}
+
+.stage-tabs::-webkit-scrollbar,
+.stage-track::-webkit-scrollbar {
+  display: none;
+}
+
+.stage-tab {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-bottom: 2px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+}
+
+.stage-tab.active {
+  border-bottom-color: var(--p-primary-color);
+  color: var(--p-text-color);
+}
+
+.stage-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--m-selected);
+  font-size: 0.75rem;
+  color: var(--p-primary-color);
+}
+
+.stage-track {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.stage-panel {
+  display: flex;
+  flex: 0 0 calc(100% - 24px);
+  flex-direction: column;
+  gap: 9px;
+  margin: 12px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--m-column);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+
+.stage-panel > * {
+  flex-shrink: 0;
+}
+
+/* ---- Cartes ---- */
+.task-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--m-card);
+  text-align: left;
+  /* Un appui long ouvre les actions, pas la sélection de texte */
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.task-card:active {
+  background: color-mix(in srgb, var(--p-primary-color) 10%, var(--m-card));
+}
+
+.task-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.task-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  color: var(--p-primary-color);
+}
+
+.task-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+}
+
+.task-card-meta:empty {
+  display: none;
+}
+
+.task-card-meta .pi {
+  font-size: 0.75rem;
+}
+
+.task-card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.task-card-date.today {
+  font-weight: 600;
+  color: var(--p-primary-color);
+}
+
+.task-card-date.past {
+  font-weight: 600;
+  color: var(--p-orange-600);
+}
+
+.app-dark .task-card-date.past {
+  color: var(--p-orange-400);
+}
+
+/* ---- Feuilles ---- */
+html.mobile .p-drawer.bottom-sheet {
+  height: auto;
+  max-height: 88dvh;
+  border-radius: 20px 20px 0 0;
+}
+
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  padding: 8px 16px calc(16px + var(--safe-bottom));
+}
+
+.sheet-body > * {
+  flex-shrink: 0;
+}
+
+.sheet-handle {
+  width: 34px;
+  height: 4px;
+  margin: 0 auto 6px;
+  border-radius: 999px;
+  background: var(--p-text-muted-color);
+  opacity: 0.6;
+}
+
+.sheet-title {
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.sheet-label {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+}
+
+.sheet-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sheet-row {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-option {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--m-border);
+  border-radius: 10px;
+  font-size: 0.875rem;
+}
+
+.sheet-option.selected,
+.chip.selected {
+  border-color: var(--p-primary-color);
+  background: var(--m-selected);
+  color: var(--p-primary-color);
+}
+
+.sheet-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  padding: 0 4px;
+  text-align: left;
+}
+
+.sheet-action .pi {
+  color: var(--p-text-muted-color);
+}
+
+.sheet-action.danger,
+.sheet-action.danger .pi,
+.sheet-error {
+  color: var(--p-red-500);
+}
+
+/* Choix dépliés, gardés visibles en bas de la feuille */
+.sheet-body > .chip-row {
+  position: sticky;
+  bottom: calc(-16px - var(--safe-bottom));
+  margin: 0 -16px calc(-16px - var(--safe-bottom));
+  padding: 12px 16px calc(16px + var(--safe-bottom));
+  border-top: 1px solid var(--m-border);
+  background: var(--p-drawer-background);
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--m-border);
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+
+.chip-dot {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.sheet-options {
+  max-height: 30dvh;
+  overflow-y: auto;
+}
+
+.quick-add-input {
+  width: 100%;
+  min-height: 44px;
+  background: none;
+  font-size: 1.25rem;
+  font-weight: 600;
+  outline: none;
+}
+
+/* ---- Listes et réglages ---- */
+.list-row {
+  display: flex;
+  align-items: center;
+}
+
+.list-row-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 48px;
+  text-align: left;
+}
+
+.settings-group {
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--m-column);
+}
+
+.settings-entry {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  text-align: left;
+}
+
+.settings-entry > .pi:first-child {
+  color: var(--p-primary-color);
+}
+
+html.mobile .settings-detail > header {
+  display: none;
+}
+
+/* ---- Calendrier ---- */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 2px;
+}
+
+.calendar-weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--p-text-muted-color);
+}
+
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding-top: 2px;
+}
+
+.calendar-day.outside {
+  opacity: 0.45;
+}
+
+.calendar-number {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.calendar-day.today .calendar-number {
+  font-weight: 700;
+  color: var(--p-primary-color);
+}
+
+.calendar-day.selected .calendar-number {
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+}
+
+.calendar-dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+.calendar-dots > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* ---- Pages en deux volets : la liste ou le détail ---- */
+.list-detail {
+  flex: 1;
+  min-height: 0;
+}
+
+html.mobile :is(.notes-page, .tpl-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+html.mobile :is(.notes-list, .tpl-list) {
+  flex: 1;
+  border-right: 0;
+  padding: 12px 16px;
+}
+
+html.mobile :is(.notes-list-title, .tpl-list-title) {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+html.mobile :is(.notes-new, .tpl-new).p-button {
+  position: absolute;
+  z-index: 1;
+  right: 16px;
+  bottom: 20px;
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 16px;
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 35%);
+}
+
+html.mobile :is(.notes-main, .tpl-main) {
+  flex: 1;
+}
+
+/* Élément ouvert : liste masquée. Rien de choisi : volet de droite masqué */
+html.mobile .notes-page:has(.notes-main > .note-editor) .notes-list,
+html.mobile .tpl-page:has(.tpl-main > .tpl-editor) .tpl-list,
+html.mobile .notes-main:has([data-testid='note-no-selection']),
+html.mobile .tpl-main:has([data-testid='template-no-selection']) {
+  display: none;
+}
+
+/* Liste vide, en cours de chargement ou en erreur : sous le titre */
+html.mobile :is(.notes-page, .tpl-page):has(.empty-pane) :is(.notes-list, .tpl-list):not(:has([data-testid*='item'])) {
+  flex: none;
+}
+
+html.mobile [data-testid='archives-page'] > div {
+  padding: 8px 16px calc(24px + var(--safe-bottom));
+}
+
+/* ---- Dialogues en plein écran ---- */
+html.mobile .p-dialog:not(.small-dialog) {
+  width: 100vw !important;
+  max-width: none !important;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding-top: var(--safe-top);
+}
+
+html.mobile .p-dialog:not(.small-dialog) .p-dialog-content {
+  flex: 1;
+  padding: 0 16px calc(16px + var(--safe-bottom));
+}
+
+html.mobile .small-dialog {
+  width: calc(100vw - 32px);
+}
+
+html.mobile [data-testid^='task-dialog-resize-'] {
+  display: none;
+}
+
+/* ---- Calques du desktop ---- */
+html.mobile .board-pop {
+  position: fixed !important;
+  inset: auto 0 0 !important;
+  max-width: none;
+  margin: 0;
+  border-radius: 20px 20px 0 0;
+  padding-bottom: var(--safe-bottom);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 50%);
+}
+
+html.mobile .board-pop::before,
+html.mobile .board-pop::after,
+html.mobile .board-pop .kb {
+  display: none;
+}
+
+html.mobile .board-pop .pop {
+  width: 100%;
+}
+
+html.mobile .board-pop .board-row {
+  min-height: 48px;
+}
+
+html.mobile .board-pop .more {
+  width: 44px;
+  height: 44px;
+  opacity: 1;
+}
+
+html.mobile .p-toast {
+  right: 12px !important;
+  bottom: calc(76px + var(--safe-bottom)) !important;
+  left: 12px !important;
+  width: auto;
+  transform: none;
+}
+
+html.mobile .p-toast-message {
+  width: 100%;
+}
+
+/* ---- Composants partagés, adaptés au doigt ---- */
+html.mobile .p-button.p-button-icon-only {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+/* Commandes montrées au survol sur ordinateur, toujours visibles */
+html.mobile :is(.item-grip, .tpl-grip:not(.is-hidden)) {
+  opacity: 0.8;
+}
+
+html.mobile .item .item-delete {
+  opacity: 1;
+}
+
+html.mobile .item {
+  height: 44px;
+}
+
+html.mobile .switcher {
+  min-width: 0;
+  max-width: none;
+  height: 44px;
+  margin-right: auto;
+  border-color: transparent;
+  background: none;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+html.mobile :is(.note-row, .tpl-row) {
+  min-height: 52px;
+  margin-bottom: 8px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--m-card);
+}
+
+html.mobile :is(.note-search, .tpl-search) {
+  height: 44px;
+}
+
+html.mobile .note-editor:not(.compact) {
+  height: auto;
+  min-height: 100%;
+  padding: 4px 16px calc(24px + var(--safe-bottom));
+}
+
+html.mobile .notes-main {
+  overflow-y: auto;
+}
+
+html.mobile .note-editor:not(.compact) .note-body {
+  flex-direction: column;
+}
+
+html.mobile .note-editor:not(.compact) .note-body > :first-child {
+  min-height: 55dvh;
+}
+
+html.mobile .note-backlinks {
+  width: 100%;
+  overflow: visible;
+}
+
+html.mobile .tpl-editor {
+  padding: 4px 16px calc(24px + var(--safe-bottom));
+}
+
+/* Sans marge sous la barre du formulaire, où défilerait le texte */
+html.mobile .p-dialog:not(.small-dialog) .p-dialog-content:has([data-testid='task-dialog']) {
+  padding-bottom: 0;
+}
+
+/* Enregistrer et Annuler restent visibles sous le formulaire */
+html.mobile [data-testid='task-dialog'] > :last-child {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  width: auto;
+  margin: 0 -16px;
+  padding: 10px 16px calc(10px + var(--safe-bottom));
+  border-top: 1px solid var(--m-border);
+  background: var(--p-dialog-background);
+}
+
+/* Archiver et Dupliquer réduits à leur icône, leur nom restant lu par les lecteurs d'écran */
+html.mobile :is([data-testid='task-archive-btn'], [data-testid='task-duplicate-btn']) .p-button-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+html.mobile .p-tieredmenu-item-link,
+html.mobile .p-menu-item-link {
+  min-height: 44px;
+}

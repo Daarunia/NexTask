@@ -39,6 +39,7 @@ export default defineConfig(
       'build/',
       'coverage/',
       'dist/',
+      'mobile/android/',
       'docs/',
       'specs/',
       'test-results/',
@@ -74,7 +75,7 @@ export default defineConfig(
   },
   { files: ['src/server/**/*.ts'], ...typed('src/server/tsconfig.json') },
   { files: ['src/main/preload/**/*.ts'], ...typed('src/main/preload/tsconfig.json') },
-  { files: ['src/renderer/**/*.{ts,vue}'], ...typed('src/renderer/tsconfig.json') },
+  { files: ['src/{renderer,mobile}/**/*.{ts,vue}'], ...typed('src/renderer/tsconfig.json') },
   { files: ['tests/**/*.ts'], ...typed('tests/tsconfig.json') },
   { files: ['scripts/**/*.ts'], ...typed('scripts/tsconfig.json') },
 

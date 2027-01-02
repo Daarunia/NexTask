@@ -434,6 +434,11 @@ const props = defineProps({
     type: Date as PropType<Date | null>,
     default: null,
   },
+  // Titre pré-rempli à la création (repris de l'ajout rapide de l'app Android)
+  initialTitle: {
+    type: String,
+    default: '',
+  },
 })
 
 // Emits
@@ -759,7 +764,7 @@ watch(visible, (val) => {
 // Valeurs par défaut d'une nouvelle tâche
 function defaultValues(): TaskFormValues {
   return {
-    title: '',
+    title: props.initialTitle,
     description: '',
     version: settings.defaultTaskVersion,
     priority: DEFAULT_TASK_PRIORITY,

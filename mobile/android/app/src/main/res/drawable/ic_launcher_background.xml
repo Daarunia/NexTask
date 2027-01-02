@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dégradé de l'icône (cf. resources/icon.svg) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="315"
+        android:startColor="#8B5CF6"
+        android:endColor="#6D28D9" />
+</shape>

@@ -1,2 +1,5 @@
 # Fichier de vérification Google Search Console : son contenu doit rester exact
 docs/public/google*.html
+
+# Projet Android généré par Capacitor
+mobile/android

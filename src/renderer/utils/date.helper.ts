@@ -14,7 +14,7 @@ export { dayOffset, dayState, type DayState } from '@core/shared/day.helper'
  * Première lettre en capitale, selon la langue (« aujourd’hui » → « Aujourd’hui »).
  * @param text Texte
  */
-function capitalize(text: string): string {
+export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase(intlLocale()) + text.slice(1)
 }
 

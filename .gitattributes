@@ -4,3 +4,6 @@
 *.ico binary
 *.icns binary
 *.db binary
+*.jar binary
+*.jks binary
+*.bat text eol=crlf
