@@ -1,6 +1,7 @@
 import { safeStorage } from 'electron'
 import Logger from 'electron-log'
 import Store from 'electron-store'
+import type { Connection } from '../../core/client/serverSession.js'
 import { TEST_SERVER_TOKEN_ARG, TEST_SERVER_URL_ARG } from '../../core/shared/test.constants.js'
 import { CONNECTION_FILE, IS_TEST } from '../constants.js'
 
@@ -16,12 +17,6 @@ import { CONNECTION_FILE, IS_TEST } from '../constants.js'
  * déconnecte pas l'app, et le pont générique des paramètres ne peut pas lire
  * le jeton.
  */
-
-/** Serveur enregistré. */
-export interface Connection {
-  url: string | null // adresse normalisée, null avant la première connexion
-  token: string | null // jeton en clair, null s'il n'est pas (ou plus) enregistré
-}
 
 interface ConnectionFile {
   url: string | null

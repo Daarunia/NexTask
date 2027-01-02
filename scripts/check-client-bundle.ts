@@ -31,6 +31,7 @@ const REQUIRED = [
   '/main/backend/remote.js',
   '/core/client/changeStream.js',
   '/core/client/serverCheck.js',
+  '/core/client/serverSession.js',
   '/main/edition.js',
   '/core/shared/edition.constants.js',
   '/core/i18n.js',

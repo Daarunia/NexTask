@@ -158,6 +158,10 @@ export async function buildServer({
       callback(null, !origin || allowedOrigins.has(origin))
     },
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+    // Nom d'un document téléchargé, lu par l'app Android
+    exposedHeaders: ['content-disposition'],
+    // Requêtes préalables gardées dix minutes : un aller-retour de moins par appel sur un réseau mobile
+    maxAge: 600,
   })
 
   // Limitation des requêtes, avant les routes qu'elle doit couvrir
