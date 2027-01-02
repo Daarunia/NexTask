@@ -1,4 +1,4 @@
-# Release : build des installateurs Windows, publication d'une GitHub Release et de l'image Docker du
+# Release : build des installateurs Windows et de l'APK Android, publication d'une GitHub Release et de l'image Docker du
 # serveur (GHCR) à chaque tag vX.Y.Z.
 # Le tag se pose sur main (npm run release:tag, ou la release hebdomadaire), et la publication
 # attend que la CI complète (tests.yml) passe sur le commit tagué : l'app se met à jour seule,
@@ -58,8 +58,66 @@ jobs:
     permissions:
       contents: read
 
-  release:
+  # APK signé de l'app Android, joint à la release. Android refuse une mise à jour signée par une autre
+  # clé : elle est gardée dans les secrets du dépôt. Sans elle, la release se publie sans APK.
+  android:
     needs: [check-tag, tests]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+
+    steps:
+      - name: Warn about the missing key
+        if: env.HAS_KEYSTORE != 'true'
+        run: echo "::warning::Secret ANDROID_KEYSTORE_BASE64 absent, release publiée sans APK"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm 12
+        run: npm install -g npm@12.2.3
+
+      # JDK demandé par Capacitor ; le SDK Android est déjà sur le runner
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # Clé hors du dépôt cloné, effacée avec le runner
+      - name: Build signed APK
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          npm run build:android
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs dist/android/*.apk
+
+      - name: Upload APK
+        if: env.HAS_KEYSTORE == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: dist/android/*.apk
+          retention-days: 7
+
+  release:
+    needs: [check-tag, tests, android]
     if: ${{ !failure() && !cancelled() }}
     runs-on: windows-latest
     timeout-minutes: 30
@@ -105,6 +163,14 @@ jobs:
       - name: Check client bundle
         run: npm run check:client-bundle
 
+      # Aucun fichier si la clé de signature manque (cf. le job android)
+      - name: Download APK
+        uses: actions/download-artifact@v7
+        with:
+          pattern: android-apk
+          path: dist/android
+          merge-multiple: true
+
       # Notes construites à partir des commits, les merges locaux n'ayant pas de PR à lister
       - name: Generate release notes
         shell: bash
@@ -120,7 +186,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.zip dist/client/*.exe dist/client/*.exe.blockmap dist/client/client.yml dist/client/*.zip --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+        run: |
+          shopt -s nullglob
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.zip dist/client/*.exe dist/client/*.exe.blockmap dist/client/client.yml dist/client/*.zip dist/android/*.apk --title "$GITHUB_REF_NAME" --notes-file release-notes.md
 
       # Hors tag, brouillon invisible du public et sans tag créé, à supprimer après vérification
       - name: Publish draft release
@@ -128,7 +196,9 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "test-$GITHUB_RUN_ID" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.zip dist/client/*.exe dist/client/*.exe.blockmap dist/client/client.yml dist/client/*.zip --draft --target "$GITHUB_SHA" --title "Test release $GITHUB_RUN_ID" --notes-file release-notes.md
+        run: |
+          shopt -s nullglob
+          gh release create "test-$GITHUB_RUN_ID" dist/*.exe dist/*.exe.blockmap dist/latest.yml dist/*.zip dist/client/*.exe dist/client/*.exe.blockmap dist/client/client.yml dist/client/*.zip dist/android/*.apk --draft --target "$GITHUB_SHA" --title "Test release $GITHUB_RUN_ID" --notes-file release-notes.md
 
   # Image du serveur autonome, cible publiée du Dockerfile (sans les routes de test), sous le numéro de
   # version et `latest`. Sur un tag seulement : un lancement manuel ne publie rien.

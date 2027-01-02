@@ -97,4 +97,4 @@ Light, dark or system theme, an accent color, an adjustable interface size. NexT
 
 NexTask is published for Windows, as an [installer or a portable zip](https://github.com/Daarunia/NexTask/releases/latest). macOS and Linux builds can be produced from the [source code](https://github.com/Daarunia/NexTask#build).
 
-Self-hosting? **NexTask Client** works on your own NexTask server (Docker image) instead of a local database: see the [README](https://github.com/Daarunia/NexTask#nextask-client-and-server).
+Self-hosting? **NexTask Client** works on your own NexTask server (Docker image) instead of a local database: see the [README](https://github.com/Daarunia/NexTask#nextask-client-and-server). The **Android app** works on that same server: see [how to install it](https://github.com/Daarunia/NexTask#android-app).

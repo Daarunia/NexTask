@@ -221,6 +221,22 @@ as in [AI assistants (MCP)](#ai-assistants-mcp). Its token gives access to the w
 claude mcp add --transport http nextask https://<your-server>/mcp --header "Authorization: Bearer <your-token>"
 ```
 
+### Android app
+
+The Android app (Android 8 or later) works on the same server. Download `NexTask-Android-x.y.z.apk` from the Releases
+page, open it on the phone, allow the installation, then enter the address and token of the server.
+
+- The server must be reachable over **HTTPS** with a certificate the phone trusts: a plain `http://` address is refused.
+- The token is encrypted by the Android Keystore and never backed up.
+- Reminders are scheduled on the phone each time the app reads its tasks. They also ring on your computers, and a task
+  added elsewhere while the app is closed only rings once the app has been opened again.
+- There is no offline mode, and no automatic update: the app tells you when a new version is out.
+
+Development, without a phone: `npm run dev:mobile` serves the app on `http://localhost:8090` (start the server with
+`NEXTASK_CORS_ORIGINS=http://localhost:8090`), and `npm run test:mobile` runs its tests in Chromium. Building an APK
+needs the Android SDK and a JDK 21: `npm run build:android -- --debug`, result in `dist/android`. See
+[mobile/README.md](mobile/README.md) for the signing key and the checks to do on a phone.
+
 ### Building and testing NexTask Client
 
 ```bash

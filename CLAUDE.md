@@ -8,6 +8,9 @@ Deux éditions de l'app desktop, choisies à la compilation (`src/main/edition.t
 `NEXTASK_EDITION=client`) : **NexTask** (API et base intégrées) et **NexTask Client**, branchée sur un
 serveur par son adresse et son jeton, livrée sans l'API ni la base.
 
+L'app **Android** (Capacitor, APK seul, pas d'iOS) est un autre client de ce serveur : `src/mobile` réutilise les stores et
+les composants du renderer, `mobile/android` est le projet Gradle.
+
 ## Structure
 
 ```
@@ -36,7 +39,8 @@ src/
                        edition.constants.ts : éditions, leurs fonctions, état de la connexion à l'API ;
                        api.constants.ts : API_VERSION et API_MIN_VERSION, plage de versions de l'API comprises
     client/            Accès d'un client à un serveur, sans API propre à Node (main ou webview) : serverCheck.ts
-                       (joignable, version, jeton), changeStream.ts (suit GET /events)
+                       (joignable, version, jeton), changeStream.ts (suit GET /events), serverSession.ts
+                       (connexion tenue par l'app : état, suivi, déconnexion)
     locales/           Textes produits par le serveur (colonnes par défaut, motifs d'import), 5 langues
   main/                Processus principal Electron (Node)
     main.ts            Point d'entrée : charge le backend de l'édition, fenêtres, tray, IPC
@@ -67,6 +71,12 @@ src/
     stores/            Stores Pinia par domaine
     utils/             Helpers purs (dates, recherche, récurrence, API via axios, état du serveur…)
     locales/           Textes de l'interface, 5 langues
+  mobile/              App Android (Capacitor) : main.ts installe les ponts avant de charger le renderer
+    bridge/            Ponts à la place du preload : serveur, jeton (Keystore), réglages, documents, rappels
+    pages/, components/  Écrans tactiles, qui lisent les stores du renderer (cf. MobileShell.vue)
+    utils/             Rappels, calendrier, bouton retour, nouvelle version, feuilles de tâche
+    mobile.css         Styles des écrans, et adaptation au doigt des composants partagés
+mobile/android/        Projet Gradle de Capacitor ; mobile/README.md : clé de signature, contrôles sur téléphone
 tests/
   unit/                Vitest (*.spec.ts) : logique pure, main comme renderer ; core-boot.spec.ts démarre core sous Node,
                        server-boot.spec.ts le serveur autonome
@@ -76,6 +86,8 @@ tests/
                        base, occurrences poussées par le main), sauté en remote ; tag @remote : l'inverse
   server/              Vitest sur l'image Docker du serveur, en boîte noire par HTTP (démarrage, jeton,
                        volume, arrêt sur SIGTERM, image de test) ; globalSetup.ts construit les images
+  mobile/              Playwright sur l'app Android dans Chromium, contre le serveur sous Node (un par worker) ;
+                       fixtures.ts : appels directs au serveur et gestes
   components/          Page objects Playwright (TaskBoard, Header, SettingsPage…)
   fixtures/test.ts     Lance une app par worker (et son conteneur en remote), remise à zéro avant chaque test
   helpers/             Helpers E2E (appels API directs, dialogues, overlays…) ; api.helper.ts : mode, adresse de
@@ -110,6 +122,10 @@ docs/                  Site GitHub Pages en VitePress (anglais à la racine, fra
 - `npm run test:server` : tests des images Docker du serveur (Docker requis, images reconstruites avec leur cache)
 - `npm run build:client:win` puis `npm run check:client-bundle` : installeur de NexTask Client (`dist/client`),
   et contrôle que son app.asar n'embarque ni l'API ni la base
+- `npm run dev:mobile` : app Android dans un navigateur, port 8090 (serveur lancé avec
+  `NEXTASK_CORS_ORIGINS=http://localhost:8090`)
+- `npm run test:mobile` : ses tests Playwright (`NEXTASK_CHROMIUM` : navigateur déjà installé à utiliser)
+- `npm run build:android -- --debug` : APK dans `dist/android` (SDK Android et JDK 21 requis)
 - `npm run sonar` : analyse SonarQube locale
 - `npm run release <major|minor|patch>` : depuis develop, à jour de main, commite et pousse la nouvelle
   version, sans tag
@@ -167,6 +183,7 @@ docs/                  Site GitHub Pages en VitePress (anglais à la racine, fra
      Un test qui ne vaut que pour l'app locale prend le tag `@local`.
    - Lancer les tests concernés, puis `npm run typecheck` et `npm run lint`. Un changement qui touche l'API, le main ou la
      connexion se vérifie aussi en NexTask Client : `npm run test:e2e:remote`.
+   - Écran Android, store ou composant partagé avec lui : test dans `tests/mobile`, puis `npm run test:mobile`.
 2. **Tenir les notes de version** quand le changement se voit dans l'app : l'ajouter à la section `{#next}`
    en tête de `docs/changelog.md` et `docs/fr/changelog.md` (la créer si besoin, sous la forme
    `## Next version · Titre {#next}`, avec deux ou trois phrases d'explication). `npm run release` lui

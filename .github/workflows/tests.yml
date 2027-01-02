@@ -1,5 +1,5 @@
 # CI : formatage, lint, site, build des installateurs (NexTask et NexTask Client), tests E2E (sur l'API
-# intégrée et contre le serveur) et tests du serveur Docker sur chaque PR.
+# intégrée et contre le serveur), tests du serveur Docker, tests et APK de l'app Android sur chaque PR.
 # Appelée aussi par release.yml, qui ne publie qu'une fois ces tests passés sur le commit tagué.
 # Pas de lancement au push sur main : la PR vient d'être testée, et la release teste à nouveau.
 name: Tests
@@ -189,6 +189,82 @@ jobs:
         with:
           name: test-results-remote
           path: test-results/
+          retention-days: 7
+
+  # App Android : ses écrans dans Chromium, contre le serveur autonome lancé sous Node
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm 12
+        run: npm install -g npm@12.2.3
+
+      - name: Install dependencies
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+
+      - name: Create .env
+        run: cp .env.template .env
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run mobile tests
+        run: npm run test:mobile
+
+      - name: Upload test results
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-mobile
+          path: test-results/
+          retention-days: 7
+
+  # APK de débogage, pour vérifier que le projet Android compile et l'essayer sur un téléphone
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install npm 12
+        run: npm install -g npm@12.2.3
+
+      # JDK demandé par Capacitor ; le SDK Android est déjà sur le runner
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build debug APK
+        run: npm run build:android -- --debug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-debug
+          path: dist/android/*.apk
           retention-days: 7
 
   e2e:
