@@ -15,6 +15,7 @@ describe('forbiddenMainImports', () => {
       "import { t as tCore } from '../../core/i18n.js'",
       "import { fr } from '../../core/locales/index.js'",
       "import { setLogger } from '../../core/logger.js'",
+      "import { checkServer } from '../../core/client/serverCheck.js'",
       "import type { DueReminder } from '../../core/scheduler/reminders.js'",
       "import Logger from 'electron-log'",
     ].join('\n')

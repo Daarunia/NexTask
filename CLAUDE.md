@@ -35,6 +35,8 @@ src/
                        settings.schema.ts : contraintes des réglages « données », pour electron-store et l'API ;
                        edition.constants.ts : éditions, leurs fonctions, état de la connexion à l'API ;
                        api.constants.ts : API_VERSION, à incrémenter à chaque changement incompatible de l'API
+    client/            Accès d'un client à un serveur, sans API propre à Node (main ou webview) : serverCheck.ts
+                       (joignable, version, jeton), changeStream.ts (suit GET /events)
     locales/           Textes produits par le serveur (colonnes par défaut, motifs d'import), 5 langues
   main/                Processus principal Electron (Node)
     main.ts            Point d'entrée : charge le backend de l'édition, fenêtres, tray, IPC
@@ -43,8 +45,7 @@ src/
     backend/           Accès aux données de l'édition : backend.ts (interface, apiFetch) ;
                        local.ts : core, base et API intégrées, avec son jeton (core hors catalogues ne
                        s'importe que là, dans coreRuntime.ts et pour l'emplacement de la base) ;
-                       remote.ts, connection.ts : serveur de NexTask Client, jeton chiffré par safeStorage ;
-                       changeStream.ts : suit GET /events, la fenêtre principale relit ses données
+                       remote.ts, connection.ts : serveur de NexTask Client, jeton chiffré par safeStorage
     database/          Emplacement de la base choisi par l'utilisateur (backend local seulement)
     scheduler/         Affichage des notifications de rappel
     system/            Intégration OS : quick add, mises à jour, import/export, état des fenêtres…
@@ -59,6 +60,8 @@ src/
     changes.ts         Changements diffusés en direct aux autres clients (GET /events, SSE)
     mcp.ts             Accès MCP sur le port de l'API (NEXTASK_MCP=1), avec le jeton du serveur
   renderer/            Interface Vue 3 (PrimeVue, Tailwind v4, Pinia, vue-i18n)
+    main.ts            Point d'entrée desktop : journaux (desktopLogger.ts), routes, puis app.ts
+    app.ts             Création et montage de l'app Vue, commun aux points d'entrée
     pages/             Home (tableau), Archives, Checklists, Settings, QuickAdd
     components/        Composants, dont kanban/, settings/, checklists/, server/ (connexion de NexTask Client)
     stores/            Stores Pinia par domaine
@@ -136,7 +139,7 @@ docs/                  Site GitHub Pages en VitePress (anglais à la racine, fra
   `vitest.config.ts`, `src/renderer/tsconfig.json` et `tests/tsconfig.json`). Le main et `core` restent
   en chemins relatifs : ils sont compilés par `tsc` sans bundler, qui ne réécrit pas les alias.
 - Le main ne touche aux données que par son backend (`backend()`, `apiFetch`) : un module qui importe core
-  hors `core/shared`, `core/i18n`, `core/locales` et `core/logger` n'existe pas dans NexTask Client.
+  hors `core/shared`, `core/client`, `core/i18n`, `core/locales` et `core/logger` n'existe pas dans NexTask Client.
 - Les scripts de `scripts/` sont en TypeScript, lancés par `node scripts/x.ts` sans compilation (type
   stripping de Node 24) : imports relatifs en `.ts`, `import type` pour les types, ni `enum` ni
   `namespace` (`erasableSyntaxOnly`). `npm run typecheck` les vérifie.
@@ -146,7 +149,7 @@ docs/                  Site GitHub Pages en VitePress (anglais à la racine, fra
   dans le backend local (cf. `scripts/private/import-guard.ts`), passe ESLint et Prettier sur les fichiers
   indexés, puis lance le typecheck. Les logs passent par `electron-log` (main), la façade
   `src/core/logger.ts` (core, branchée sur `src/server/logger.ts` par le serveur) ou
-  `src/renderer/utils/logger.ts`.
+  `src/renderer/utils/logger.ts` (même façade, branchée sur `electron-log` par `desktopLogger.ts`).
 - Un réglage lu par core passe par `appSettings` (`CoreSettings`, `src/core/runtime.ts`). Un réglage
   « données » nouveau s'ajoute à `DATA_SETTINGS_KEYS` et `DATA_SETTINGS_SCHEMA` : l'app le garde dans
   electron-store, le serveur autonome (et donc NexTask Client) en base.

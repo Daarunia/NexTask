@@ -8,10 +8,10 @@ import type { FastifyInstance } from 'fastify'
 import { prisma } from '@core/server/prismaClient'
 import { API_VERSION } from '@core/shared/api.constants'
 import { createServerApp } from '../../src/server/app'
-import { checkServer } from '../../src/main/backend/serverCheck'
+import { checkServer } from '@core/client/serverCheck'
 
 /**
- * Vérification d'un serveur par NexTask Client (src/main/backend/serverCheck.ts),
+ * Vérification d'un serveur par un de ses clients (src/core/client/serverCheck.ts),
  * contre le serveur autonome à l'écoute sur un port local, et un faux serveur
  * d'une autre version de l'API.
  */

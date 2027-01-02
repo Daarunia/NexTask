@@ -8,7 +8,7 @@ import { useTagStore } from '../stores/Tag'
 import { useTaskStore } from '../stores/Task'
 import { hasPendingWrites, startedWriteCount } from './api.helper'
 import { getLogger } from './logger'
-import { isClientEdition } from './server.helper'
+import { usesRemoteServer } from './server.helper'
 
 /**
  * Données changées hors de la fenêtre, par un assistant IA (MCP) ou par un
@@ -40,7 +40,7 @@ async function reload(): Promise<void> {
     useStageStore().loadAllStages(true),
     useTagStore().loadAllTags(true),
     useNoteStore().loadAllNotes(true),
-    ...(isClientEdition
+    ...(usesRemoteServer
       ? [
           useSettingsStore().reloadServerSettings(),
           // Relus seulement s'ils ont déjà servi, leur page les charge sinon

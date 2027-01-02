@@ -1,18 +1,19 @@
 import fs from 'node:fs'
+import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
 import type { AddressInfo } from 'node:net'
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { prisma } from '@core/server/prismaClient'
-import { CLIENT_ID_HEADER, EVENTS_PATH } from '@core/shared/api.constants'
+import { CHANGE_EVENT, CLIENT_ID_HEADER, EVENTS_PATH } from '@core/shared/api.constants'
 import { MCP_PATH } from '@core/shared/mcp.constants'
 import { createServerApp } from '../../src/server/app'
-import { openChangeStream } from '../../src/main/backend/changeStream'
+import { openChangeStream } from '@core/client/changeStream'
 
 /**
  * Changements diffusés par le serveur autonome (src/server/changes.ts) et suivis
- * par NexTask Client (src/main/backend/changeStream.ts), sur un port local. Accès
+ * par ses clients (src/core/client/changeStream.ts), sur un port local. Accès
  * MCP du serveur compris, dont les écritures avertissent tous les clients.
  */
 
@@ -106,6 +107,65 @@ describe('changements en direct', () => {
     const client = await follow('intrus', `${TOKEN}x`)
     await vi.waitFor(() => expect(client.onUnauthorized).toHaveBeenCalledTimes(1))
     expect((await fetch(`${url}${EVENTS_PATH}`)).status).toBe(401)
+  })
+})
+
+describe('reprise du flux', () => {
+  /** Faux serveur dont chaque requête sur le flux est confiée à `answer`, numérotée depuis 1. */
+  async function fakeStream(answer: (res: http.ServerResponse, request: number) => void) {
+    let requests = 0
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, { 'content-type': 'text/event-stream' })
+      answer(res, ++requests)
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    closers.push(() => {
+      server.closeAllConnections()
+      server.close()
+    })
+    return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, count: () => requests }
+  }
+
+  test('un flux silencieux est rouvert, et la reprise signalée', async () => {
+    const fake = await fakeStream((res) => res.write(': ouvert\n\n'))
+    const onReconnect = vi.fn()
+    closers.push(
+      openChangeStream({
+        url: fake.url,
+        headers: {},
+        retryMinMs: 20,
+        idleTimeoutMs: 100,
+        onChange: vi.fn(),
+        onReconnect,
+        onUnauthorized: vi.fn(),
+      }),
+    )
+    await vi.waitFor(() => expect(onReconnect).toHaveBeenCalled())
+    expect(fake.count()).toBeGreaterThan(1)
+  })
+
+  test('chaque réception relance le délai de silence, un événement coupé en deux est reconnu', async () => {
+    const timers: NodeJS.Timeout[] = []
+    const fake = await fakeStream((res) => {
+      timers.push(setInterval(() => res.write(': ping\n\n'), 100))
+      // Après plus longtemps que le délai de silence, en deux morceaux
+      timers.push(setTimeout(() => res.write(`event: ${CHANGE_EVENT}\nda`), 1250))
+      timers.push(setTimeout(() => res.write('ta: {}\n\n'), 1270))
+    })
+    closers.push(() => timers.forEach((timer) => clearInterval(timer)))
+    const onChange = vi.fn()
+    closers.push(
+      openChangeStream({
+        url: fake.url,
+        headers: {},
+        idleTimeoutMs: 800,
+        onChange,
+        onReconnect: vi.fn(),
+        onUnauthorized: vi.fn(),
+      }),
+    )
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1), 4000)
+    expect(fake.count()).toBe(1)
   })
 })
 

@@ -1,8 +1,8 @@
-import log from 'electron-log/renderer'
+import Logger, { type CoreLogger } from '@core/logger'
 
-// Journaux du renderer : console des DevTools, et fichier de log du main via
-// l'IPC d'electron-log (cf. Logger.initialize() dans main.ts)
-log.transports.console.level = import.meta.env.VITE_LOG_LEVEL
-log.transports.ipc.level = import.meta.env.VITE_LOG_LEVEL
-
-export const getLogger = () => log
+/**
+ * Journal du renderer : la façade de core, branchée au démarrage par le point
+ * d'entrée (electron-log dans l'app desktop, cf. desktopLogger.ts). Les modules
+ * de core/client appelés par le renderer écrivent ainsi au même endroit.
+ */
+export const getLogger = (): CoreLogger => Logger

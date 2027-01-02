@@ -2,16 +2,16 @@ import { ref } from 'vue'
 import { getLogger } from './logger'
 
 /**
- * Connexion à l'API vue du renderer : édition, état au chargement de la
+ * Connexion à l'API vue du renderer : API de l'app ou serveur, état au chargement de la
  * fenêtre (lu par le preload), et serveur devenu injoignable en cours de route
  * (NexTask Client). L'app locale est toujours connectée à son API.
  */
 
-/** Vrai pour NexTask Client, branché sur un serveur. */
-export const isClientEdition = globalThis.server.edition === 'client'
+/** Vrai si les données sont sur un serveur (NexTask Client), faux avec l'API intégrée à l'app. */
+export const usesRemoteServer = globalThis.server.capabilities.serverConnection
 
 /** Vrai si la fenêtre doit montrer l'écran de connexion au lieu de l'app. */
-export const needsConnection = isClientEdition && globalThis.server.status !== 'connected'
+export const needsConnection = usesRemoteServer && globalThis.server.status !== 'connected'
 
 /**
  * Serveur injoignable depuis la dernière requête (NexTask Client) : le
@@ -21,7 +21,7 @@ export const serverUnreachable = ref(false)
 
 /** Requête du renderer restée sans réponse (réseau, serveur arrêté). */
 export function reportNetworkError(): void {
-  if (!isClientEdition || serverUnreachable.value) return
+  if (!usesRemoteServer || serverUnreachable.value) return
   getLogger().warn('[serveur] Requête sans réponse, serveur injoignable')
   serverUnreachable.value = true
 }
@@ -39,7 +39,7 @@ let unauthorizedHandled = false
  * vérification par le main, puis rechargement sur l'écran de connexion.
  */
 export async function reportUnauthorized(): Promise<void> {
-  if (!isClientEdition || unauthorizedHandled) return
+  if (!usesRemoteServer || unauthorizedHandled) return
   unauthorizedHandled = true
   getLogger().warn('[serveur] Jeton refusé, retour à l’écran de connexion')
   const status = await globalThis.server.check()

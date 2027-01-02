@@ -1,9 +1,10 @@
-import { API_VERSION } from '../../core/shared/api.constants.js'
-import type { ServerStatus } from '../../core/shared/edition.constants.js'
+import { API_VERSION } from '../shared/api.constants.js'
+import type { ServerStatus } from '../shared/edition.constants.js'
 
 /**
- * Vérification d'un serveur NexTask par NexTask Client, sans Electron (testée
- * contre le serveur autonome, cf. tests/unit/server-check.spec.ts).
+ * Vérification d'un serveur NexTask par un de ses clients, sans Electron ni API
+ * de Node : le main de NexTask Client et une webview l'appellent (testée contre
+ * le serveur autonome, cf. tests/unit/server-check.spec.ts).
  */
 
 /** Délai d'une requête de vérification. */

@@ -1,11 +1,12 @@
-import Logger from '../../core/logger.js'
-import { CHANGE_EVENT, EVENTS_PATH } from '../../core/shared/api.constants.js'
+import Logger from '../logger.js'
+import { CHANGE_EVENT, EVENTS_PATH } from '../shared/api.constants.js'
 
 /**
- * Changements des autres clients, reçus en direct par NexTask Client : une
- * requête `GET /events` gardée ouverte (cf. src/server/changes.ts), rouverte
- * d'elle-même quand elle se coupe. Sans Electron, pour être testé contre le
- * serveur autonome (cf. tests/unit/change-stream.spec.ts).
+ * Changements des autres clients d'un serveur, reçus en direct : une requête
+ * `GET /events` gardée ouverte (cf. src/server/changes.ts), rouverte
+ * d'elle-même quand elle se coupe. Sans Electron ni API propre à Node : le main
+ * de NexTask Client et une webview l'appellent (testé contre le serveur
+ * autonome, cf. tests/unit/server-changes.spec.ts).
  */
 
 /** Silence au-delà duquel le flux est tenu pour coupé (le serveur écrit toutes les 25 s). */
@@ -29,6 +30,8 @@ export interface ChangeStreamOptions {
   onUnauthorized: () => void
   /** Première attente avant de rouvrir (réduite par les tests). */
   retryMinMs?: number
+  /** Silence au-delà duquel le flux est rouvert (réduit par les tests). */
+  idleTimeoutMs?: number
 }
 
 /**
@@ -44,6 +47,7 @@ export function openChangeStream({
   onReconnect,
   onUnauthorized,
   retryMinMs = RETRY_MIN_MS,
+  idleTimeoutMs = IDLE_TIMEOUT_MS,
 }: ChangeStreamOptions): () => void {
   let closed = false
   let missed = false
@@ -55,7 +59,9 @@ export function openChangeStream({
   async function listen(): Promise<boolean> {
     abort = new AbortController()
     const { signal } = abort
-    const idle = setTimeout(() => abort.abort(new Error('Flux silencieux')), IDLE_TIMEOUT_MS)
+    // Relancé à chaque réception : `refresh()` n'existe que sur les minuteurs de Node
+    const startIdleTimer = () => setTimeout(() => abort.abort(new Error('Flux silencieux')), idleTimeoutMs)
+    let idle = startIdleTimer()
     try {
       const response = await fetch(`${url}${EVENTS_PATH}`, {
         headers: { ...headers, accept: 'text/event-stream' },
@@ -74,11 +80,14 @@ export function openChangeStream({
       if (missed) onReconnect()
       missed = false
 
+      // Lecteur explicite : toutes les webviews ne savent pas itérer un flux (`for await`)
+      const reader = response.body.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
-      for await (const chunk of response.body) {
-        idle.refresh()
-        buffer += decoder.decode(chunk, { stream: true })
+      for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+        clearTimeout(idle)
+        idle = startIdleTimer()
+        buffer += decoder.decode(chunk.value, { stream: true })
         // Messages séparés par une ligne vide, le dernier peut être incomplet
         const messages = buffer.split('\n\n')
         buffer = messages.pop() ?? ''

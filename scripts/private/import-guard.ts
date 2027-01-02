@@ -8,8 +8,8 @@
  * tests/unit/import-guard.spec.ts.
  */
 
-/** Parties de core que tout le main peut importer : constantes, textes, journaux, sans base ni serveur. */
-const SHARED_CORE = [/^shared\//, /^i18n\.js$/, /^locales\//, /^logger\.js$/]
+/** Parties de core que tout le main peut importer : constantes, textes, journaux, accès à un serveur, sans base ni serveur. */
+const SHARED_CORE = [/^shared\//, /^i18n\.js$/, /^locales\//, /^logger\.js$/, /^client\//]
 
 /** Modules du main qui peuvent importer tout core : le backend local et ce qu'il est seul à charger. */
 export const LOCAL_ONLY_MAIN_MODULES = [

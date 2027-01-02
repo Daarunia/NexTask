@@ -11,9 +11,9 @@ import { normalizeServerUrl } from '../../core/shared/server.helper.js'
 import { IS_TEST } from '../constants.js'
 import { getLocale } from '../i18n.js'
 import { apiFetch, type Backend, type DueReminder } from './backend.js'
-import { openChangeStream } from './changeStream.js'
+import { openChangeStream } from '../../core/client/changeStream.js'
 import { forgetToken, initConnection, readConnection, saveConnection, type Connection } from './connection.js'
-import { checkServer } from './serverCheck.js'
+import { checkServer } from '../../core/client/serverCheck.js'
 
 /**
  * Backend de NexTask Client : un serveur NexTask (src/server) joint en HTTP,
@@ -25,7 +25,7 @@ import { checkServer } from './serverCheck.js'
  * ou un bandeau « serveur injoignable » qui propose de réessayer.
  *
  * Connecté, l'app suit en direct les changements des autres clients
- * (cf. changeStream.ts) : la fenêtre principale relit alors ses données.
+ * (cf. core/client/changeStream.ts) : la fenêtre principale relit alors ses données.
  */
 
 let connection: Connection = { url: null, token: null }

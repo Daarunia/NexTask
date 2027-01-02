@@ -51,7 +51,7 @@
     {
       "from": "build/core/",
       "to": "core",
-      "filter": ["shared/**", "locales/**", "i18n.js", "logger.js"]
+      "filter": ["shared/**", "client/**", "locales/**", "i18n.js", "logger.js"]
     },
     {
       "from": "build/renderer",
