@@ -133,7 +133,13 @@ export function serverBuildOptions(env: ServerEnv): BuildOptions {
     corsOrigins: env.corsOrigins,
     plugins: [settingsRoutes, changes.routes, ...(env.mcp ? [mcpAccess(env.token)] : [])],
     // Remise à zéro des tests : réglages par défaut avant les seeds
-    testHooks: env.test ? { beforeSeeds: async () => void (await resetDataSettings()) } : {},
+    testHooks: env.test
+      ? {
+          beforeSeeds: async () => {
+            await resetDataSettings()
+          },
+        }
+      : {},
     setup: (fastify: FastifyInstance) => {
       changes.watch(fastify)
 

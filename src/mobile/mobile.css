@@ -799,3 +799,8 @@ html.mobile .p-tieredmenu-item-link,
 html.mobile .p-menu-item-link {
   min-height: 44px;
 }
+
+/* Groupe de boutons : un fieldset s'élargit sinon à son contenu */
+html.mobile fieldset {
+  min-width: 0;
+}

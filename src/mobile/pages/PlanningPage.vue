@@ -40,7 +40,7 @@
         data-testid="planning-scale"
       />
 
-      <div v-if="boards.length > 1" class="chip-row" role="group" :aria-label="t('planning.boards.label')">
+      <fieldset v-if="boards.length > 1" class="chip-row" :aria-label="t('planning.boards.label')">
         <button
           v-for="board in boards"
           :key="board.id"
@@ -51,7 +51,7 @@
         >
           <BoardDot :color="board.color" />{{ board.name }}
         </button>
-      </div>
+      </fieldset>
 
       <div class="calendar-grid" data-testid="planning-grid">
         <span v-for="day in days.slice(0, 7)" :key="day.getDay()" class="calendar-weekday" aria-hidden="true">

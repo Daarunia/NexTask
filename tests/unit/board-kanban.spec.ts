@@ -201,8 +201,8 @@ describe('vue filtrée', () => {
   })
 
   test('compteur sur le total sous filtre', () => {
-    expect(stageCountLabel(2, 5, false)).toBe('2')
-    expect(stageCountLabel(2, 5, true)).toBe('2/5')
+    expect(stageCountLabel(2, null)).toBe('2')
+    expect(stageCountLabel(2, 5)).toBe('2/5')
   })
 })
 

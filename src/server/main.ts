@@ -67,7 +67,9 @@ async function start(): Promise<void> {
   process.once('SIGINT', () => void stop('SIGINT'))
 }
 
-start().catch((error) => {
+try {
+  await start()
+} catch (error) {
   Logger.error('Échec du démarrage du serveur :', error)
   process.exitCode = 1
-})
+}

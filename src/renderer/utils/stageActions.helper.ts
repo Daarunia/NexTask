@@ -133,7 +133,7 @@ export function useStageActions(source: StageActionsSource) {
       await stageStore.deleteStage(stageId)
 
       stages.value = stages.value.filter((s) => s.id !== stageId)
-      if (source.isCollapsed(stageId)) void source.setStageCollapsed(stageId, false)
+      if (source.isCollapsed(stageId)) source.setStageCollapsed(stageId, false)
 
       taskLists.delete(stageId)
 

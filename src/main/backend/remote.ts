@@ -36,8 +36,8 @@ const remoteBackend: Backend = {
 
   async start(listeners) {
     dataChanged = listeners.dataChanged
-    initConnection()
-    await session.open(readConnection())
+    await initConnection()
+    await session.open(await readConnection())
     // Toujours ouvert : sans serveur, le renderer montre l'écran de connexion
     return true
   },

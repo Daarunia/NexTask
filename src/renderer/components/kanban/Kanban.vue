@@ -218,7 +218,7 @@ const showFilterEmpty = computed(() => isFilterEmpty(visibleLists.value, filterA
  */
 function stageCount(stageId: number): string {
   const visible = visibleLists.value.get(stageId)?.length ?? 0
-  return stageCountLabel(visible, taskLists.get(stageId)?.length ?? 0, filterActive.value)
+  return stageCountLabel(visible, filterActive.value ? (taskLists.get(stageId)?.length ?? 0) : null)
 }
 
 /** Ids des colonnes, dans l'ordre affiché. */

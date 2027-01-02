@@ -43,8 +43,8 @@ export async function reportUnauthorized(): Promise<void> {
   unauthorizedHandled = true
   getLogger().warn('[serveur] Jeton refusé, retour à l’écran de connexion')
   const status = await globalThis.server.check()
-  if (status !== 'connected') globalThis.location.reload()
-  else unauthorizedHandled = false
+  if (status === 'connected') unauthorizedHandled = false
+  else globalThis.location.reload()
 }
 
 /**

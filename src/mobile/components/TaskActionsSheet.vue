@@ -20,7 +20,7 @@
       </template>
 
       <h3 class="sheet-label">{{ t('task.priority.label') }}</h3>
-      <div class="sheet-row" role="group" :aria-label="t('task.priority.label')">
+      <fieldset class="sheet-row" :aria-label="t('task.priority.label')">
         <button
           v-for="priority in PRIORITIES"
           :key="priority"
@@ -32,7 +32,7 @@
         >
           {{ t(`task.priority.${priority}`) }}
         </button>
-      </div>
+      </fieldset>
 
       <button
         v-for="row in rows"

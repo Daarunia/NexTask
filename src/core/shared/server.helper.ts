@@ -34,7 +34,7 @@ export function normalizeServerUrl(input: string): string | null {
  * @param hostname Nom d'hôte d'une URL (IPv6 entre crochets)
  */
 export function isLocalHostname(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  const host = hostname.toLowerCase().replaceAll(/(^\[)|(\]$)/g, '')
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.lan')) {
     return true
   }

@@ -59,8 +59,8 @@ export function createServerSession(host: SessionHost) {
   async function refreshStatus(): Promise<ServerStatus> {
     const { url, token } = connection
     if (!url || !token) status = 'missing'
-    else if (!normalizeServerUrl(url)) status = 'invalid'
-    else status = refusal(url) ?? (await checkServer(url, token))
+    else if (normalizeServerUrl(url)) status = refusal(url) ?? (await checkServer(url, token))
+    else status = 'invalid'
     Logger.info(`[serveur] ${url ?? 'aucun serveur'} : ${status}`)
     return status
   }

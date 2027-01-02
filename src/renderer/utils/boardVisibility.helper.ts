@@ -35,9 +35,8 @@ export function isFilterEmpty(visible: Map<number, readonly Task[]>, filterActiv
 /**
  * Compteur d'une colonne : cartes visibles, sur le total quand un filtre est actif.
  * @param visible Nombre de cartes affichées
- * @param total Nombre de cartes de la colonne
- * @param filterActive Vrai si un filtre est actif
+ * @param total Nombre de cartes de la colonne si un filtre est actif, null sinon
  */
-export function stageCountLabel(visible: number, total: number, filterActive: boolean): string {
-  return filterActive ? `${visible}/${total}` : String(visible)
+export function stageCountLabel(visible: number, total: number | null): string {
+  return total === null ? String(visible) : `${visible}/${total}`
 }
