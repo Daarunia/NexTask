@@ -28,6 +28,7 @@ describe('démarrage', () => {
       status: 'ok',
       version: expect.stringMatching(/^\d+\.\d+\.\d+/),
       apiVersion: expect.any(Number),
+      apiMinVersion: expect.any(Number),
     })
 
     // Base, verrou et journal WAL tant que le serveur tourne, au nom de l'utilisateur node

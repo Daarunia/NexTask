@@ -18,7 +18,7 @@ import { clearStaleDocumentUploads } from '../database/documentStore.js'
 import type { AddressInfo } from 'node:net'
 import { coreRuntime } from '../runtime.js'
 import Logger from '../logger.js'
-import { API_HOST, API_VERSION } from '../shared/api.constants.js'
+import { API_HOST, API_MIN_VERSION, API_VERSION } from '../shared/api.constants.js'
 import { readFileSync } from 'node:fs'
 
 /**
@@ -182,12 +182,18 @@ export async function buildServer({
               status: { type: 'string' },
               version: { type: 'string' },
               apiVersion: { type: 'integer' },
+              apiMinVersion: { type: 'integer' },
             },
           },
         },
       },
     },
-    async () => ({ status: 'ok', version: coreRuntime().appVersion, apiVersion: API_VERSION }),
+    async () => ({
+      status: 'ok',
+      version: coreRuntime().appVersion,
+      apiVersion: API_VERSION,
+      apiMinVersion: API_MIN_VERSION,
+    }),
   )
 
   // Documentation de l'API, en dev seulement : en prod le port est choisi par

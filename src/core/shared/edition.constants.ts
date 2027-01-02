@@ -32,12 +32,12 @@ export const EDITION_CAPABILITIES: Record<Edition, EditionCapabilities> = {
 
 /**
  * État de la connexion à l'API :
- * - `connected` : API joignable, de la même version, jeton accepté ;
+ * - `connected` : API joignable, de version comprise, jeton accepté ;
  * - `missing` : aucun serveur enregistré (premier lancement du client) ;
  * - `invalid` : adresse enregistrée illisible (ni http ni https) ;
  * - `unreachable` : serveur injoignable ou en erreur ;
  * - `unauthorized` : jeton refusé ;
- * - `incompatible` : version du contrat de l'API différente (cf. API_VERSION).
+ * - `incompatible` : version du contrat de l'API non comprise (cf. isApiCompatible).
  */
 export const SERVER_STATUSES = [
   'connected',

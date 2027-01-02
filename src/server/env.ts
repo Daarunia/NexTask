@@ -1,4 +1,5 @@
 import path from 'node:path'
+import { MOBILE_APP_ORIGIN } from '../core/shared/api.constants.js'
 import { SUPPORTED_LOCALES, type Locale } from '../core/shared/settings.constants.js'
 
 /**
@@ -18,7 +19,7 @@ export interface ServerEnv {
   host: string // interface d'écoute
   port: number // port d'écoute
   locale: Locale // langue des seeds du premier démarrage, et des requêtes sans Accept-Language
-  corsOrigins: string[] // origines web autorisées
+  corsOrigins: string[] // origines web autorisées, celle de l'app Android comprise
   mcp: boolean // accès MCP des assistants IA sur /mcp (NEXTASK_MCP=1)
   test: boolean // mode test E2E (NEXTASK_TEST=1) : routes de remise à zéro, schedulers arrêtés
 }
@@ -60,7 +61,7 @@ export function readServerEnv(env: NodeJS.ProcessEnv, cwd: string = process.cwd(
     host: env.HOST?.trim() || '0.0.0.0',
     port,
     locale,
-    corsOrigins,
+    corsOrigins: [...new Set([MOBILE_APP_ORIGIN, ...corsOrigins])],
     mcp: env.NEXTASK_MCP?.trim() === '1',
     test: env.NEXTASK_TEST?.trim() === '1',
   }

@@ -1,4 +1,4 @@
-import { API_VERSION } from '../shared/api.constants.js'
+import { API_MIN_VERSION, API_VERSION, isApiCompatible } from '../shared/api.constants.js'
 import type { ServerStatus } from '../shared/edition.constants.js'
 
 /**
@@ -11,7 +11,7 @@ import type { ServerStatus } from '../shared/edition.constants.js'
 export const CHECK_TIMEOUT_MS = 5000
 
 /**
- * Vérifie un serveur : joignable, même version du contrat de l'API, jeton accepté.
+ * Vérifie un serveur : joignable, version du contrat de l'API comprise, jeton accepté.
  *
  * @param url Adresse normalisée (cf. normalizeServerUrl)
  * @param token Jeton en clair
@@ -27,8 +27,16 @@ export async function checkServer(url: string, token: string, timeoutMs = CHECK_
   }
   if (!health.ok) return 'unreachable'
 
-  const { apiVersion } = (await health.json().catch(() => ({}))) as { apiVersion?: unknown }
-  if (apiVersion !== API_VERSION) return 'incompatible'
+  const { apiVersion, apiMinVersion = apiVersion } = (await health.json().catch(() => ({}))) as {
+    apiVersion?: unknown
+    apiMinVersion?: unknown // absente d'un serveur qui n'accepte que sa propre version
+  }
+  if (typeof apiVersion !== 'number' || typeof apiMinVersion !== 'number') return 'incompatible'
+  const compatible = isApiCompatible(
+    { version: API_VERSION, minVersion: API_MIN_VERSION },
+    { version: apiVersion, minVersion: apiMinVersion },
+  )
+  if (!compatible) return 'incompatible'
 
   // Route protégée par le jeton, propre au serveur autonome
   try {

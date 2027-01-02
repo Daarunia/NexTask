@@ -26,11 +26,42 @@ export function testApiPort(index: number): number {
 
 /**
  * Version du contrat de l'API, exposée par GET /health. Incrémentée à chaque
- * changement incompatible (route retirée ou renommée, corps ou réponse changés
- * sans compatibilité) : NexTask Client refuse un serveur d'une autre version,
- * pour ne pas abîmer une base qu'il ne comprendrait pas.
+ * changement du contrat dont un client ou un serveur doit tenir compte (route
+ * ajoutée dont le client a besoin, retirée ou renommée, corps ou réponse changés).
  */
 export const API_VERSION = 1
+
+/**
+ * Plus ancienne version du contrat encore comprise, exposée elle aussi par
+ * GET /health. À relever jusqu'à API_VERSION quand le changement est
+ * incompatible : un client et un serveur mis à jour à des moments différents
+ * (APK installé à la main, image Docker) se refusent alors, pour ne pas abîmer
+ * une base qu'ils ne comprendraient pas.
+ */
+export const API_MIN_VERSION = 1
+
+/** Versions du contrat de l'API comprises par un client ou un serveur. */
+export interface ApiVersionRange {
+  version: number // version parlée
+  minVersion: number // plus ancienne version comprise de l'autre côté
+}
+
+/**
+ * Vrai si un client et un serveur se comprennent : chacun accepte la version de l'autre.
+ *
+ * @param client Versions du client
+ * @param server Versions du serveur
+ */
+export function isApiCompatible(client: ApiVersionRange, server: ApiVersionRange): boolean {
+  return server.version >= client.minVersion && client.version >= server.minVersion
+}
+
+/**
+ * Origine des requêtes de l'app Android : sa webview sert l'interface depuis
+ * cette adresse interne au téléphone. Toujours autorisée par le serveur
+ * autonome, qui exige de toute façon son jeton.
+ */
+export const MOBILE_APP_ORIGIN = 'https://localhost'
 
 /**
  * Interface d'écoute du serveur : la machine seule, jamais le réseau. Adresse

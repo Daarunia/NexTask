@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { prisma } from '@core/server/prismaClient'
-import { API_VERSION } from '@core/shared/api.constants'
+import { API_MIN_VERSION, API_VERSION, isApiCompatible } from '@core/shared/api.constants'
 import { createServerApp } from '../../src/server/app'
 import { checkServer } from '@core/client/serverCheck'
 
@@ -70,6 +70,15 @@ describe('checkServer', () => {
     expect(await checkServer('http://127.0.0.1:1', TOKEN, 1000)).toBe('unreachable')
   })
 
+  test('serveur plus récent qui accepte encore cette version', async () => {
+    const fake = await fakeServer({ status: 'ok', apiVersion: API_VERSION + 1, apiMinVersion: API_VERSION })
+    try {
+      expect(await checkServer(fake.url, TOKEN)).toBe('connected')
+    } finally {
+      fake.close()
+    }
+  })
+
   test('autre version du contrat de l’API, ou réponse qui n’en annonce aucune', async () => {
     for (const body of [{ status: 'ok', apiVersion: API_VERSION + 1 }, { status: 'ok' }]) {
       const fake = await fakeServer(body)
@@ -79,5 +88,22 @@ describe('checkServer', () => {
         fake.close()
       }
     }
+  })
+})
+
+describe('isApiCompatible', () => {
+  test.each([
+    // [client, son minimum, serveur, son minimum, attendu]
+    [3, 2, 3, 2, true],
+    [3, 2, 2, 1, true], // serveur plus ancien, encore compris du client
+    [3, 2, 1, 1, false], // serveur trop ancien
+    [3, 2, 5, 3, true], // client plus ancien, encore compris du serveur
+    [3, 2, 5, 4, false], // client trop ancien
+  ])('client %i (dès %i), serveur %i (dès %i) : %s', (version, minVersion, server, serverMin, expected) => {
+    expect(isApiCompatible({ version, minVersion }, { version: server, minVersion: serverMin })).toBe(expected)
+  })
+
+  test('la version minimale ne dépasse jamais la version parlée', () => {
+    expect(API_MIN_VERSION).toBeLessThanOrEqual(API_VERSION)
   })
 })

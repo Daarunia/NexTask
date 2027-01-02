@@ -34,7 +34,7 @@ src/
     shared/            Constantes et helpers partagés avec le renderer (*.constants.ts, *.helper.ts) ;
                        settings.schema.ts : contraintes des réglages « données », pour electron-store et l'API ;
                        edition.constants.ts : éditions, leurs fonctions, état de la connexion à l'API ;
-                       api.constants.ts : API_VERSION, à incrémenter à chaque changement incompatible de l'API
+                       api.constants.ts : API_VERSION et API_MIN_VERSION, plage de versions de l'API comprises
     client/            Accès d'un client à un serveur, sans API propre à Node (main ou webview) : serverCheck.ts
                        (joignable, version, jeton), changeStream.ts (suit GET /events)
     locales/           Textes produits par le serveur (colonnes par défaut, motifs d'import), 5 langues
@@ -133,8 +133,8 @@ docs/                  Site GitHub Pages en VitePress (anglais à la racine, fra
 - core n'importe ni `electron` ni `src/main` : ce qu'il attend de l'hôte passe par `src/core/runtime.ts`
   (`coreRuntime()`, `appSettings`, `t()`), branché au démarrage par `src/main/coreRuntime.ts` (app desktop) ou
   `src/server/app.ts` (serveur autonome).
-- Changer le contrat de l'API sans compatibilité (route retirée, corps ou réponse changés) = incrémenter
-  `API_VERSION` : NexTask Client refuse un serveur d'une autre version.
+- Changer le contrat de l'API = incrémenter `API_VERSION` ; sans compatibilité (route retirée, corps ou réponse
+  changés), relever aussi `API_MIN_VERSION` : client et serveur se refusent hors de leurs plages.
 - Le renderer et les tests importent `src/core` par l'alias `@core/…` (déclaré dans `vite.config.ts`,
   `vitest.config.ts`, `src/renderer/tsconfig.json` et `tests/tsconfig.json`). Le main et `core` restent
   en chemins relatifs : ils sont compilés par `tsc` sans bundler, qui ne réécrit pas les alias.

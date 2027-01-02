@@ -206,12 +206,12 @@ Without Docker: `npm run build:server`, then `NEXTASK_TOKEN=… npm run start:se
 | `NEXTASK_DATA_DIR`     | `./data` (`/data` in the image) | Database, task documents and backups                                     |
 | `PORT` / `HOST`        | `3000` / `0.0.0.0`              | Listening address                                                        |
 | `NEXTASK_LOCALE`       | `en`                            | Language of the initial board, and of requests without `Accept-Language` |
-| `NEXTASK_CORS_ORIGINS` | none                            | Allowed web origins, comma-separated                                     |
+| `NEXTASK_CORS_ORIGINS` | none                            | Extra allowed web origins (the Android app always is), comma-separated   |
 | `NEXTASK_MCP`          | off                             | `1` opens the MCP access of AI assistants on `/mcp`                      |
 | `TZ`                   | UTC in the image                | Time zone of recurrences and reminders, e.g. `Europe/Paris`              |
 
-`GET /health` answers without a token, with the server version and its API version (a client refuses a server of
-another API version). Data settings (task versions, archive purge, backups, document limits) are stored on the
+`GET /health` answers without a token, with the server version, its API version and the oldest one it still
+accepts (a client refuses a server it cannot understand). Data settings (task versions, archive purge, backups, document limits) are stored on the
 server and changed from the settings of any client, or through `PATCH /settings`.
 
 With `NEXTASK_MCP=1`, an AI assistant connects to the server itself, with the server's token, and gets the same tools

@@ -8,7 +8,7 @@ import { dataSettings, loadDataSettings } from '@core/database/serverSettings'
 import { lockFilePath } from '@core/database/databaseFile'
 import { createServerApp, DATABASE_FILE_NAME } from '../../src/server/app'
 import type { ServerEnv } from '../../src/server/env'
-import { API_VERSION } from '@core/shared/api.constants'
+import { API_MIN_VERSION, API_VERSION } from '@core/shared/api.constants'
 
 /**
  * Serveur autonome sous Node, sans Electron : base temporaire migrée et seedée
@@ -70,7 +70,12 @@ describe('serveur autonome', () => {
   test('la sonde de santé répond sans jeton', async () => {
     const response = await app.inject({ method: 'GET', url: '/health?probe=docker' })
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ status: 'ok', version: expect.any(String), apiVersion: API_VERSION })
+    expect(response.json()).toEqual({
+      status: 'ok',
+      version: expect.any(String),
+      apiVersion: API_VERSION,
+      apiMinVersion: API_MIN_VERSION,
+    })
   })
 
   test('refuse une requête sans jeton ou avec un mauvais', async () => {

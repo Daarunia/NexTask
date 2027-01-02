@@ -2,6 +2,7 @@ import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 import { localeFromAcceptLanguage, readServerEnv, ServerEnvError, TOKEN_MIN_LENGTH } from '../../src/server/env'
 import { requestPath } from '../../src/server/auth'
+import { MOBILE_APP_ORIGIN } from '@core/shared/api.constants'
 import { createTokenCheck } from '@core/server/helpers/auth.helper'
 import { formatLogLine } from '../../src/server/logger'
 
@@ -16,7 +17,7 @@ describe('readServerEnv', () => {
       host: '0.0.0.0',
       port: 3000,
       locale: 'en',
-      corsOrigins: [],
+      corsOrigins: [MOBILE_APP_ORIGIN],
       mcp: false,
       test: false,
     })
@@ -42,7 +43,7 @@ describe('readServerEnv', () => {
       host: '127.0.0.1',
       port: 8080,
       locale: 'fr',
-      corsOrigins: ['https://a.example', 'https://b.example'],
+      corsOrigins: [MOBILE_APP_ORIGIN, 'https://a.example', 'https://b.example'],
       mcp: true,
       test: true,
     })

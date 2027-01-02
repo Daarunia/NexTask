@@ -44,6 +44,32 @@ describe('jeton', () => {
   })
 })
 
+describe('app Android', () => {
+  const APP_ORIGIN = 'https://localhost'
+
+  test('son origine est autorisée sans réglage, en-têtes de l’app compris', async () => {
+    const preflight = await fetch(`${server.url}/boards`, {
+      method: 'OPTIONS',
+      headers: {
+        origin: APP_ORIGIN,
+        'access-control-request-method': 'PATCH',
+        'access-control-request-headers': 'authorization,content-type,x-nextask-client',
+      },
+    })
+    expect(preflight.status).toBe(204)
+    expect(preflight.headers.get('access-control-allow-origin')).toBe(APP_ORIGIN)
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('x-nextask-client')
+  })
+
+  test('le flux des changements lui est lisible', async () => {
+    const abort = new AbortController()
+    const events = await server.request('/events', { headers: { origin: APP_ORIGIN }, signal: abort.signal })
+    expect(events.status).toBe(200)
+    expect(events.headers.get('access-control-allow-origin')).toBe(APP_ORIGIN)
+    abort.abort()
+  })
+})
+
 describe('langue', () => {
   /** Colonnes d'un tableau créé dans une langue. */
   async function stagesOfNewBoard(name: string, language?: string): Promise<string[]> {
